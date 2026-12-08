@@ -1,0 +1,13 @@
+test_browser_live_engine_offline_html (tests.test_desktop.DesktopTest.test_browser_live_engine_offline_html) ... skipped 'Windows device gate exercises installed Chromium'
+test_capability_policy (tests.test_desktop.DesktopTest.test_capability_policy) ... ok
+test_changed_entry_cannot_change_approved_action (tests.test_desktop.DesktopTest.test_changed_entry_cannot_change_approved_action) ... ok
+test_latched_cli_and_restart (tests.test_desktop.DesktopTest.test_latched_cli_and_restart) ... ok
+test_low_power_reader (tests.test_desktop.DesktopTest.test_low_power_reader) ... ok
+test_reader_with_fetch_fixture (tests.test_desktop.DesktopTest.test_reader_with_fetch_fixture) ... ok
+test_stop_cancels_jobs_and_revokes_preview (tests.test_desktop.DesktopTest.test_stop_cancels_jobs_and_revokes_preview) ... ok
+test_workspace_duplicate_scan (tests.test_desktop.DesktopTest.test_workspace_duplicate_scan) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.935s
+
+OK (skipped=1)

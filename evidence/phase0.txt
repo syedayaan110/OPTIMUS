@@ -1,0 +1,1 @@
+P0 PASS: design, cost model, threat model, personality and eight ordered gates.

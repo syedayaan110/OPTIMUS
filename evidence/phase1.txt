@@ -1,0 +1,15 @@
+test_20_commands (tests.test_brain.BrainTest.test_20_commands) ... ok
+test_atomic_on_failure_and_private_handoff (tests.test_brain.BrainTest.test_atomic_on_failure_and_private_handoff) ... ok
+test_corrupted_record_fails_closed (tests.test_brain.BrainTest.test_corrupted_record_fails_closed) ... ok
+test_model_authority_and_failover (tests.test_brain.BrainTest.test_model_authority_and_failover) ... ok
+test_preview_persistence_and_ciphertext (tests.test_brain.BrainTest.test_preview_persistence_and_ciphertext) ... ok
+test_untrusted_note_has_no_authority (tests.test_brain.BrainTest.test_untrusted_note_has_no_authority) ... ok
+test_cli_reopen (tests.test_entry.EntryTest.test_cli_reopen) ... ok
+test_local_http_wire_contract (tests.test_entry.EntryTest.test_local_http_wire_contract) ... ok
+test_voice_score (tests.test_entry.EntryTest.test_voice_score) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 1.661s
+
+OK
+Scripted outcomes 20/20. Warm Linux median 0.36 ms; includes three expected refusals.

@@ -1,1 +1,155 @@
 # OPTIMUS
+
+A private assistant for Ayaan's Windows laptop. The text assistant runs today. A Windows tray and voice build is included for on-device acceptance. The Android build begins after that gate.
+
+## Repository tree
+
+```text
+OPTIMUS/
+  README.md
+  requirements.txt                  Text dependencies
+  requirements-desktop.txt          Windows integrations
+  optimus/
+    __init__.py
+    __main__.py                     Interactive CLI and one-shot command
+    actions.py                      Typed tools and task postconditions
+    core.py                         Plan, preview, transaction, undo and audit
+    router.py                       Offline rules, local model routing and fallback
+    store.py                        Encrypted SQLite state and audit
+  desktop/
+    __init__.py
+    __main__.py                     Tray, permission previews, kill latch and UI
+    files.py                        Bounded workspace listing and duplicate detection
+    hotkeys.py                      Global Windows shortcuts
+    plugins.py                      Desktop tools and isolated documentation reader
+    reader.py                       Lightweight HTML-to-text fallback
+    supervisor.py                   Windows Job Object and worker IPC
+    voice.py                        Wake, stop phrase, dictation, review and TTS
+  scripts/
+    __init__.py
+    Setup.ps1                       User-level installation and optional autostart
+    models.py                       Explicit speech model downloads
+    device_gate.py                  Windows device acceptance and JSON receipt
+  tests/
+    __init__.py
+    gate0.py                        Design completeness check
+    test_brain.py                   Scripted outcomes, policy, encryption, rollback
+    test_entry.py                   CLI reopening, model wire protocol, word scoring
+    test_desktop.py                 Browser, approval binding and stop controls
+  docs/
+    architecture.md                 MVP/full choices, INR model and all phase gates
+    personality.txt                 Runtime personality
+    threat-model.md                 Threats, mitigations and recovery
+  evidence/                         Captured test output; device receipt on your run
+```
+
+Each Python and PowerShell file in the archive contains its full source. No account login is needed for the command tools.
+
+## Quick start on Windows
+
+1. Install 64-bit Python 3.11 from [Python for Windows](https://www.python.org/downloads/windows/) with its launcher and Tcl/Tk. Extract the entire ZIP into a user-writable directory. Open PowerShell in the folder containing this README. Use your standard Windows account.
+2. For the text assistant, run the following. The script creates a private virtual environment and runs acceptance tests. No activation is required.
+
+```powershell
+.\scripts\Setup.ps1
+.\.venv\Scripts\python.exe -m optimus
+```
+
+3. Try a real multi-step command. Inside OPTIMUS enter these lines one at a time. The last line displays the saved plan after you restart.
+
+```text
+remember study start = 22:00
+task Revise Python loops && task Solve three MT149 problems && expense 45 tea
+prepare my week
+show week
+```
+
+The weekly command reads pending tasks and spending, assigns up to fourteen 25-minute blocks over seven days in IST, and saves a private plan. Task entry order determines priority. Calendar availability is unknown. No calendar invitation is sent. Change the start with `remember study start = 21:30`. `undo` restores the state immediately before the latest successful write, including a multi-step write or weekly plan. `dry task Practice slicing` previews without applying a change. `audit` shows the latest 50 traces.
+
+Other examples include `yaad rakho city = Lucknow`, `kaam jodo Python revision`, `کام دکھاؤ`, `نوٹ کل ریاضی پڑھنا ہے`, `find notes ریاضی`, `kharcha kitna hai`, `draft Dear Professor, may I attend the lab session?` and `list drafts`. Exact rule verbs are in optimus/router.py. Arbitrary conversation needs a model.
+
+**If PowerShell blocks downloaded scripts**, review Setup.ps1, then use `Unblock-File .\scripts\Setup.ps1` if your account's policy allows it. The manual text-only equivalent is:
+
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m unittest -v tests.test_brain
+.\.venv\Scripts\python.exe -m optimus
+```
+
+## Optional local natural-language model
+
+Install [Ollama](https://ollama.com/download/windows). For a private installation set the user environment variable `OLLAMA_NO_CLOUD=1` and restart the Ollama server so it inherits that setting. Use a genuinely local downloaded model. For an initial trial with this laptop:
+
+```powershell
+ollama pull qwen2.5:0.5b
+$env:OPTIMUS_FAST_MODEL = "qwen2.5:0.5b"
+.\.venv\Scripts\python.exe -m optimus
+```
+
+Enter `ask Explain a Python list in two sentences`. For model-suggested actions inspect the exact plan before approving. For a stronger model, install a second model that fits available memory and set `OPTIMUS_STRONG_MODEL` to its installed tag. Complexity routing tries that model for planning/coding questions. It falls back once if the alternative is configured. Two model tags are optional. Launch the tray from the shell with the same variables, or set them in your Windows user environment and sign back in for autostart. The local model API uses IPv4 loopback, disables proxies and rejects redirects. Chat is advisory. The startup examples select a small model for memory reasons; its answers and multilingual quality need owner evaluation. The model is released after each request to favor idle RAM over cold-start latency.
+
+## Windows desktop and voice
+
+```powershell
+.\scripts\Setup.ps1 -Desktop -VoiceModels
+.\.venv\Scripts\python.exe -m desktop
+```
+
+This installs Python packages, Chromium, the multilingual Whisper small weights and a small English Vosk model. It requires internet for installation and sufficient free disk space. Speech recognition runs on CPU afterward. For an alternate local model path set `OPTIMUS_STT_DIR` or `OPTIMUS_WAKE_DIR`. Keep the project as the working directory. Use the 64-bit interpreter for the worker memory limits.
+
+| Operation | How it works |
+|---|---|
+| Show text entry | Ctrl+Alt+Space or tray → Show. Closing the window hides it in the tray. |
+| Dictate | Click Dictate and wait for Listening. Click again to finish or speak for up to eight seconds. Review the transcript and press Run. Audio is held in memory. |
+| Wake | Click Wake mic and wait for active status. The installed English detector uses “hey computer”. It opens dictation. The command can then be English, Hinglish or Urdu. |
+| Stop | Ctrl+Alt+Esc, STOP or the tray menu. With wake listening active, say “stop computer”. Voice recognition has detection latency. Stop closes supervised worker jobs and latches execution until Resume → Approve preview. |
+| Read aloud | Click Read aloud for the last textual result. Uses installed Windows voices. Turn wake listening off first. |
+| Desktop tools | Type `help`. List windows and system status run locally. Calculator, a one-time local screen preview and two official documentation pages require preview approval. A page can never initiate another tool. |
+| Low power | Click Low power to cancel active desktop work, turn off voice and browser workers, and use rules-only routing in the tray. The setting persists. |
+| Autostart | Rerun setup with `-Desktop -AutoStart`. This places a user startup shortcut. Remove OPTIMUS.lnk from `shell:startup` to disable. |
+| Clean exit | Tray → Exit latches stop. Reopen, Resume and approve before running the next command. |
+
+To inspect files, create a plain folder named `OptimusWorkspace` in your Windows user profile, or set `OPTIMUS_WORKSPACE` to a dedicated absolute directory. Copy in the files you want inspected. `list workspace files` lists regular files directly inside it. `find duplicates` checks equal-size candidates with SHA-256 and reports matching names. Both are read-only. The scanner skips links, directories and reparse points, bounds the entry count and read volume, and declines scans when a file changes.
+
+The foreground client starts with the signed-in user. Traditional Windows services cannot operate the interactive desktop directly. No elevated service is installed. Readable media goes only to the local preview. No clipboard, camera or continuous screen recording. Browser network access is limited to the two fixed documentation URLs, with no cookies or browser profile. Pages are rendered offline. If rendering fails, a plain HTML text reader displays the excerpt and source. Desktop preview approvals are one-use and bound to the action shown. Red operations are handed to the owner in the official app.
+
+## Android
+
+There is no installable APK at this checkpoint. The P2 Windows gate precedes Android development. A Redmi Note 10S, its actual Android/MIUI version and a Windows laptop will be needed to verify pairing, screen-off delivery and permission revocation. Do not grant accessibility, notification, SMS, camera or microphone permissions to any other app to try this build. The transport, conflict rules and mobile test plan are in docs/architecture.md.
+
+## Test plan and evidence
+
+| Gate | Run | Evidence and interpretation |
+|---|---|---|
+| P0 | `python tests/gate0.py` | Checks named architecture and threat-model artifacts. |
+| P1 | `python -m unittest -v tests.test_brain tests.test_entry` | 20 scripted outcomes include 17 expected completions and 3 expected refusals. Additional tests exercise transaction rollback, undo, privacy, model fallback, HTTP wire format and CLI reopens. Model contract tests use fixtures. |
+| P2 portable | `python -m unittest -v tests.test_desktop` | Tests previews, stale approval rejection, cancellation logic, persistent stop, reader fallback and fetch contract. Tests using actual Windows or Chromium need the target environment. |
+| P2 device | `.\.venv\Scripts\python.exe -m scripts.device_gate` | Start with other OPTIMUS instances exited. Runner launches a fresh tray against a temporary DPAPI vault. Follow its prompts and retain evidence/windows-device.json. It exits nonzero on a failed or incomplete run. |
+| P3–P7 | See docs/architecture.md | Ordered acceptance criteria. They are planned work. |
+
+The device runner measures peak idle working set across the tray process tree over ten seconds. It asks you to exercise real global shortcuts, cancel a running dictation, hear the stop phrase and check screen-preview expiry. It records only numeric voice errors, reference length and human judgments for three sample phrases. Roman and Devanagari Hinglish can represent the same speech and yield very different word error rates. Use a larger, independently transcribed regional sample for any dictation product comparison. The short device gate is a smoke test.
+
+The Linux benchmark excludes typing time, vault creation/unlock, cold model load and network. The 20-case suite is a regression fixture, distinct from the later frozen owner benchmark. The assembly has no paid API client. Logged API cost is exactly ₹0 for this build. Evidence does not establish week-over-week improvement, hosted costs, Windows latency, or a 2 GB idle measurement.
+
+## What could go wrong
+
+| Symptom | Action |
+|---|---|
+| Windows key cannot decrypt database | Sign in as the original Windows user on the original machine. Preserve the original folder. Do not overwrite it by reinitializing. |
+| Voice worker exits or microphone is silent | Check Settings → Privacy → Microphone, desktop-app permission, default input and 16 kHz support. Use Dictate with wake disabled if the driver allows only one capture stream. |
+| Slow first transcript | Wait for local model loading; use text for short commands. Never execute a questionable transcript. |
+| Wake or hotkey failure | Verify wake enabled and model installed. Another program can own the shortcut. Free the shortcut and relaunch; startup fails closed for desktop work. |
+| Model unavailable / timeout | Use `help` for deterministic commands. Check local model tag and that Ollama is running under your user. |
+| Reader cannot fetch | Check internet, allowlisted HTTPS source and timeout. Redirects and unexpected content are refused. Use the official site manually. |
+| Stop after an action already committed | Use `undo` for the latest private write after resuming. Close Calculator yourself. A completed fetch cannot be recalled. An external Ollama server may finish inference after client cancellation. |
+| Unexpected stop during desktop work | Inspect audit. A started trace without a completion means uncertain. Read state before retrying. |
+| Laptop offline, phone unavailable | Local text tools continue. Phone pairing and remote stop are pending. |
+| Lost data or too much history | With OPTIMUS closed, back up the whole brain folder privately. Encrypted state uses a single snapshot and one undo checkpoint; it is intended for small personal datasets. |
+| Text appears sensitive | Keep credentials in the OS vault. Known patterns are refused. No detector can identify every arbitrary secret entered as free text. Screenshot previews and window titles can reveal content already visible on your device. |
+
+Windows data defaults to `%LOCALAPPDATA%\OptimusBrain` outside this project. Payloads and audit entries are encrypted with AES-GCM; a current-user DPAPI envelope protects the data key. Non-Windows text mode prompts for a passphrase. Filesystem metadata, presence of the stop flag and record count are visible. The security boundary is the signed-in user's account. The audit stores time, tool names, status and available timing/cost fields. It omits raw command text, speech and outputs. Desktop child operations have start/end records; the owner can correlate by local time. Full argument replay, multi-device command IDs, cloud providers, semantic RAG, learned skills and the dashboard belong to subsequent work.
+
+## Project status
+
+This repository publishes the prototype through Phase 2. Windows device acceptance is pending. Android development follows that check.
