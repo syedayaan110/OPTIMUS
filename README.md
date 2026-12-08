@@ -2,11 +2,16 @@
 
 A private assistant for Ayaan's Windows laptop. The text assistant runs today. A Windows tray and voice build is included for on-device acceptance. The Android build begins after that gate.
 
+**Start on Windows:** Download the repository with **Code → Download ZIP**, extract the entire folder, then double-click `Start-OPTIMUS.cmd`. It uses the installed Python 3 launcher, installs the text dependencies and opens the `optimus>` prompt. Type `help` to see the available commands.
+
+[Desktop and voice](#windows-desktop-and-voice) · [Test results](evidence/phase1.txt) · [Architecture](docs/architecture.md)
+
 ## Repository tree
 
 ```text
 OPTIMUS/
   README.md
+  Start-OPTIMUS.cmd                  Windows text launcher
   requirements.txt                  Text dependencies
   requirements-desktop.txt          Windows integrations
   optimus/
