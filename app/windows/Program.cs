@@ -1,0 +1,85 @@
+using System;
+using System.IO;
+using System.Drawing;
+using System.Text;
+using System.Threading;
+using System.Windows.Forms;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.WinForms;
+
+namespace Optimus {
+    sealed class Notebook : Form {
+        const string Home = "https://optimus.invalid/index.html";
+        readonly WebView2 web = new WebView2 { Dock = DockStyle.Fill };
+
+        [STAThread]
+        static void Main() {
+            bool first;
+            using (var mutex = new Mutex(true, @"Local\Ayaan.Optimus.Notebook", out first)) {
+                if (!first) {
+                    MessageBox.Show("OPTIMUS is already open.", "OPTIMUS");
+                    return;
+                }
+                Application.EnableVisualStyles();
+                Application.SetCompatibleTextRenderingDefault(false);
+                Application.Run(new Notebook());
+            }
+        }
+
+        Notebook() {
+            Text = "OPTIMUS";
+            MinimumSize = new Size(410, 510);
+            Size = new Size(905, 825);
+            StartPosition = FormStartPosition.CenterScreen;
+            BackColor = Color.FromArgb(12, 17, 24);
+            Controls.Add(web);
+            Shown += Start;
+        }
+
+        async void Start(object sender, EventArgs args) {
+            try {
+                var root = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "web");
+                if (!File.Exists(Path.Combine(root, "index.html"))) throw new IOException();
+                var profile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                                           "Ayaan", "OptimusNotebook", "Profile");
+                var env = await CoreWebView2Environment.CreateAsync(null, profile,
+                    new CoreWebView2EnvironmentOptions("--disable-background-networking --disable-sync"));
+                await web.EnsureCoreWebView2Async(env);
+                var core = web.CoreWebView2;
+                core.Settings.AreDevToolsEnabled = false;
+                core.Settings.AreDefaultContextMenusEnabled = false;
+                core.Settings.AreHostObjectsAllowed = false;
+                core.Settings.IsPasswordAutosaveEnabled = false;
+                core.Settings.IsGeneralAutofillEnabled = false;
+                core.Settings.AreBrowserAcceleratorKeysEnabled = false;
+                core.SetVirtualHostNameToFolderMapping("optimus.invalid", root, CoreWebView2HostResourceAccessKind.Deny);
+                core.NavigationStarting += (s,e) => { e.Cancel = e.Uri != Home; };
+                core.NewWindowRequested += (s,e) => { e.Handled = true; };
+                core.PermissionRequested += (s,e) => { e.State = CoreWebView2PermissionState.Deny; };
+                core.DownloadStarting += (s,e) => { e.Cancel = true; };
+                core.WebMessageReceived += Export;
+                core.Navigate(Home);
+            } catch (Exception) {
+                MessageBox.Show("Unable to open the notebook. Check that Microsoft Edge WebView2 Runtime is installed and the application folder is intact.", Text);
+                Close();
+            }
+        }
+
+        void Export(object sender, CoreWebView2WebMessageReceivedEventArgs args) {
+            if (args.Source != Home) return;
+            try {
+                string encrypted = args.TryGetWebMessageAsString();
+                if (encrypted.Length > 3000000 || !encrypted.StartsWith("{\"v\":1,\"salt\":", StringComparison.Ordinal)) return;
+                using (var dialog = new SaveFileDialog {
+                    FileName="optimus-backup.json", AddExtension=true, DefaultExt="json",
+                    Filter="Encrypted notebook (*.json)|*.json", OverwritePrompt=true
+                }) {
+                    if (dialog.ShowDialog(this) == DialogResult.OK)
+                        File.WriteAllText(dialog.FileName, encrypted, new UTF8Encoding(false));
+                }
+            } catch (Exception) {
+                MessageBox.Show("Could not export this backup. Try another location.", Text);
+            }
+        }
+    }
+}
