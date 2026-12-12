@@ -1,5 +1,17 @@
 # OPTIMUS
 
+## Project at a glance
+
+| Area | Evidence |
+| --- | --- |
+| Purpose | Local study planning, notes and spending with reversible transactions |
+| Stack | Python, SQLite, cryptography; optional Ollama and Windows desktop integrations |
+| Review | [Architecture](docs/architecture.md) · [Threat model](docs/threat-model.md) · [Tests](tests/) |
+| Recorded results | [Text: 9 tests, 20 scripted outcomes](evidence/phase1.txt) · [Portable desktop: 7 passed, 1 skipped](evidence/phase2-portable.txt) |
+| Pending | [Physical Windows device acceptance](evidence/device-gate-status.txt); Android client not implemented |
+
+**Development provenance:** AI-assisted learning prototype. Saved regression evidence is not a production security audit or proof of independent authorship. Device-dependent features require actual target-device testing.
+
 A local Python assistant for study plans, notes and spending in INR. It can save several changes in one transaction and undo the last successful write.
 
 **Try the text assistant on Windows.** Download [the project ZIP](https://github.com/syedayaan110/OPTIMUS/archive/refs/heads/main.zip), extract it, then double-click `Start-OPTIMUS.cmd` inside the extracted folder. The launcher uses the installed Python 3 launcher and downloads dependencies on first use. At the `optimus>` prompt, enter the following.
