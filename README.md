@@ -1,61 +1,26 @@
 # OPTIMUS
 
-A private assistant for Ayaan's Windows laptop. The text assistant runs today. A Windows tray and voice build is included for on-device acceptance. The Android build begins after that gate.
+A local Python assistant for study plans, notes and spending in INR. It can save several changes in one transaction and undo the last successful write.
 
-**Start on Windows:** Download the repository with **Code → Download ZIP**, extract the entire folder, then double-click `Start-OPTIMUS.cmd`. It uses the installed Python 3 launcher, installs the text dependencies and opens the `optimus>` prompt. Type `help` to see the available commands.
-
-[Desktop and voice](#windows-desktop-and-voice) · [Test results](evidence/phase1.txt) · [Architecture](docs/architecture.md)
-
-## Repository tree
+**Try the text assistant on Windows.** Download [the project ZIP](https://github.com/syedayaan110/OPTIMUS/archive/refs/heads/main.zip), extract it, then double-click `Start-OPTIMUS.cmd` inside the extracted folder. The launcher uses the installed Python 3 launcher and downloads dependencies on first use. At the `optimus>` prompt, enter the following.
 
 ```text
-OPTIMUS/
-  README.md
-  Start-OPTIMUS.cmd                  Windows text launcher
-  requirements.txt                  Text dependencies
-  requirements-desktop.txt          Windows integrations
-  optimus/
-    __init__.py
-    __main__.py                     Interactive CLI and one-shot command
-    actions.py                      Typed tools and task postconditions
-    core.py                         Plan, preview, transaction, undo and audit
-    router.py                       Offline rules, local model routing and fallback
-    store.py                        Encrypted SQLite state and audit
-  desktop/
-    __init__.py
-    __main__.py                     Tray, permission previews, kill latch and UI
-    files.py                        Bounded workspace listing and duplicate detection
-    hotkeys.py                      Global Windows shortcuts
-    plugins.py                      Desktop tools and isolated documentation reader
-    reader.py                       Lightweight HTML-to-text fallback
-    supervisor.py                   Windows Job Object and worker IPC
-    voice.py                        Wake, stop phrase, dictation, review and TTS
-  scripts/
-    __init__.py
-    Setup.ps1                       User-level installation and optional autostart
-    models.py                       Explicit speech model downloads
-    device_gate.py                  Windows device acceptance and JSON receipt
-  tests/
-    __init__.py
-    gate0.py                        Design completeness check
-    test_brain.py                   Scripted outcomes, policy, encryption, rollback
-    test_entry.py                   CLI reopening, model wire protocol, word scoring
-    test_desktop.py                 Browser, approval binding and stop controls
-  docs/
-    architecture.md                 MVP/full choices, INR model and all phase gates
-    personality.txt                 Runtime personality
-    threat-model.md                 Threats, mitigations and recovery
-  evidence/                         Captured test output; device receipt on your run
+task Revise Python && expense 45 tea
+prepare my week
+show week
 ```
 
-Each Python and PowerShell file in the archive contains its full source. No account login is needed for the command tools.
+**Test status** · [20 scripted outcomes](evidence/phase1.txt) cover 17 successful commands and three expected refusals. [Windows voice and global stop](#windows-desktop-and-voice) still need a physical laptop check.
+
+[Manual setup](#quick-start-on-windows) · [Test plan](#test-plan-and-evidence) · [Architecture](docs/architecture.md) · [Threat model](docs/threat-model.md)
 
 ## Quick start on Windows
 
-1. Install 64-bit Python 3.11 from [Python for Windows](https://www.python.org/downloads/windows/) with its launcher and Tcl/Tk. Extract the entire ZIP into a user-writable directory. Open PowerShell in the folder containing this README. Use your standard Windows account.
-2. For the text assistant, run the following. The script creates a private virtual environment and runs acceptance tests. No activation is required.
+1. For this PowerShell setup path, install 64-bit Python 3.11 from [Python for Windows](https://www.python.org/downloads/windows/) with its launcher and Tcl/Tk. Extract the entire ZIP into a user-writable directory. Open PowerShell in the folder containing this README. Use your standard Windows account.
+2. Check the project folder first. If the first line prints `False`, open the extracted folder that contains `Start-OPTIMUS.cmd` before continuing. Setup creates the environment and runs the text tests.
 
 ```powershell
+Test-Path .\scripts\Setup.ps1
 .\scripts\Setup.ps1
 .\.venv\Scripts\python.exe -m optimus
 ```
@@ -121,7 +86,7 @@ The foreground client starts with the signed-in user. Traditional Windows servic
 
 ## Android
 
-There is no installable APK at this checkpoint. The P2 Windows gate precedes Android development. A Redmi Note 10S, its actual Android/MIUI version and a Windows laptop will be needed to verify pairing, screen-off delivery and permission revocation. Do not grant accessibility, notification, SMS, camera or microphone permissions to any other app to try this build. The transport, conflict rules and mobile test plan are in docs/architecture.md.
+The desktop assistant has no paired Android client on this branch. Pairing and phone control depend on passing the Windows device gate. A Redmi Note 10S, its actual Android/MIUI version and a Windows laptop will be needed to verify pairing, screen-off delivery and permission revocation. Do not grant accessibility, notification, SMS, camera or microphone permissions to any other app to try this build. The transport, conflict rules and mobile test plan are in docs/architecture.md.
 
 ## Test plan and evidence
 
@@ -155,6 +120,47 @@ The Linux benchmark excludes typing time, vault creation/unlock, cold model load
 
 Windows data defaults to `%LOCALAPPDATA%\OptimusBrain` outside this project. Payloads and audit entries are encrypted with AES-GCM; a current-user DPAPI envelope protects the data key. Non-Windows text mode prompts for a passphrase. Filesystem metadata, presence of the stop flag and record count are visible. The security boundary is the signed-in user's account. The audit stores time, tool names, status and available timing/cost fields. It omits raw command text, speech and outputs. Desktop child operations have start/end records; the owner can correlate by local time. Full argument replay, multi-device command IDs, cloud providers, semantic RAG, learned skills and the dashboard belong to subsequent work.
 
-## Project status
+<details>
+<summary>Repository map</summary>
 
-This repository publishes the prototype through Phase 2. Windows device acceptance is pending. Android development follows that check.
+```text
+OPTIMUS/
+  README.md
+  Start-OPTIMUS.cmd                  Windows text launcher
+  requirements.txt                  Text dependencies
+  requirements-desktop.txt          Windows integrations
+  optimus/
+    __init__.py
+    __main__.py                     Interactive CLI and one-shot command
+    actions.py                      Typed tools and task postconditions
+    core.py                         Plan, preview, transaction, undo and audit
+    router.py                       Offline rules, local model routing and fallback
+    store.py                        Encrypted SQLite state and audit
+  desktop/
+    __init__.py
+    __main__.py                     Tray, permission previews, kill latch and UI
+    files.py                        Bounded workspace listing and duplicate detection
+    hotkeys.py                      Global Windows shortcuts
+    plugins.py                      Desktop tools and isolated documentation reader
+    reader.py                       Lightweight HTML-to-text fallback
+    supervisor.py                   Windows Job Object and worker IPC
+    voice.py                        Wake, stop phrase, dictation, review and TTS
+  scripts/
+    __init__.py
+    Setup.ps1                       User-level installation and optional autostart
+    models.py                       Explicit speech model downloads
+    device_gate.py                  Windows device acceptance and JSON receipt
+  tests/
+    __init__.py
+    gate0.py                        Design completeness check
+    test_brain.py                   Scripted outcomes, policy, encryption, rollback
+    test_entry.py                   CLI reopening, model wire protocol, word scoring
+    test_desktop.py                 Browser, approval binding and stop controls
+  docs/
+    architecture.md                 MVP/full choices, INR model and all phase gates
+    personality.txt                 Runtime personality
+    threat-model.md                 Threats, mitigations and recovery
+  evidence/                         Captured test output; device receipt on your run
+```
+
+</details>
