@@ -28,6 +28,8 @@ show week
 
 [Manual setup](#quick-start-on-windows) · [Test plan](#test-plan-and-evidence) · [Architecture](docs/architecture.md) · [Threat model](docs/threat-model.md)
 
+**Review in ten minutes:** [reproduction guide](docs/reviewer-guide.md) · [Recorded portable CI](https://github.com/syedayaan110/OPTIMUS/actions/runs/49017802358): 16 tests passed, one skipped, and 20/20 scripted outcomes on Python 3.11 (12 December 2026 UTC). The Windows device gate is still pending.
+
 ## Quick start on Windows
 
 1. For this PowerShell setup path, install 64-bit Python 3.11 from [Python for Windows](https://www.python.org/downloads/windows/) with its launcher and Tcl/Tk. Extract the entire ZIP into a user-writable directory. Open PowerShell in the folder containing this README. Use your standard Windows account.
