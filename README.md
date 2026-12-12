@@ -1,5 +1,7 @@
 # OPTIMUS
 
+[![CI](https://github.com/syedayaan110/OPTIMUS/actions/workflows/ci.yml/badge.svg)](https://github.com/syedayaan110/OPTIMUS/actions/workflows/ci.yml)
+
 ## Project at a glance
 
 | Area | Evidence |
