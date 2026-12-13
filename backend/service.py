@@ -20,6 +20,7 @@ from optimus.actions import Rejected
 from optimus.store import Store
 
 from .plans import Handle, Plans, receipt
+from .workflows import Workflow, capabilities
 
 WORKSPACES = ("personal", "academic", "research", "development")
 
@@ -233,6 +234,19 @@ def create_app(owner: Owner):
     @app.get("/health")
     def health():
         return {"service": "OPTIMUS", "ready": True}
+
+    @app.get("/tools")
+    def registry():
+        return capabilities()
+
+    @app.post("/workflow")
+    def workflow(data: Workflow):
+        try:
+            text = data.compile()
+        except Rejected:
+            owner.audit("workflow-declined")
+            raise
+        return command(Command(text=text))
 
     @app.post("/command")
     def command(data: Command):

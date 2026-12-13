@@ -36,3 +36,5 @@ There are at most 12 encrypted reviews and 8 MiB of sealed proposals per process
 From the extracted root use `python -m backend --workspace academic --offline --no-capture --open`. Choose personal, academic, research or development. Close the first process before switching. The default personal vault stays at the selected home. The other three use workspaces under that home with independent encrypted databases, undo records, stop files, sources, tokens and activity. The two switches apply to this launch. Without them web lookup still requires exact-query consent and the browser controls media. Offline disables the research providers. Download scripts and opening a citation are separate user actions.
 
 This is one OS account. Workspaces limit accidental mixing. Someone with the account, unlocked memory or direct local file access is outside this boundary. Review the profile banner before importing data. The public demonstration has no route to any vault.
+
+For the authenticated `GET /tools` schema and `POST /workflow` review endpoint, see the [versioned workflow contract](WORKFLOWS.md). Neither endpoint can register executable code.
