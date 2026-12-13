@@ -1,8 +1,12 @@
 # OPTIMUS · local assistant preview 0.4
 
-Ask questions about your notes, plan a week and review flashcards. Android and the full Windows build can also generate short answers offline through a bundled language model. A native Java app on Android and a WebView2 app on Windows share an encrypted backup format. Neither needs Python, an API key or a server.
+[Try the notebook online](https://optimus-ayaan.vercel.app/) · [Review it on GitHub](https://github.com/syedayaan110/OPTIMUS/issues/2) · [Read the test results](VERIFICATION.md)
 
-This is a separate notebook. It cannot connect to the Python assistant’s vault, send a message or operate other apps. Dictation uses a microphone only on request. The desktop control project still requires its Windows device check.
+I’m developing the Windows and Android editions alongside the [browser preview](../demo/README.md). Anyone can try the temporary notebook in a browser. The installation notes below are for people who build a native package from source or have a test copy. I haven’t published a stable installer.
+
+Ask questions about your notes, plan a week and review flashcards. Android and full Windows include a local language model. The full Android chat test timed out on an emulator. Physical device tests remain open. A native Java app on Android and a WebView2 app on Windows share an encrypted backup format. Neither needs Python, an API key or a server.
+
+This is a separate notebook. It cannot connect to the Python assistant’s vault, send a message or operate other apps. Dictation and the optional wake listener require microphone access. The desktop control project still requires its Windows device check.
 
 ## Install a preview
 
