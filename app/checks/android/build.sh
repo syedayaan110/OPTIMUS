@@ -7,11 +7,11 @@ mkdir -p "$tmp/classes" dist
 BT="${BUILD_TOOLS:-$ANDROID_HOME/build-tools/35.0.0}"
 JAR="${ANDROID_JAR:-$ANDROID_HOME/platforms/android-35/android.jar}"
 if [ -n "${ECJ:-}" ];then
-  java -jar "$ECJ" -proc:none -nowarn -1.8 -bootclasspath "$JAR:$BT/core-lambda-stubs.jar" -d "$tmp/classes" android/LocalAssets.java android/Engine.java checks/android/ModelProbe.java
+  java -jar "$ECJ" -proc:none -nowarn -1.8 -bootclasspath "$JAR:$BT/core-lambda-stubs.jar" -d "$tmp/classes" checks/android/ModelProbe.java
 else
-  javac -source 8 -target 8 -bootclasspath "$JAR:$BT/core-lambda-stubs.jar" -d "$tmp/classes" android/LocalAssets.java android/Engine.java checks/android/ModelProbe.java
+  javac -encoding UTF-8 -source 8 -target 8 -bootclasspath "$JAR:$BT/core-lambda-stubs.jar" -d "$tmp/classes" checks/android/ModelProbe.java
 fi
-"$BT/d8" --min-api 28 --lib "$JAR" --output "$tmp" "$tmp/classes/in/ayaan/optimus/ModelProbe.class"
+"$BT/d8" --min-api 28 --lib "$JAR" --output "$tmp" "$tmp"/classes/in/ayaan/optimus/*.class
 "$BT/aapt" package -f -I "$JAR" -M checks/android/AndroidManifest.xml -F "$tmp/probe.apk"
 (cd "$tmp"; "$BT/aapt" add probe.apk classes.dex)
 "$BT/zipalign" -f 4 "$tmp/probe.apk" "$tmp/aligned.apk"

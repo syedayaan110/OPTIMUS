@@ -57,7 +57,7 @@ extern "C" JNIEXPORT void JNICALL ENGINE(cancel)(JNIEnv*,jclass,jlong id) {
 extern "C" JNIEXPORT jbyteArray JNICALL ENGINE(generate)(JNIEnv *env,jclass,jbyteArray path,
         jbyteArray input,jint limit,jlong id,jobject progress) {
     std::lock_guard<std::mutex> guard(busy);
-    Job job{id,std::chrono::steady_clock::now()+std::chrono::seconds(120)};
+    Job job{id,std::chrono::steady_clock::now()+std::chrono::seconds(210)};
     if(limit<1 || limit>192 || abortJob(&job)) return nullptr;
     try {
         std::call_once(init,[]{
@@ -66,6 +66,7 @@ extern "C" JNIEXPORT jbyteArray JNICALL ENGINE(generate)(JNIEnv *env,jclass,jbyt
         });
         auto mp=llama_model_default_params();
         mp.n_gpu_layers=0;
+        mp.use_extra_bufts=false; // Keep quantized CPU weights mapped on memory-limited phones.
         mp.progress_callback=[](float,void* data){return !abortJob(data);};
         mp.progress_callback_user_data=&job;
         std::unique_ptr<llama_model,decltype(&llama_model_free)> model(
@@ -84,7 +85,13 @@ extern "C" JNIEXPORT jbyteArray JNICALL ENGINE(generate)(JNIEnv *env,jclass,jbyt
             llama_init_from_model(model.get(),cp),llama_free);
         if(!ctx) return nullptr;
         std::unique_ptr<llama_sampler,decltype(&llama_sampler_free)> sampler(
-            llama_sampler_init_greedy(),llama_sampler_free);
+            llama_sampler_chain_init(llama_sampler_chain_default_params()),llama_sampler_free);
+        if(!sampler) return nullptr;
+        llama_sampler_chain_add(sampler.get(),llama_sampler_init_penalties(llama_vocab_n_tokens(vocab),64,1.12f,0.06f,0.12f));
+        llama_sampler_chain_add(sampler.get(),llama_sampler_init_top_k(20));
+        llama_sampler_chain_add(sampler.get(),llama_sampler_init_top_p(0.8f,1));
+        llama_sampler_chain_add(sampler.get(),llama_sampler_init_temp(0.7f));
+        llama_sampler_chain_add(sampler.get(),llama_sampler_init_dist(2026));
         std::unique_ptr<llama_batch_ext,decltype(&llama_batch_ext_free)> batch(
             llama_batch_ext_init(ctx.get()),llama_batch_ext_free);
         if(!batch || !sampler) return nullptr;
@@ -102,12 +109,20 @@ extern "C" JNIEXPORT jbyteArray JNICALL ENGINE(generate)(JNIEnv *env,jclass,jbyt
         for(int i=0;i<n;i+=128) if(!decode(tokens.data()+i,std::min(128,n-i))) return nullptr;
         jmethodID emit=progress ? env->GetMethodID(env->GetObjectClass(progress),"update","([B)V") : nullptr;
         std::string reply;
+        std::vector<llama_token> generated;
         for(int i=0;i<limit && !abortJob(&job);++i) {
             auto token=llama_sampler_sample(sampler.get(),ctx.get(),-1);
             if(llama_vocab_is_eog(vocab,token)) break;
+            generated.push_back(token);
+            // Abort a repeated sequence instead of streaming the same phrase indefinitely.
+            for(int length=3;length<=18 && 4*length<=(int)generated.size();length++){
+                auto end=generated.end();
+                if(std::equal(end-4*length,end-length,end-3*length))
+                    return bytes(env,"Repetition detected. Try a shorter question or a different language.");
+            }
             char buf[1024];
             int len=llama_token_to_piece(vocab,token,buf,sizeof(buf),0,false);
-            if(len<0) break;
+            if(len<0) return nullptr;
             reply.append(buf,len);
             if(emit && i%5==0) {
                 auto arr=bytes(env,reply);
@@ -117,6 +132,7 @@ extern "C" JNIEXPORT jbyteArray JNICALL ENGINE(generate)(JNIEnv *env,jclass,jbyt
             }
             if(i+1<limit && !decode(&token,1)) return nullptr;
         }
+        if((int)generated.size()==limit) reply+="\n\n[Reply limit reached]";
         return abortJob(&job)?nullptr:bytes(env,reply);
     } catch(...) { return nullptr; }
 }

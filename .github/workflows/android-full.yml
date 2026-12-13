@@ -44,3 +44,70 @@ jobs:
         run: |
           test -s native/build-${{ matrix.abi }}/src/libllama.a
           test -s native/build-${{ matrix.abi }}/ggml/src/libggml-cpu.a
+
+  package:
+    needs: native
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    env:
+      TEST_IMAGE: 'system-images;android-31;default;x86_64'
+      MOBILE_CACHE: ${{ github.workspace }}/native
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/cache/restore@v4
+        with:
+          path: native/build-arm64-v8a
+          key: llama-b13171-r27c-arm64-v8a-${{ hashFiles('app/android/native/compile.sh') }}
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@v4
+        with:
+          path: native/build-x86_64
+          key: llama-b13171-r27c-x86_64-${{ hashFiles('app/android/native/compile.sh') }}
+          fail-on-cache-miss: true
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install Android tools and a disposable Android 12 image
+        run: |
+          set -eu
+          df -h .
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+          echo "BUILD_TOOLS=$ANDROID_HOME/build-tools/35.0.0" >> "$GITHUB_ENV"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'ndk;27.2.12479018' 'build-tools;35.0.0' 'platforms;android-35' 'platform-tools' 'emulator' "$TEST_IMAGE" > "$RUNNER_TEMP/sdk.log" || { tail -c 1000 "$RUNNER_TEMP/sdk.log"; exit 1; }
+          df -h .
+      - name: Verify the bundled models and link the two native runtimes
+        run: |
+          python app/android/native/assets.py
+          bash app/android/native/link.sh
+      - name: Package and sign the preview and its separate test harness
+        run: |
+          set -eu
+          umask 077
+          export SIGN_KEY="$RUNNER_TEMP/preview.p12"
+          export SIGN_PASS="$(openssl rand -hex 32)"
+          echo "::add-mask::$SIGN_PASS"
+          trap 'rm -f "$SIGN_KEY"' EXIT
+          keytool -genkeypair -keystore "$SIGN_KEY" -storetype PKCS12 -storepass:env SIGN_PASS -alias preview -keyalg RSA -keysize 3072 -validity 10000 -dname "CN=OPTIMUS Android Preview 0.5"
+          bash app/android/build.sh
+          bash app/checks/android/build.sh
+          python app/checks/android/verify.py
+          rm -rf "$MOBILE_CACHE"
+          df -h .
+      - name: Install and test offline generation, stop and encrypted notebook
+        run: bash app/checks/android/emulator.sh
+      - name: Publish the verified public preview
+        if: github.repository == 'syedayaan110/OPTIMUS' && github.ref == 'refs/heads/preview/android-4b' && startsWith(github.event.head_commit.message, 'Publish Android preview 0.5')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          cd app/dist
+          mv OPTIMUS.apk OPTIMUS-AI-0.5-Android.apk
+          sha256sum OPTIMUS-AI-0.5-Android.apk | tee SHA256SUMS.txt
+          gh release create android-v0.5.0-preview1 OPTIMUS-AI-0.5-Android.apk SHA256SUMS.txt \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title 'OPTIMUS AI for Android · 0.5 preview' --notes-file ../android/RELEASE.md

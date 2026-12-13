@@ -13,7 +13,7 @@ public class ConversationTest {
             "Python mein tuple aur list ka difference ek line me samjhao."};
         int id=0;
         for(String q:questions){
-            String p="<|im_start|>system\nYou are OPTIMUS. Answer directly and briefly. Say when unsure. You cannot take actions, read notes or browse. Never claim you did. Use the user's language.<|im_end|>\n<|im_start|>user\n"+q+"<|im_end|>\n<|im_start|>assistant\n";
+            String p=Chat.prompt(q,"");
             byte[] raw=Engine.generate(args[0].getBytes(UTF_8),p.getBytes(UTF_8),72,++id,null);
             if(raw==null)throw new AssertionError("Generation returned no result");
             System.out.println(q+"\n"+new String(raw,UTF_8).replace("\n"," ")+"\n");

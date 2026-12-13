@@ -91,45 +91,106 @@ public final class Main extends Activity {
                 catch(RuntimeException ex){notice("Listening unavailable. Check service permissions.");}
             }).show();
     }
-    private static String plain(String s){return s.replace("<|","< |").replace("|>","| >");}
+    private TextView generating;
+    private String lastReply="";
+    private void quickChat(){
+        page();
+        heading("How can I help?");
+        TextView chip=label(body,"QWEN3  4B    /    LOCAL CHAT",12,GREEN);
+        chip.setLetterSpacing(.10f);
+        label(body,"Chat stays on this screen. Open your private notebook to save tasks, notes, expenses and study cards.",15,MUTED);
+        LinearLayout line=row(body);
+        button(line,"Private notebook",this::gate,false);
+        button(line,"New chat",this::quickChat,false);
+        LinearLayout turns=layout(false);
+        body.addView(turns,new LinearLayout.LayoutParams(-1,-2));
+        EditText input=field("Ask in English, Hinglish or Urdu",false);
+        input.setMinLines(2);input.setMaxLines(6);
+        input.setContentDescription("Message OPTIMUS");
+        LinearLayout controls=row(body);
+        button(controls,"Send",()->{
+            if(currentJob!=0){notice("Wait for the answer or tap Stop.");return;}
+            String question=input.getText().toString().trim();
+            try{Assistant.check(question);}catch(IllegalArgumentException e){notice(e.getMessage());return;}
+            LinearLayout card=layout(false);
+            card.setPadding(dp(14),dp(6),dp(14),dp(8));card.setBackground(box(CARD));
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);
+            lp.setMargins(0,dp(8),0,dp(6));turns.addView(card,lp);
+            if(turns.getChildCount()>6)turns.removeViewAt(0);
+            label(card,"YOU",11,MUTED);
+            label(card,question,16,Color.WHITE);
+            label(card,"OPTIMUS",11,GREEN);
+            TextView result=label(card,"",16,Color.WHITE);
+            result.setTextIsSelectable(true);
+            generate(input,result);
+            input.setText("");input.clearFocus();
+            android.view.inputmethod.InputMethodManager keyboard=getSystemService(android.view.inputmethod.InputMethodManager.class);
+            if(keyboard!=null)keyboard.hideSoftInputFromWindow(input.getWindowToken(),0);
+            result.post(()->scroll.fullScroll(View.FOCUS_DOWN));
+        },true);
+        button(controls,"Stop",()->{silence();endWake();notice("Stopped.");},false);
+        LinearLayout audio=row(body);
+        button(audio,"Dictate",()->listen(input),false);
+        Button lang=button(audio,language,()->{},false);
+        lang.setOnClickListener(v->{
+            language=language.equals("en-IN")?"hi-IN":language.equals("hi-IN")?"ur-PK":"en-IN";
+            lang.setText(language);
+        });
+        button(audio,"Read aloud",()->speak(lastReply),false);
+        label(body,"No API key or account. First reply unpacks 1.89 GB. Keep this screen open. Answers may be wrong. One previous exchange is used for context.",13,MUTED);
+        label(body,"0.5  ·  ANDROID PREVIEW",11,GREEN);
+    }
     private void generate(EditText input,TextView result){
         String question=input.getText().toString().trim();
         try{Assistant.check(question);}catch(IllegalArgumentException e){notice(e.getMessage());return;}
         silence();
+        ActivityManager.MemoryInfo memory=new ActivityManager.MemoryInfo();
+        getSystemService(ActivityManager.class).getMemoryInfo(memory);
+        if(memory.lowMemory){
+            result.setText("Android reports low memory. Close other apps and retry. The notebook works without loading the model.");
+            return;
+        }
         int version=requestId;
         long job=sequence.incrementAndGet();
-        currentJob=job;
-        String prompt="<|im_start|>system\nYou are OPTIMUS. Answer directly and briefly. Say when unsure. You cannot take actions, read notes or browse. Never claim you did. Use the user's language.<|im_end|>\n"+
-            prior+"<|im_start|>user\n"+plain(question)+"<|im_end|>\n<|im_start|>assistant\n";
-        int limit=deep?144:72;
-        result.setText("Opening the offline model… First use needs 600 MB free. Tap Stop to cancel.");
-        final String caption="Offline Qwen · verify important details\n";
+        currentJob=job;generating=result;lastReply="";
+        String prompt=Chat.prompt(question,prior);
+        int limit=deep?160:80;
+        result.setText("Preparing the offline model… Tap Stop to cancel.");
         network=inference.submit(()->{
             try{
-                byte[] model=LocalAssets.model(getApplicationContext());
+                byte[] model=LocalAssets.model(getApplicationContext(),percent->{
+                    if(percent%5==0)runOnUiThread(()->{
+                        if(requestId==version)result.setText("Checking model · "+percent+"%");
+                    });
+                });
                 if(Thread.currentThread().isInterrupted())return;
+                runOnUiThread(()->{if(requestId==version)result.setText("Generating on this phone…");});
                 byte[] data=Engine.generate(model,prompt.getBytes(UTF_8),limit,job,partial->{
                     String text=new String(partial,UTF_8);
-                    runOnUiThread(()->{if(requestId==version&&book!=null)result.setText(caption+text);});
+                    runOnUiThread(()->{if(requestId==version)result.setText(text);});
                 });
                 if(data==null||data.length==0)throw new IOException();
                 String answer=new String(data,UTF_8).trim();
+                if(answer.isEmpty())throw new IOException();
                 runOnUiThread(()->{
-                    if(requestId!=version||book==null)return;
-                    currentJob=0;
-                    prior="<|im_start|>user\n"+plain(question.substring(0,Math.min(110,question.length())))+
-                        "<|im_end|>\n<|im_start|>assistant\n"+plain(answer.substring(0,Math.min(160,answer.length())))+"<|im_end|>\n";
-                    result.setText(caption+answer);
+                    if(requestId!=version)return;
+                    currentJob=0;generating=null;
+                    prior=Chat.turn(question,answer);
+                    lastReply=answer;
+                    result.setText(answer);
+                    result.announceForAccessibility("Answer ready.");
                 });
             }catch(Exception|LinkageError e){
-                runOnUiThread(()->{if(requestId==version&&book!=null){
-                    currentJob=0;
-                    result.setText("Offline generation unavailable. Shorten the question, check free storage or try Ask locally.");
+                runOnUiThread(()->{if(requestId==version){
+                    currentJob=0;generating=null;
+                    result.setText(e instanceof EOFException?"Free at least 2.1 GB after installation, then resend.":
+                        "No complete answer. Check available memory, keep this screen open and try a shorter question.");
                 }});
             }
         });
     }
     private void silence(){
+        if(generating!=null){generating.setText("Stopped.");generating=null;}
         if(currentJob!=0){try{Engine.cancel(currentJob);}catch(LinkageError ignored){}currentJob=0;}
         requestId++;
         if(network!=null)network.cancel(true);
@@ -174,7 +235,7 @@ public final class Main extends Activity {
                 public void onError(int n){if(activeInput==input)notice("Could not transcribe. Check the offline language pack.");}
                 public void onResults(Bundle b){
                     ArrayList<String> lines=b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
-                    if(activeInput==input && book!=null && lines!=null&&!lines.isEmpty())input.setText(lines.get(0));
+                    if(activeInput==input && visible && lines!=null&&!lines.isEmpty())input.setText(lines.get(0));
                 }
                 public void onPartialResults(Bundle b){}
                 public void onEvent(int t,Bundle b){}
@@ -220,7 +281,7 @@ public final class Main extends Activity {
         button(audio,"Read aloud",()->speak(result.getText().toString()),false);
         button(audio,"AI server",()->reviewRequest(input,result,true),false);
         body.addView(result);
-        label(body,"Offline chat uses a small local model and one previous exchange. Ask locally searches your entries. Public research collects source excerpts and paper links.",13,MUTED);
+        label(body,"Offline chat uses Qwen3-4B and one previous exchange. Ask locally searches your entries. Public research collects source excerpts and paper links.",13,MUTED);
     }
     private void reviewRequest(EditText input,TextView result,boolean server){
         final String q=input.getText().toString().trim();
@@ -267,7 +328,7 @@ public final class Main extends Activity {
         scroll.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
         setContentView(scroll);
         voice=new TextToSpeech(this,status->voiceReady=status==TextToSpeech.SUCCESS);
-        gate();
+        quickChat();
     }
     @Override protected void onStart(){super.onStart();visible=true;front=new java.lang.ref.WeakReference<>(this);}
     @Override protected void onStop(){visible=false;front.clear();lock();super.onStop();}
@@ -294,7 +355,7 @@ public final class Main extends Activity {
         return row;
     }
     private void page(){
-        silence();wakeInput=null;prior="";scroll.removeAllViews();
+        silence();wakeInput=null;prior="";lastReply="";scroll.removeAllViews();
         body=layout(false);
         body.setGravity(Gravity.TOP);
         body.setPadding(dp(18),dp(18),dp(18),dp(32));
@@ -305,7 +366,7 @@ public final class Main extends Activity {
         logo.setTypeface(Typeface.DEFAULT_BOLD);
         logo.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1));
         if(book!=null) button(bar,"Lock",()->{endWake();lock();},false);
-        else label(bar,"On device",13,MUTED);
+        else label(bar,"OFFLINE",12,GREEN);
         scroll.scrollTo(0,0);
     }
     private LinearLayout row(LinearLayout parent){
@@ -322,7 +383,7 @@ public final class Main extends Activity {
     private Button button(LinearLayout parent,String text,Runnable action,boolean primary){
         Button b=new Button(this);b.setText(text);b.setTextSize(14);b.setAllCaps(false);
         b.setTextColor(primary?BG:GREEN);b.setBackground(box(primary?GREEN:CARD));
-        b.setMinWidth(0);b.setMinimumWidth(0);b.setMinHeight(dp(46));b.setPadding(dp(9),dp(7),dp(9),dp(7));
+        b.setMinWidth(0);b.setMinimumWidth(0);b.setMinHeight(dp(48));b.setPadding(dp(9),dp(7),dp(9),dp(7));
         LinearLayout.LayoutParams lp=parent.getOrientation()==LinearLayout.HORIZONTAL?
             new LinearLayout.LayoutParams(0,-2,1):new LinearLayout.LayoutParams(-1,-2);
         lp.setMargins(dp(2),dp(5),dp(2),dp(5));parent.addView(b,lp);
@@ -351,6 +412,7 @@ public final class Main extends Activity {
         boolean create=fresh&&restore==null;
         heading(create?"Your private notebook":fresh?"Restore notebook":"Welcome back");
         label(body,create?"Save tasks, notes and study cards on this device. Pick a unique passphrase of at least 12 characters. There is no recovery service.":"Enter the original passphrase to unlock your notebook.",15,MUTED);
+        button(body,"Back to offline chat",()->{restore=null;quickChat();},false);
         label(body,"Passphrase",13,GREEN);
         EditText pass=field("At least 12 characters",true);
         EditText repeat=create?field("Repeat passphrase",true):null;
@@ -612,7 +674,7 @@ public final class Main extends Activity {
         button(body,"Save encrypted backup",()->pick(true),true);
         label(body,"Restore on a fresh installation with the original passphrase. The file picker locks this session.",14,MUTED);
         label(body,"Intent model · derived from Amazon MASSIVE 1.1 (CC BY 4.0), including SLURP. Reclassified and quantised locally. github.com/alexa/massive · creativecommons.org/licenses/by/4.0/",13,MUTED);
-        label(body,"Offline chat · Qwen2.5 0.5B and llama.cpp. Wake phrase · Vosk small en-US. Licences in APK assets/notices.",13,MUTED);
+        label(body,"Offline chat · Qwen3-4B Q3_K_S and llama.cpp. Wake phrase · Vosk small en-US. Licences in APK assets/notices.",13,MUTED);
         label(body,"Recent actions",18,GREEN);
         JSONArray logs=book.db.optJSONArray("audit");
         for(int i=0;i<Math.min(50,logs.length());i++){
