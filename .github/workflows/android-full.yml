@@ -1,0 +1,46 @@
+name: Android full preview
+on:
+  push:
+    branches: [preview/android-4b]
+    paths:
+      - 'app/android/**'
+      - 'app/checks/android/**'
+      - '.github/workflows/android-full.yml'
+
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: [arm64-v8a, x86_64]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/cache@v4
+        id: cache
+        with:
+          path: native/build-${{ matrix.abi }}
+          key: llama-b13171-r27c-${{ matrix.abi }}-${{ hashFiles('app/android/native/compile.sh') }}
+      - name: Compile pinned llama.cpp for Android
+        if: steps.cache.outputs.cache-hit != 'true'
+        env:
+          ABIS: ${{ matrix.abi }}
+          MOBILE_CACHE: ${{ github.workspace }}/native
+        run: |
+          set -eu
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.2.12479018"
+          if [ ! -d "$ANDROID_NDK_HOME" ]; then "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'ndk;27.2.12479018'; fi
+          mkdir -p native
+          curl -fLsS --retry 3 https://codeload.github.com/ggml-org/llama.cpp/tar.gz/refs/tags/b13171 -o native/llama.tgz
+          echo '87436fb8d5c089eb4949cb6cc5374108dfb30617b9f57cf4f886295cc4133499  native/llama.tgz' | sha256sum -c -
+          tar -xzf native/llama.tgz -C native
+          bash app/android/native/compile.sh
+      - name: Check runtime libraries
+        run: |
+          test -s native/build-${{ matrix.abi }}/src/libllama.a
+          test -s native/build-${{ matrix.abi }}/ggml/src/libggml-cpu.a
