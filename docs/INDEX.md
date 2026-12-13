@@ -4,6 +4,8 @@
 
 ## Start here
 
+**[Beginner walkthrough](BEGINNER_GUIDE.md)** — no prior project knowledge required. Includes example commands, expected outputs, setup and troubleshooting.
+
 | Need | Reference |
 | --- | --- |
 | Run Python edition | [Windows setup](../README.md#quick-start-on-windows) |

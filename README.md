@@ -10,6 +10,15 @@ A local assistant prototype for tasks, notes and expenses, with undo and optiona
 
 [Documentation index](docs/INDEX.md) · [Installation](#quick-start-on-windows) · [Architecture](#architecture) · [Verification](#verification-and-limitations) · [Contributing](CONTRIBUTING.md)
 
+## Start here if you're new
+
+**[Read the beginner guide](docs/BEGINNER_GUIDE.md)** for a plain-English explanation, a no-install browser tour, Windows setup from scratch, sample commands with expected results, and troubleshooting.
+
+1. Try the historical notebook demo if you only want a quick introduction.
+2. Run the disposable Python demo to see how actual storage, rollback and undo work.
+3. Try Chat 2.0 separately if you want language-model conversation.
+4. Read the architecture and tests when you're ready to inspect the code.
+
 ## Editions
 
 | Edition | Status | Start here |
