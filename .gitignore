@@ -5,3 +5,14 @@ models/
 *.sqlite3*
 OptimusBrain/
 evidence/windows-device.json
+OptimusLocal/
+*.gguf
+*.safetensors
+*.zip
+*.parquet
+*.jsonl
+.env
+.runtime/
+*.jks
+*.p12
+*.key

@@ -1,14 +1,14 @@
 """Loopback-only single-owner API. A model never approves or invokes a tool."""
+
 from __future__ import annotations
 
+import secrets
+import time
 from collections import deque
 from contextlib import asynccontextmanager, contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from threading import Event, Lock
-import os
-import secrets
-import time
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
@@ -96,7 +96,7 @@ def create_app(owner: Owner):
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
 
     def error(code, message):
-        return JSONResponse({"detail":message}, status_code=code)
+        return JSONResponse({"detail": message}, status_code=code)
 
     @app.exception_handler(RequestValidationError)
     async def invalid(request, exc):
@@ -111,38 +111,63 @@ def create_app(owner: Owner):
         settings = owner.settings
         path = request.url.path
         headers = request.headers
-        if headers.get("host") != settings.host or headers.get("origin", settings.endpoint) != settings.endpoint:
+        if (
+            headers.get("host") != settings.host
+            or headers.get("origin", settings.endpoint) != settings.endpoint
+        ):
             return error(403, "Local session required.")
-        if request.url.query or headers.get("sec-fetch-site", "none") not in {"none", "same-origin"}:
+        if request.url.query or headers.get("sec-fetch-site", "none") not in {
+            "none",
+            "same-origin",
+        }:
             return error(403, "Invalid request origin.")
-        public = request.method == "GET" and path in {"/health", "/", "/client.js", "/client.css", "/mark.svg"}
-        if not public and not secrets.compare_digest(headers.get("authorization", "").encode(),
-                                                     ("Bearer " + owner.key).encode()):
+        public = request.method == "GET" and path in {
+            "/health",
+            "/",
+            "/client.js",
+            "/client.css",
+            "/mark.svg",
+        }
+        if not public and not secrets.compare_digest(
+            headers.get("authorization", "").encode(), ("Bearer " + owner.key).encode()
+        ):
             return error(401, "Unlock the local session.")
         if request.method == "POST":
             size = headers.get("content-length", "")
-            if ("transfer-encoding" in headers or not size.isdecimal() or len(size)>7
-                    or int(size)>1_500_000):
+            if (
+                "transfer-encoding" in headers
+                or not size.isdecimal()
+                or len(size) > 7
+                or int(size) > 1_500_000
+            ):
                 return error(413, "Request too large or missing size.")
-            if int(size) and headers.get("content-type","").split(";")[0]!="application/json":
+            if (
+                int(size)
+                and headers.get("content-type", "").split(";")[0] != "application/json"
+            ):
                 return error(415, "Use JSON.")
         if path not in {"/stop", "/health"}:
             now = time.monotonic()
-            while owner.jobs and owner.jobs[0] < now-60:
+            while owner.jobs and owner.jobs[0] < now - 60:
                 owner.jobs.popleft()
-            if len(owner.jobs)>=90:
+            if len(owner.jobs) >= 90:
                 return error(429, "Too many requests. Try again shortly.")
             owner.jobs.append(now)
         response = await call_next(request)
-        response.headers.update({"Cache-Control":"no-store", "Referrer-Policy":"no-referrer",
-            "X-Content-Type-Options":"nosniff",
-            "Content-Security-Policy":"default-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
-            "Permissions-Policy":"camera=(), microphone=(), geolocation=()"})
+        response.headers.update(
+            {
+                "Cache-Control": "no-store",
+                "Referrer-Policy": "no-referrer",
+                "X-Content-Type-Options": "nosniff",
+                "Content-Security-Policy": "default-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+                "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+            }
+        )
         return response
 
     @app.get("/health")
     def health():
-        return {"service":"OPTIMUS","ready":True}
+        return {"service": "OPTIMUS", "ready": True}
 
     @app.post("/command")
     def command(data: Command):
@@ -150,29 +175,29 @@ def create_app(owner: Owner):
         with owner.vault() as db:
             check_text(data.text)
             text = data.text.strip()
-            if text.lower() not in {"audit","undo"} and rules(text) is None:
+            if text.lower() not in {"audit", "undo"} and rules(text) is None:
                 db.log(status="declined", route="rules", tools=[])
                 raise Rejected("Unknown command")
-            agent = Assistant(db, Router(fast="",strong=""))
+            agent = Assistant(db, Router(fast="", strong=""))
             ok, result = agent.run(text, dry=data.preview)
-            return {"ok":ok,"preview":data.preview,"result":result}
+            return {"ok": ok, "preview": data.preview, "result": result}
 
     @app.get("/activity")
     def activity():
         with owner.vault() as db:
-            return {"stopped":owner.cancel.is_set(), "events":db.logs(20)}
+            return {"stopped": owner.cancel.is_set(), "events": db.logs(20)}
 
     @app.post("/stop")
     def stop():
         owner.stop()
-        return {"stopped":True}
+        return {"stopped": True}
 
     @app.post("/resume")
     def resume():
         with owner.vault() as db:
             owner.latch.unlink(missing_ok=True)
             owner.cancel.clear()
-            db.log(status="resumed",route="service",tools=[])
-        return {"stopped":False}
+            db.log(status="resumed", route="service", tools=[])
+        return {"stopped": False}
 
     return app
