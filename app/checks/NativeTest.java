@@ -34,6 +34,13 @@ public final class NativeTest {
         String id=n.db.getJSONArray("items").getJSONObject(0).getString("id");
         n.db=n.edit(id,"Got it");
         check(Notebook.summary(n.db,"review").contains("No cards due"));
+        Assistant ai=new Assistant(Files.newInputStream(Paths.get("web/weights.js")));
+        check(ai.answer(n.db,"what should I do today?",true).contains("Revise Python"));
+        check(ai.answer(n.db,"How much have I spent?",true).contains("45.25"));
+        check(ai.answer(n.db,"hello",false).startsWith("Hi."));
+        check(ai.answer(n.db,"remember chaai",false).contains("chai"));
+        check(ai.classify("what is the weather today").equals("weather"));
+        try{Assistant.check("my OTP 123456");throw new AssertionError();}catch(IllegalArgumentException expected){}
         String raw=n.seal(n.db);
         check(!raw.contains("Revise Python"));
         check(!raw.equals(n.seal(n.db)));

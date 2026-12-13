@@ -10,6 +10,11 @@ import android.text.InputType;
 import android.util.AtomicFile;
 import android.view.*;
 import android.widget.*;
+import android.speech.*;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.Voice;
+import android.content.pm.PackageManager;
+import android.Manifest;
 import java.io.*;
 import java.util.*;
 import java.util.concurrent.*;
@@ -32,6 +37,134 @@ public final class Main extends Activity {
     private LinearLayout body;
     private AlertDialog dialog;
     private int limit=25;
+    private Assistant assistant;
+    private SpeechRecognizer recognizer;
+    private TextToSpeech voice;
+    private boolean voiceReady=false, deep=true, research=true;
+    private String language="en-IN";
+    private Future<?> network;
+    private final ExecutorService requester=Executors.newSingleThreadExecutor();
+    private int requestId;
+    private EditText activeInput;
+    private void silence(){
+        requestId++;
+        if(network!=null)network.cancel(true);
+        if(recognizer!=null){recognizer.cancel();recognizer.destroy();recognizer=null;}
+        if(voice!=null)voice.stop();
+        activeInput=null;
+    }
+    private void speak(String text){
+        if(text.trim().isEmpty()){notice("Ask a question first.");return;}
+        if(!voiceReady){notice("Install an offline device voice first.");return;}
+        Locale requested=Locale.forLanguageTag(language);
+        Set<Voice> voices=voice.getVoices();
+        Voice chosen=null;
+        if(voices!=null)for(Voice v:voices){
+            if(!v.isNetworkConnectionRequired() && v.getLocale().getLanguage().equals(requested.getLanguage())){
+                chosen=v;
+                if(requested.equals(v.getLocale()))break;
+            }
+        }
+        if(chosen==null||voice.setVoice(chosen)!=TextToSpeech.SUCCESS){notice("No matching offline voice. Choose another language.");return;}
+        if(voice.speak(text.substring(0,Math.min(3000,text.length())),TextToSpeech.QUEUE_FLUSH,null,"reply")!=TextToSpeech.SUCCESS)
+            notice("Speech unavailable. Check installed language packs.");
+    }
+    private void listen(EditText input){
+        if(Build.VERSION.SDK_INT<31 || !SpeechRecognizer.isOnDeviceRecognitionAvailable(this)){
+            notice("On-device dictation needs Android 12+ and an installed recognizer. Use text here.");return;
+        }
+        if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){
+            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},101);
+            notice("Tap Dictate again after granting access.");return;
+        }
+        silence();activeInput=input;
+        try{
+            recognizer=SpeechRecognizer.createOnDeviceSpeechRecognizer(this);
+            recognizer.setRecognitionListener(new RecognitionListener(){
+                public void onReadyForSpeech(Bundle b){notice("Listening on this device…");}
+                public void onBeginningOfSpeech(){}
+                public void onRmsChanged(float v){}
+                public void onBufferReceived(byte[] b){}
+                public void onEndOfSpeech(){}
+                public void onError(int n){if(activeInput==input)notice("Could not transcribe. Check the offline language pack.");}
+                public void onResults(Bundle b){
+                    ArrayList<String> lines=b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                    if(activeInput==input && book!=null && lines!=null&&!lines.isEmpty())input.setText(lines.get(0));
+                }
+                public void onPartialResults(Bundle b){}
+                public void onEvent(int t,Bundle b){}
+            });
+            Intent intent=new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+            intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+            intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE,language);
+            intent.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE,true);
+            recognizer.startListening(intent);
+        }catch(RuntimeException ex){notice("On-device dictation unavailable.");}
+    }
+    private void ask(){
+        navigation();heading("Ask OPTIMUS");
+        label(body,"Local answers use saved entries. Research sends only a reviewed question.",14,MUTED);
+        EditText input=field("What should I do today?",false);
+        LinearLayout speech=row(body);
+        button(speech,"Dictate",()->listen(input),false);
+        Button lang=button(speech,language,()->{},false);
+        lang.setOnClickListener(v->{
+            language=language.equals("en-IN")?"hi-IN":language.equals("hi-IN")?"ur-PK":"en-IN";
+            lang.setText(language);
+        });
+        button(speech,"Stop",this::silence,false);
+        CheckBox thorough=new CheckBox(this);thorough.setText("Deep review");thorough.setChecked(deep);
+        thorough.setOnCheckedChangeListener((b,c)->deep=c);body.addView(thorough);
+        CheckBox online=new CheckBox(this);online.setText("Use web sources for research");online.setChecked(research);
+        online.setOnCheckedChangeListener((b,c)->research=c);body.addView(online);
+        LinearLayout choices=row(body);
+        TextView result=new TextView(this);result.setTextColor(Color.WHITE);result.setTextSize(16);
+        result.setPadding(dp(6),dp(12),dp(6),dp(16));result.setSaveEnabled(false);result.setTextIsSelectable(true);
+        button(choices,"Ask locally",()->{
+            silence();String q=input.getText().toString().trim();
+            try{result.setText(assistant.answer(book.db,q,deep));}
+            catch(IllegalArgumentException e){result.setText(e.getMessage());}
+            catch(Exception e){result.setText("No local answer available.");}
+        },true);
+        button(choices,"Research",()->reviewRequest(input,result,false),false);
+        LinearLayout audio=row(body);
+        button(audio,"Read aloud",()->speak(result.getText().toString()),false);
+        button(audio,"AI server",()->reviewRequest(input,result,true),false);
+        body.addView(result);
+        label(body,"The local model recognises intent. A connected server can generate original answers. Public research collects source excerpts and paper links.",13,MUTED);
+    }
+    private void reviewRequest(EditText input,TextView result,boolean server){
+        final String q=input.getText().toString().trim();
+        try{Assistant.check(q);}catch(IllegalArgumentException ex){notice(ex.getMessage());return;}
+        if(!server&&!research){notice("Enable web sources to run public research.");return;}
+        LinearLayout panel=layout(false);panel.setPadding(dp(18),dp(8),dp(18),dp(8));
+        label(panel,q,16,Color.WHITE);
+        EditText host=new EditText(this),access=new EditText(this);
+        if(server){
+            label(panel,"Your own server may send this to OpenAI and incur charges. Use its client token only. Do not enter an AI provider key.",14,MUTED);
+            host.setHint("https://your-server");access.setHint("Gateway token");
+            host.setSaveEnabled(false);access.setSaveEnabled(false);
+            access.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);
+            access.setTransformationMethod(android.text.method.PasswordTransformationMethod.getInstance());
+            access.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
+            panel.addView(host);panel.addView(access);
+        }else label(panel,deep?"Send this topic to Wikipedia and Crossref?":"Send this topic to Wikipedia?",14,MUTED);
+        dialog=new AlertDialog.Builder(this).setTitle("Review online request").setView(panel)
+            .setNegativeButton("Cancel",null).setPositiveButton("Send",(d,w)->{
+                if(book==null)return;
+                silence();final int version=requestId;
+                final String url=host.getText().toString().trim(),token=access.getText().toString().trim();
+                final boolean extended=deep,web=research;
+                access.setText("");result.setText("Checking sources…");
+                network=requester.submit(()->{
+                    String answer;
+                    try{answer=server?Assistant.server(url,token,q,extended,web):Assistant.research(q,extended);}
+                    catch(Exception e){answer="No verified response. Check the server, gateway token or connection.";}
+                    final String text=answer;
+                    runOnUiThread(()->{if(version==requestId&&book!=null)result.setText(text);});
+                });
+            }).show();
+    }
 
     @Override public void onCreate(Bundle saved){
         super.onCreate(saved);
@@ -44,18 +177,19 @@ public final class Main extends Activity {
         scroll.setBackgroundColor(BG);
         scroll.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
         setContentView(scroll);
+        voice=new TextToSpeech(this,status->voiceReady=status==TextToSpeech.SUCCESS);
         gate();
     }
     @Override protected void onStart(){super.onStart();visible=true;}
     @Override protected void onStop(){visible=false;lock();super.onStop();}
-    @Override protected void onDestroy(){clock.removeCallbacks(timeout);worker.shutdown();super.onDestroy();}
+    @Override protected void onDestroy(){clock.removeCallbacks(timeout);worker.shutdown();requester.shutdownNow();if(voice!=null)voice.shutdown();super.onDestroy();}
     @Override public void onUserInteraction(){super.onUserInteraction();refreshTimeout();}
     private void refreshTimeout(){
         clock.removeCallbacks(timeout);
         if(book!=null)clock.postDelayed(timeout,300000);
     }
     private void lock(){
-        epoch++;book=null;previous=null;restore=null;query="";limit=25;
+        silence();assistant=null;epoch++;book=null;previous=null;restore=null;query="";limit=25;
         if(dialog!=null){dialog.dismiss();dialog=null;}
         clock.removeCallbacks(timeout);
         gate();
@@ -71,7 +205,7 @@ public final class Main extends Activity {
         return row;
     }
     private void page(){
-        scroll.removeAllViews();
+        silence();scroll.removeAllViews();
         body=layout(false);
         body.setGravity(Gravity.TOP);
         body.setPadding(dp(18),dp(18),dp(18),dp(32));
@@ -111,7 +245,12 @@ public final class Main extends Activity {
         v.setHintTextColor(MUTED);v.setPadding(dp(14),dp(12),dp(14),dp(12));v.setBackground(box(CARD));
         v.setInputType(InputType.TYPE_CLASS_TEXT|(secret?InputType.TYPE_TEXT_VARIATION_PASSWORD:InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS|InputType.TYPE_TEXT_FLAG_MULTI_LINE));
         v.setImeOptions(android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
-        v.setSaveEnabled(false);v.setSingleLine(secret);
+        v.setSaveEnabled(false);
+        if(secret){
+            v.setSingleLine(true);
+            v.setTransformationMethod(android.text.method.PasswordTransformationMethod.getInstance());
+            v.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
+        }
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);
         p.setMargins(0,dp(6),0,dp(6));body.addView(v,p);
         return v;
@@ -140,11 +279,12 @@ public final class Main extends Activity {
                 try {
                     String raw=fresh?backup:new String(file.readFully(),UTF_8);
                     Notebook opened=new Notebook(password,raw);
+                    Assistant reader=new Assistant(getAssets().open("weights.js"));
                     if(fresh)write(opened.seal(opened.db));
                     runOnUiThread(()->{
                         busy=false;
                         if(!visible||version!=epoch){gate();return;}
-                        book=opened;restore=null;refreshTimeout();home("");
+                        book=opened;assistant=reader;restore=null;refreshTimeout();home("");
                     });
                 } catch(Exception ex){
                     runOnUiThread(()->{busy=false;status.setText("Could not open. Check the passphrase, backup and free space.");});
@@ -180,9 +320,10 @@ public final class Main extends Activity {
     private void navigation(){
         page();
         LinearLayout tabs=row(body);
+        button(tabs,"Ask",this::ask,false);
         button(tabs,"Today",()->home(""),false);
-        button(tabs,"Notebook",()->{query="";limit=25;library();},false);
-        button(tabs,"Activity",this::activity,false);
+        button(tabs,"Notes",()->{query="";limit=25;library();},false);
+        button(tabs,"Stats",this::activity,false);
     }
     private void home(String report){
         navigation();
@@ -191,7 +332,9 @@ public final class Main extends Activity {
         try{label(body,Notebook.summary(book.db,"brief"),16,MUTED);}catch(Exception ex){notice("Cannot read notebook.");}
         EditText input=field("task Revise Python && expense 45 tea",false);
         input.setMinLines(2);
-        button(body,"Review",()->preview(input.getText().toString()),true);
+        LinearLayout commands=row(body);
+        button(commands,"Dictate",()->listen(input),false);
+        button(commands,"Review",()->preview(input.getText().toString()),true);
         LinearLayout quick=row(body);
         button(quick,"Brief",()->input.setText("brief"),false);
         button(quick,"Week",()->input.setText("prepare my week"),false);
@@ -303,6 +446,7 @@ public final class Main extends Activity {
             (total[n]==0?"No reviewed suggestions":correct[n]+" / "+total[n]+" accepted"),14,MUTED);
         button(body,"Save encrypted backup",()->pick(true),true);
         label(body,"Restore on a fresh installation with the original passphrase. The file picker locks this session.",14,MUTED);
+        label(body,"Intent model · derived from Amazon MASSIVE 1.1 (CC BY 4.0), including SLURP. Reclassified and quantised locally. github.com/alexa/massive · creativecommons.org/licenses/by/4.0/",13,MUTED);
         label(body,"Recent actions",18,GREEN);
         JSONArray logs=book.db.optJSONArray("audit");
         for(int i=0;i<Math.min(50,logs.length());i++){

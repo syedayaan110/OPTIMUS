@@ -1,17 +1,33 @@
-# OPTIMUS Notebook · preview 0.1
+# OPTIMUS · local assistant preview 0.3
 
-Plan a week, review flashcards and keep a searchable notebook offline. A native Java app on Android and a WebView2 app on Windows share an encrypted backup format. Neither needs Python, an API key or a server.
+Ask questions about your notes, plan a week and review flashcards. The full Windows build can also generate short answers offline through a bundled language model. A native Java app on Android and a WebView2 app on Windows share an encrypted backup format. Neither needs Python, an API key or a server.
 
-This is a separate notebook. It cannot connect to the Python assistant’s vault or operate your phone, browser, camera, microphone or other apps. The desktop control project still requires its Windows device check.
+This is a separate notebook. It cannot connect to the Python assistant’s vault, send a message or operate other apps. Dictation uses a microphone only on request. The desktop control project still requires its Windows device check.
 
 ## Install a preview
 
 | Device | Steps | Limits |
 |---|---|---|
-| Android 9 or later | Check the package hash. Open `OPTIMUS.apk` in Files and use Android’s installation prompt. Open OPTIMUS and create a passphrase. | The APK has a temporary preview signature. Keep a backup before uninstalling or switching to a build with another signing key. This build uses native Android controls and requests no permissions. |
-| Windows 10 or 11 x64 | Check the package hash. Run `OPTIMUS-Setup-x64.exe` from a standard account. Open **OPTIMUS** from Start. | Unsigned preview. Requires .NET Framework 4.8 and Microsoft Edge WebView2 Runtime. If Windows blocks it, leave device protections in place. Build and sign a reviewed copy before wider distribution. |
+| Android 9 or later | Check the package hash. Open `OPTIMUS.apk` in Files and use Android’s installation prompt. Open OPTIMUS and create a passphrase. | The APK has a temporary preview signature. Keep a backup before uninstalling or switching to a build with another signing key. The app can use the Internet for reviewed requests. Dictation asks for microphone permission and needs Android 12+ and an installed on-device recognizer. Text still works without a microphone. |
+| Windows 10 or 11 x64 | Check the package hash. Run `OPTIMUS-Offline-x64.exe` from a standard account. The smaller `OPTIMUS-Setup-x64.exe` omits the bundled model. Open **OPTIMUS** from Start. | Unsigned preview. Requires .NET Framework 4.8 and Microsoft Edge WebView2 Runtime. The full build also needs the Visual C++ x64 runtime. Allow about 1.5 GB of free space for installation. If Windows blocks it, leave device protections in place. Build and sign a reviewed copy before wider distribution. |
 
-Use a unique passphrase of at least 12 characters and keep it somewhere safe. There is no recovery service. On Windows, `Get-FileHash .\\OPTIMUS.apk` or `Get-FileHash .\\OPTIMUS-Setup-x64.exe` prints the SHA-256 checksum.
+Use a unique passphrase of at least 12 characters and keep it somewhere safe. There is no recovery service. On Windows, run `Get-FileHash` followed by the path of the downloaded package to print its SHA-256 checksum.
+
+## Ask a question
+
+Choose **Ask**. Type a question or press **Dictate**. Review the transcript first. Choose **Read aloud** to speak an answer. Windows uses installed System.Speech recognizers and voices. Android requires installed offline language resources. Availability varies by language, device and ROM. Stop silences voice and discards pending replies. A request already sent can still finish at its provider and incur a charge.
+
+| Control | What happens | Data leaving this device |
+|---|---|---|
+| Ask locally | A read-only query checks local entries and the intent model. Try “What should I do today?” or “What do I know about Python?” | No request |
+| Offline chat · full Windows | Runs Qwen2.5-0.5B-Instruct Q4_K_M with a CPU-only llama.cpp process. Uses the previous local turn within Ask. The prompt goes through standard input. | No request |
+| Research | Shows the exact topic before sending. Retrieves Wikipedia excerpts and, with deep review on, Crossref publication titles and DOI links. No full-text claim. | Approved topic and ordinary network metadata |
+| Ollama · Windows | Asks qwen2.5:1.5b on the machine’s loopback address, if installed separately. | A reviewed question to a local service |
+| AI server | Uses the [optional private gateway](gateway/README.md) for an operator-managed Ollama or OpenAI backend. | Approved question, mode flags, gateway authentication and network metadata |
+
+Deep review and web sources start enabled. Deep review expands the daily brief, includes publication leads in Research and raises the generation budget for local models. On an authorised OpenAI gateway it requests high reasoning effort and up to three search calls. Web access still needs a reviewed request. No API key or credit is included. Offline answers can be incorrect. The 0.5B model is intended for quick drafting. No model has control of notebook writes.
+
+See [model results](training/README.md), [integration notes](INTEGRATION.md) and [release checks](VERIFICATION.md).
 
 ## First session
 
@@ -34,18 +50,18 @@ The app saves a task, adds ₹45 to this month’s spending and displays the nex
 | `kaam Revise loops`, `kharcha 25 chai`, `یاد رکھو چائے` | Examples of Hinglish and Urdu aliases |
 | `brief`, `tasks`, `budget`, `review` | Shows a summary, open tasks, current INR total or due cards |
 
-**Notebook** searches your entries. The desktop view also filters by category. **Undo** on Today restores one prior state until locking. **Forget** requires confirmation, removes the linked training example and clears undo. Existing backup files retain their earlier contents. **Activity** shows model feedback, local storage usage and recent operation labels (50 displayed on Android, 500 retained). API spend is ₹0. No background activity or subscription is required.
+**Notebook** (Notes on Android) searches your entries. The desktop view also filters by category. **Undo** on Today restores one prior state until locking. **Forget** requires confirmation, removes the linked training example and clears undo. Existing backup files retain their earlier contents. **Activity** (Stats on Android) shows model feedback, local storage usage and recent operation labels (50 displayed on Android, 500 retained). Local API spend is ₹0. The UI does not meter charges at an external gateway. No background activity or subscription is required.
 
 ## What actually learns
 
 Type an unlabelled phrase like `zirconium recap`. Change the category to **habit**, check the training option, then run the plan. Try the phrase again. The predicted category should change. Remove the saved example to remove its influence.
 
-A multinomial naive Bayes model counts words in a small seed corpus and up to 500 owner-approved examples, with additive smoothing. Unknown words alone default to a note. Explicit commands take priority. Predictions can propose a task, habit, note, memory or draft. They cannot execute a command. The Activity comparison counts accepted suggestions before incorporating each reviewed example. It excludes explicit commands and shows the sample size. The metric measures agreement with the chosen labels. It does not establish task success or general intelligence.
+The separate [trained intent router](training/README.md) classifies questions. A multinomial naive Bayes model counts words in a small seed corpus and up to 500 owner-approved examples, with additive smoothing. Unknown words alone default to a note. Explicit commands take priority. Predictions can propose a task, habit, note, memory or draft. They cannot execute a command. The Activity comparison counts accepted suggestions before incorporating each reviewed example. It excludes explicit commands and shows the sample size. The metric measures agreement with the chosen labels. It does not establish task success or general intelligence.
 
 ## Storage and recovery
 
 - A passphrase derives an AES-256-GCM key through PBKDF2-SHA256 with 600,000 iterations and a random 16-byte salt. Each write uses a fresh random 12-byte IV. Android stores an encrypted snapshot in a private file using AtomicFile. Windows stores the encrypted snapshot in the local WebView2 profile. The encoded limit is 3,000,000 characters. Small personal collections suit this design.
-- The backup button in **Activity** exports encrypted JSON. Transfer it privately. On a fresh installation choose the restore option before creating a notebook, choose the file and enter the original passphrase. Confirm the contents on the second device before relying on the copy. There is no automatic reconciliation. Never clear the only working copy.
+- The backup button in **Activity** (Stats on Android) exports encrypted JSON. Transfer it privately. On a fresh installation choose the restore option before creating a notebook, choose the file and enter the original passphrase. Confirm the contents on the second device before relying on the copy. There is no automatic reconciliation. Never clear the only working copy.
 - Android uses app-private storage with system backup disabled. Windows keeps the WebView profile in `%LOCALAPPDATA%\\Ayaan\\OptimusNotebook\\Profile` when uninstalled. Anyone who can control an unlocked device or modify the installed app could read data. Use OS account protection and disk encryption. No secret filter is comprehensive. Keep account details, one-time codes and passwords out of free text.
 - Lock hides the notebook and removes the active session reference. The app also locks when Android stops the activity or Windows hides the document and after roughly five minutes without input. JavaScript cannot guarantee physical memory erasure. Exported files, keyboard history and OS metadata are outside the vault.
 
@@ -53,6 +69,9 @@ A multinomial naive Bayes model counts words in a small seed corpus and up to 50
 
 | Path | Purpose |
 |---|---|
+| `training/`, `web/weights.js` | Reproducible MASSIVE classifier, notices and quantised parameters |
+| `gateway/` | Optional operator-managed HTTP service behind a private TLS proxy |
+| `web/assistant.js`, `talk.js` | Local answers, speech controls and external request review |
 | `web/engine.js` | Command parsing, model, search, planning, review intervals, metrics |
 | `web/vault.js` | Encryption, integrity checks and restore |
 | `web/index.html`, `style.css`, `app.js` | Desktop UI and explicit step review |
@@ -65,6 +84,8 @@ Run the checks from this directory. Use Node.js 22 or later and Python 3.12 with
 ```sh
 node checks/engine.cjs
 node checks/model.cjs
+node checks/stress.cjs
+python checks/test_gateway.py
 python -m pip install playwright
 python -m playwright install chromium
 python checks/browser.py
@@ -87,15 +108,17 @@ unset SIGN_PASS
 
 ### Build Windows on Linux
 
-Use Mono 6.12 with WinForms assemblies and NSIS 3.11 supporting amd64 Unicode. Extract [Microsoft.Web.WebView2 1.0.2903.40](https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.2903.40) to a separate directory. Point `WEBVIEW_SDK` to its absolute path. The runtime is separate from the SDK.
+Use Mono 6.12 with WinForms and System.Web.Extensions, Python 3.12 and NSIS 3.11 supporting amd64 Unicode. Set `SPEECH_REF` to the absolute path of System.Speech.dll from the [Microsoft .NET Framework 4.8 reference assemblies](https://www.nuget.org/packages/Microsoft.NETFramework.ReferenceAssemblies.net48/1.0.3). Windows supplies the runtime assembly. Extract [Microsoft.Web.WebView2 1.0.2903.40](https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.2903.40) to a separate directory. Point `WEBVIEW_SDK` to its absolute path. The runtime is separate from the SDK.
 
 ```sh
+# Omit MODEL_CACHE to build Lite only. Use a private build cache outside Git.
+export MODEL_CACHE="$HOME/optimus-model-cache"
 sh windows/build.sh
 export BUILD_TOOLS="$ANDROID_HOME/build-tools/35.0.0"
 python checks/packages.py
 ```
 
-The package check uses 7-Zip. Set `SEVEN_ZIP` to its executable if the command is not `7z`. It checks the APK signature, alignment, manifest, executable architecture the native Android class and byte-for-byte equality of the packaged Windows UI with the tested files. A package inspection cannot establish that a Windows desktop launches the app.
+The package check uses 7-Zip. Set `SEVEN_ZIP` to its executable if the command is not `7z`. It checks the APK signature, alignment, manifest, executable architecture, the native Android class and byte-for-byte equality of the packaged Windows UI with the tested files. The full build downloads a digest-pinned official Qwen GGUF and CPU runtime, includes their licence notices and checks the installed payload against those inputs. A package inspection cannot establish that a Windows desktop launches the app.
 
 ### Device acceptance
 

@@ -52,3 +52,8 @@ nav button.active{background:#123831;border-color:transparent}
 #guide button{display:block;text-align:left}
 .alert{background:#47242a;color:#ffd8d2;padding:15px;position:fixed;bottom:15px;left:5%;width:90%;box-shadow:0 6px 24px #0006;border-radius:12px;z-index:2}
 @media(max-width:430px){header,main{padding:15px}nav button{padding:8px 10px}#compose{padding:12px}.orb{margin-top:2px}.right button{padding:6px 10px}}
+
+#reply,#outgoing{white-space:pre-wrap;padding:12px;overflow-wrap:anywhere}
+#reply:not(:empty){background:#102a29;border:1px solid #27635c;border-radius:15px;margin:12px 0}
+#ask .row,#ask .buttons{gap:8px}
+#ask button{min-height:44px}

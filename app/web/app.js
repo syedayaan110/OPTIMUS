@@ -35,6 +35,7 @@ function gate() {
   show('clearFile',restoring);
 }
 function lock() {
+  clearTalk();
   session=previous=null;
   steps=[];
   ['command','password','confirm','query','file'].forEach(id=>$(id).value='');
@@ -89,6 +90,7 @@ function cancel() {
   $('learn').checked=false;
 }
 function tab(name) {
+  clearTalk();show('ask',name==='askTab');$('askTab').className=name==='askTab'?'active':'';
   ['home','library','settings'].forEach((id,i)=>{
     $(id).className=id===name?'active':'';
     show(['today','entries','activity'][i],id===name);

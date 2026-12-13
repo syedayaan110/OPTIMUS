@@ -8,7 +8,7 @@ using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
 namespace Optimus {
-    sealed class Notebook : Form {
+    sealed partial class Notebook : Form {
         const string Home = "https://optimus.invalid/index.html";
         readonly WebView2 web = new WebView2 { Dock = DockStyle.Fill };
 
@@ -57,7 +57,7 @@ namespace Optimus {
                 core.NewWindowRequested += (s,e) => { e.Handled = true; };
                 core.PermissionRequested += (s,e) => { e.State = CoreWebView2PermissionState.Deny; };
                 core.DownloadStarting += (s,e) => { e.Cancel = true; };
-                core.WebMessageReceived += Export;
+                core.WebMessageReceived += Receive;
                 core.Navigate(Home);
             } catch (Exception) {
                 MessageBox.Show("Unable to open the notebook. Check that Microsoft Edge WebView2 Runtime is installed and the application folder is intact.", Text);

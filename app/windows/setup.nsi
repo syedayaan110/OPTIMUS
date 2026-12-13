@@ -1,10 +1,15 @@
 Unicode true
 Target amd64-unicode
 Name "OPTIMUS Notebook"
+!ifdef OFFLINE
+OutFile "../dist/OPTIMUS-Offline-x64.exe"
+SetCompressor zlib
+!else
 OutFile "../dist/OPTIMUS-Setup-x64.exe"
+SetCompressor /SOLID lzma
+!endif
 RequestExecutionLevel user
 InstallDir "$LOCALAPPDATA\Programs\OptimusNotebook"
-SetCompressor /SOLID lzma
 ManifestDPIAware true
 Page instfiles
 UninstPage uninstConfirm
@@ -18,10 +23,15 @@ Section
   SetOutPath "$INSTDIR\web"
   File "../web/*.*"
   SetOutPath "$INSTDIR"
+!ifdef OFFLINE
+  SetOutPath "$INSTDIR\model"
+  File "../dist/model/*.*"
+  SetOutPath "$INSTDIR"
+!endif
   WriteUninstaller "$INSTDIR\Remove.exe"
   CreateShortcut "$SMPROGRAMS\OPTIMUS.lnk" "$INSTDIR\OPTIMUS.exe"
   WriteRegStr HKCU "${APPKEY}" "DisplayName" "OPTIMUS Notebook"
-  WriteRegStr HKCU "${APPKEY}" "DisplayVersion" "0.1.0"
+  WriteRegStr HKCU "${APPKEY}" "DisplayVersion" "0.3.0"
   WriteRegStr HKCU "${APPKEY}" "UninstallString" '$\"$INSTDIR\Remove.exe$\"'
   WriteRegDWORD HKCU "${APPKEY}" "NoModify" 1
   WriteRegDWORD HKCU "${APPKEY}" "NoRepair" 1
@@ -38,6 +48,9 @@ Section "Uninstall"
   Delete "$INSTDIR\web\engine.js"
   Delete "$INSTDIR\web\vault.js"
   Delete "$INSTDIR\web\app.js"
+  Delete "$INSTDIR\web\weights.js"
+  Delete "$INSTDIR\web\assistant.js"
+  Delete "$INSTDIR\web\talk.js"
   Delete "$INSTDIR\web\index.html"
   Delete "$INSTDIR\web\style.css"
   Delete "$INSTDIR\web\inter.woff2"
@@ -45,6 +58,10 @@ Section "Uninstall"
   Delete "$INSTDIR\web\inter-license.txt"
   Delete "$INSTDIR\web\noto-sans-arabic-license.txt"
   RMDir "$INSTDIR\web"
+!ifdef OFFLINE
+  !include "../dist/remove-model.nsh"
+  RMDir "$INSTDIR\model"
+!endif
   Delete "$INSTDIR\Remove.exe"
   RMDir "$INSTDIR"
   DeleteRegKey HKCU "${APPKEY}"

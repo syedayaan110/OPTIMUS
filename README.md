@@ -1,6 +1,40 @@
 # OPTIMUS
 
-A local Python assistant for study plans, notes and spending in INR. It can save several changes in one transaction and undo the last successful write.
+[![CI](https://github.com/syedayaan110/OPTIMUS/actions/workflows/ci.yml/badge.svg)](https://github.com/syedayaan110/OPTIMUS/actions/workflows/ci.yml)
+
+OPTIMUS is a local Python assistant for study plans, notes and spending in INR. It saves a batch of changes together and can undo the last successful write.
+
+## Try a failed transaction
+
+What happens if OPTIMUS records a ₹90 lunch and then tries to complete a task that doesn't exist? The whole batch fails. Reopen the database and the balance is still ₹45 for tea. One undo removes the tea and the original study task together.
+
+In a fresh Python 3.11 or 3.12 virtual environment, run these commands from the repository root.
+
+```bash
+python -m pip install -r requirements.txt
+python -m scripts.demo
+```
+
+[Read the actual output](evidence/offline-demo.txt) · [Inspect the demo](scripts/demo.py) · [Portable test results](evidence/portable-regression.txt)
+
+The demo creates a temporary database, disables optional language models and removes its files when it finishes. It works offline after dependency installation.
+
+## Installable preview
+
+The [Android and Windows apps](app/README.md) provide offline notes, a trained intent classifier, dictation controls and reviewed research. The full Windows build adds an offline language model. [Check verification and limits](app/VERIFICATION.md) before installing a preview. These apps keep a separate encrypted notebook.
+
+## Python desktop project
+
+| Area | Evidence |
+| --- | --- |
+| Purpose | Local study planning, notes and spending with reversible transactions |
+| Stack | Python, SQLite, cryptography; optional Ollama and Windows desktop integrations |
+| Review | [Architecture](docs/architecture.md) · [Threat model](docs/threat-model.md) · [Tests](tests/) |
+| Latest local run | [18 passed, 1 Windows-only test skipped](evidence/portable-regression.txt) on Linux with Python 3.12 |
+| Earlier results | [Text: 9 tests, 20 scripted outcomes](evidence/phase1.txt) · [Portable desktop: 7 passed, 1 skipped](evidence/phase2-portable.txt) |
+| Pending | [Physical Windows device acceptance](evidence/device-gate-status.txt); live Android pairing still pending |
+
+**Development provenance:** AI-assisted learning prototype. Saved regression evidence is not a production security audit or proof of independent authorship. Device-dependent features require actual target-device testing.
 
 **Try the text assistant on Windows.** Download [the project ZIP](https://github.com/syedayaan110/OPTIMUS/archive/refs/heads/main.zip), extract it, then double-click `Start-OPTIMUS.cmd` inside the extracted folder. The launcher uses the installed Python 3 launcher and downloads dependencies on first use. At the `optimus>` prompt, enter the following.
 
@@ -13,6 +47,8 @@ show week
 **Test status** · [20 scripted outcomes](evidence/phase1.txt) cover 17 successful commands and three expected refusals. [Windows voice and global stop](#windows-desktop-and-voice) still need a physical laptop check.
 
 [Manual setup](#quick-start-on-windows) · [Test plan](#test-plan-and-evidence) · [Architecture](docs/architecture.md) · [Threat model](docs/threat-model.md)
+
+**Review in ten minutes:** [reproduction guide](docs/reviewer-guide.md) · [Recorded portable CI](https://github.com/syedayaan110/OPTIMUS/actions/runs/49017802358): 16 tests passed, one skipped, and 20/20 scripted outcomes on Python 3.11 (12 December 2026 UTC). The Windows device gate is still pending.
 
 ## Quick start on Windows
 
@@ -147,6 +183,7 @@ OPTIMUS/
     voice.py                        Wake, stop phrase, dictation, review and TTS
   scripts/
     __init__.py
+    demo.py                         Isolated offline transaction walkthrough
     Setup.ps1                       User-level installation and optional autostart
     models.py                       Explicit speech model downloads
     device_gate.py                  Windows device acceptance and JSON receipt

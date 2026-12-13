@@ -84,6 +84,33 @@ class BrainTest(unittest.TestCase):
         self.assertTrue(self.agent.run("undo")[0])
         self.assertEqual(self.store.read()["notes"], [])
 
+    def test_failed_audit_restores_prior_state_and_undo(self):
+        # The state and the undo record have both been written when logging starts.
+        initial = self.store.read()
+        self.assertTrue(self.agent.run("task First")[0])
+        saved = self.store.read()
+        with patch.object(self.store, "log", side_effect=OSError("disk full")):
+            with self.assertRaisesRegex(OSError, "disk full"):
+                self.agent.run("task Second && expense 45 tea")
+        self.assertEqual(self.store.read(), saved)
+        self.assertEqual(len(self.store.logs()), 1)
+        self.assertTrue(self.agent.run("undo")[0])
+        self.assertEqual(self.store.read(), initial)
+
+    def test_demo_uses_disposable_state(self):
+        import io
+        from contextlib import redirect_stdout
+        from scripts.demo import run_demo
+
+        self.assertTrue(self.agent.run("task Original")[0])
+        original = self.store.read()
+        with redirect_stdout(io.StringIO()) as output:
+            run_demo()
+        self.assertEqual(self.store.read(), original)
+        self.assertIn("Total expenses: ₹45.00", output.getvalue())
+        self.assertNotIn("₹135.00", output.getvalue())
+        self.assertIn("Total expenses: ₹0.00", output.getvalue())
+
     def test_model_authority_and_failover(self):
         router = Router("fast", "strong")
         agent = Assistant(self.store, router)

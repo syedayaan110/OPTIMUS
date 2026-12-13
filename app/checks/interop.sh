@@ -5,9 +5,9 @@ cd "$(dirname "$0")/.."
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
 if [ -n "${ECJ:-}" ]; then
-  java -jar "$ECJ" -proc:none -nowarn -1.8 -cp "$JSON_JAR" -d "$out" android/Notebook.java checks/NativeTest.java
+  java -jar "$ECJ" -proc:none -nowarn -1.8 -cp "$JSON_JAR" -d "$out" android/Notebook.java android/Assistant.java checks/NativeTest.java
 else
-  javac -encoding UTF-8 -cp "$JSON_JAR" -d "$out" android/Notebook.java checks/NativeTest.java
+  javac -encoding UTF-8 -cp "$JSON_JAR" -d "$out" android/Notebook.java android/Assistant.java checks/NativeTest.java
 fi
 java -cp "$out:$JSON_JAR" in.ayaan.optimus.NativeTest "$out"
 node checks/interop.cjs "$out"
