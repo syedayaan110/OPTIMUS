@@ -1,5 +1,7 @@
 # OPTIMUS
 
+*Optimized Personal Thinking Intelligence and Multitasking Utility System*
+
 **[Try OPTIMUS in your browser](https://optimus-ayaan.vercel.app/)** &nbsp; · &nbsp; [Leave a review](https://github.com/syedayaan110/OPTIMUS/issues/2) &nbsp; · &nbsp; [Report a bug](https://github.com/syedayaan110/OPTIMUS/issues/new?template=bug_report.yml) &nbsp; · &nbsp; [Browse the demo code](https://github.com/syedayaan110/OPTIMUS/tree/1fb165c2b2ce718ae0a60b563b84d1eddc7f04e5/demo)
 
 I’m [Ayaan Hasan](https://github.com/syedayaan110). I created OPTIMUS to keep track of coursework, notes and everyday spending in one place. I want to be able to type one line between classes, see exactly what will change and undo the whole thing if I get it wrong.
@@ -31,6 +33,14 @@ Try your own wording or the Hinglish example. **Use made-up details.** The previ
 | Browser preview 0.4 | Commands, notebook questions, flashcards, expenses, a weekly plan and one-step undo. Changes last until refresh. | [Live demo](https://optimus-ayaan.vercel.app/) · [Build and test](https://github.com/syedayaan110/OPTIMUS/tree/1fb165c2b2ce718ae0a60b563b84d1eddc7f04e5/demo) |
 | Python assistant | Persistent encrypted records in SQLite, transaction rollback, undo after restart and optional local models. Windows voice and desktop checks are still open. | [Windows setup](#quick-start-on-windows) · [Test a failed write](#try-a-failed-transaction) |
 | Android and Windows notebook | Experimental source for a separate notebook with encrypted backups, paired sessions and voice controls. Full Android chat timed out in an emulator. I’m still testing these builds before a stable release. | [Source and builds](https://github.com/syedayaan110/OPTIMUS/blob/1fb165c2b2ce718ae0a60b563b84d1eddc7f04e5/app/README.md#source-and-checks) · [Device results](https://github.com/syedayaan110/OPTIMUS/blob/1fb165c2b2ce718ae0a60b563b84d1eddc7f04e5/app/VERIFICATION.md) · [Draft PR](https://github.com/syedayaan110/OPTIMUS/pull/1) |
+
+## Inside the 0.5 development build
+
+I’m testing a private workspace for Windows and Linux. It connects Qwen3-4B to llama.cpp on the same computer. I can ask about a document, check an exact quote and export the result. **The public demo above uses the smaller, temporary notebook.** It cannot access anyone’s local model or personal files.
+
+[Download the 0.5 source ZIP](https://github.com/syedayaan110/OPTIMUS/archive/refs/heads/next/local-intelligence.zip) · [Setup and screenshots](https://github.com/syedayaan110/OPTIMUS/blob/next/local-intelligence/docs/next/PROJECT_OVERVIEW.md) · [CPU comparison](https://github.com/syedayaan110/OPTIMUS/blob/next/local-intelligence/docs/next/PERFORMANCE_REPORT.md) · [Review the changes](https://github.com/syedayaan110/OPTIMUS/pull/4)
+
+The Linux suite passed 34 tests with one Windows-only skip. I’m keeping the development build in draft while I check microphone reliability, resource use and recovery on real devices. [The test report](https://github.com/syedayaan110/OPTIMUS/blob/next/local-intelligence/docs/next/TEST_REPORT.md) includes failures and steps to reproduce the checks.
 
 ## How I check progress
 
