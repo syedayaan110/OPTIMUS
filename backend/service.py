@@ -55,8 +55,8 @@ class Owner:
         self.latch = settings.home / "STOPPED"
         self.jobs = deque()
         self.cancellers = []
-        with self.vault():
-            pass
+        with self.vault() as db:
+            db.verify_audit()
         if self.latch.exists():
             self.cancel.set()
 

@@ -37,3 +37,7 @@ The [model probe](MODEL_DOCUMENTATION.md) uses separately installed weights. In 
 - No measurements for native Windows RAM, real background noise, GPU, lock-screen behaviour or Android battery drain. The Python test client emits a deprecation warning about its HTTPX integration. The current pinned environment passed.
 
 [Physical acceptance procedure](FIELD_TRIAL.md) · [Release checklist](RELEASE_CHECKLIST.md)
+
+### 44–45 integrity checkpoint
+
+On Linux x64 with Python 3.14.10, the unchanged baseline passed 34 tests, skipped one Windows-only test and passed 20 command subtests. The first change passed 12 tests and 25 subtests with `python -m pytest -q tests/test_integrity.py tests/test_brain.py`. Cases include a legacy audit row, new encrypted checkpoint, rollback, reordered or missing records, altered bytes and missing key metadata.
