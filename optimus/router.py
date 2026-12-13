@@ -54,7 +54,7 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 
 class Router:
     def __init__(self, fast=None, strong=None):
-        self.fast = fast if fast is not None else os.getenv("OPTIMUS_FAST_MODEL", "")
+        self.fast = fast if fast is not None else os.getenv("OPTIMUS_FAST_MODEL", "qwen3:4b")
         self.strong = strong if strong is not None else os.getenv("OPTIMUS_STRONG_MODEL", "")
         self.history = []
         self.http = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
@@ -63,13 +63,13 @@ class Router:
         # Ollama supports local and remote-backed names. Require local-only server configuration too.
         if "cloud" in model.casefold() or not re.fullmatch(r"[\w.:/-]{1,120}", model):
             raise Rejected("Configure a local model tag.")
-        data = {"model": model, "messages": messages, "stream": False, "keep_alive": 0,
-                "options": {"num_ctx": 2048, "num_predict": 384, "temperature": 0}}
+        data = {"model": model, "messages": messages, "stream": False, "keep_alive": "5m", "think": False,
+                "options": {"num_ctx": 4096, "num_predict": 1024, "temperature": 0}}
         if structured:
             data["format"] = "json"
         request = urllib.request.Request("http://127.0.0.1:11434/api/chat",
             data=json.dumps(data).encode(), headers={"Content-Type": "application/json"})
-        with self.http.open(request, timeout=12) as response:
+        with self.http.open(request, timeout=120) as response:
             payload = json.loads(response.read(65537))
         if payload.get("done") is not True:
             raise ValueError("Incomplete model response")
@@ -97,7 +97,7 @@ class Router:
                 reply = self.request(name, messages, structured=not chat)
                 if chat:
                     check_text(reply[:2000])
-                    self.history = (self.history + [messages[-1], {"role": "assistant", "content": reply[:2000]}])[-4:]
+                    self.history = (self.history + [messages[-1], {"role": "assistant", "content": reply[:2000]}])[-10:]
                     return reply[:2000]
                 obj = json.loads(reply)
                 if not isinstance(obj, dict) or set(obj) != {"steps"}:
@@ -105,4 +105,4 @@ class Router:
                 return validate(obj["steps"])
             except (ValueError, KeyError, TypeError, OSError):
                 continue
-        raise Rejected("No local model returned a usable response. Use help for offline commands or configure Ollama.")
+        raise Rejected("No local model returned a usable response. Start Ollama and run ollama pull qwen3:4b. Use help for offline commands.")

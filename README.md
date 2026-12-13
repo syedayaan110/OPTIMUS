@@ -1,3 +1,9 @@
+# OPTIMUS Chat 2.0
+
+New conversational app: [setup, engines, privacy and limits](web/README.md). Run `Start-OPTIMUS-Chat.cmd` on Windows after installing Node.js 22 and Ollama. The legacy automation assistant below remains available; its notebook demo is not a generative chatbot.
+
+---
+
 # OPTIMUS
 
 *Optimized Personal Thinking Intelligence and Multitasking Utility System*
