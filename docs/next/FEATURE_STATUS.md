@@ -1,5 +1,7 @@
 # Acceptance ledger at the start of the rebuild
 
+For the current status use the [requirements register](REQUIREMENTS.md). The table below preserves the starting point.
+
 | Scope | State | Next evidence |
 |---|---|---|
 | Local text commands, spending, notes, private drafts, transaction undo | TESTED | Add owner tasks to the scripted suite |

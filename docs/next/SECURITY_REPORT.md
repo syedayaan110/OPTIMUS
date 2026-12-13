@@ -11,3 +11,13 @@
 | Native builds | Backup interoperability passed and signatures were inspected for presence | No independent native security audit, trusted publisher signing, real-device permission test or production clearance |
 
 No remote desktop control, arbitrary shell, automatic email sending, high-impact financial command or autonomous self-update is exposed by the new service. Keep high-impact actions in the official application. See the [original threat model](../threat-model.md) for the separate controller.
+
+## Review protocol and residual risk
+
+The [initial review](REVIEW_44_45.md) identified command substitution, stale undo and repeat submission. The [revised API](API_DOCUMENTATION.md) requires server-issued IDs for writes. The current owner must protect the bearer as any bearer holder can create and approve a plan. A two-minute review lifetime limits accidental reuse. This protocol is suitable only for the closed local tools. It cannot authorize payments or external side effects.
+
+Profiles prevent accidental crossover and do not isolate hostile software running as the same user. Stop is scoped to a running service and its project. Native app instances, other processes and the public tabs have separate controls. Web requests already transmitted cannot be withdrawn. Ending the session checks access on subsequent requests. Close other tabs to remove previously rendered information. Keep backups outside the mutable home. An attacker able to replace the entire database could restore a previous valid checkpoint.
+
+Main advanced during this review. The separate [Chat 2.0 application](https://github.com/syedayaan110/OPTIMUS/tree/3b1fc527318269b5299a46076bd6f4b3ea84e9ef/web) has unencrypted browser history and a bring-your-own-key gateway. It does not share Python sessions or vaults. The main changes to command routing and workflows need an integration review before a merge. No production deployment or private data migration was performed.
+
+The local release check rejects tracked files matching common private-key and credential patterns or disallowed binary types. It is a limited detector. It cannot prove the absence of all sensitive data. The installed Linux wheel excludes vaults, datasets and model weights. The SBOM covers the 26 runtime dependencies. Optional models, native components and QA environments require separate inventories.

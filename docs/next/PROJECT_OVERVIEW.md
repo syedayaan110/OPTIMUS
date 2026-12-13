@@ -19,6 +19,10 @@ I’m Syed Mohammad Ayaan Hasan, a Computer Science student specialising in AI a
 
 ## Evidence and scope
 
+[Current status and remaining work for 44–45](REQUIREMENTS.md) · [Pre-change findings](REVIEW_44_45.md) · [Developer workflows](WORKFLOWS.md) · [Repeat the checks](VALIDATION.md) · [Linux package](PACKAGE.md)
+
+For a fresh test vault start with `python -m backend --workspace academic --offline --no-capture --open`. Cancel a first review, run a second, then check its receipt. End session revokes the token. Close the service with Ctrl+C. See the [project and recovery rules](API_DOCUMENTATION.md).
+
 | Area | Reading |
 |---|---|
 | Starting point | [Audit](EXISTING_SYSTEM_AUDIT.md) · [Baseline](BASELINE_TEST_REPORT.md) · [Technical debt](TECHNICAL_DEBT.md) · [Migration](MIGRATION_PLAN.md) |

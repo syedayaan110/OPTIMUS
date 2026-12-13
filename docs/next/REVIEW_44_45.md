@@ -29,3 +29,7 @@ I compared the local index with the GitHub PR 4 head, fast-forwarded to the same
 ## Compatibility decisions
 
 The request for universal execution is limited by the closed registry and human approval. A random handle binds a review to a specific preview. Possession of the owner token still confers authority to request and confirm GREEN actions. This cannot prove who clicked a button. A separate OS-backed challenge is needed before higher-risk integrations. API clients that used one-call execution must adopt review first. The interactive CLI keeps its existing local policy. Platform-specific components keep their existing runtime until tested on their target. The public demo remains a static sandbox with no account data. Authenticated public inference, if built, needs a separate tenant service and budget.
+
+## Subsequent main-branch check
+
+Main advanced from b972b2a to 3b1fc52 during this increment. I inspected the 19 changed paths, including the Node chat gateway, local Ollama launcher, browser persistence, CLI routing and CI configuration. The live Chat HTML matched the new main revision. This independent work was preserved. The private branch still targets the notebook preview. Reconcile the two router changes, launchers, workflow files and READMEs in a dedicated integration review. Do not overwrite the new main tree with this branch.

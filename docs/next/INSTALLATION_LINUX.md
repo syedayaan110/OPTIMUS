@@ -1,5 +1,7 @@
 # Linux x64 · local development build
 
+For the verified wheel use the [package instructions](PACKAGE.md) and [checksums](TEST_REPORT.md). The following alternative runs directly from the source checkout. Use `--workspace research --offline --no-capture` for a restricted session.
+
 Open a terminal in the branch root. Use Python 3.14 with venv support. Do not run as root.
 
 ```sh

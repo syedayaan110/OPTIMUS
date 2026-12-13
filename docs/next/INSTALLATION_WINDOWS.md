@@ -1,5 +1,7 @@
 # Windows x64 · local development build
 
+For a first trial on a laptop that already has Python 3.15, install 64-bit Python 3.14 alongside it. Use `py -3.14 -V` to verify the selected interpreter. Extract the full ZIP and open **Open-OPTIMUS.cmd** in that folder. It is a source launcher. Skip the model download to test local commands first. The older scripts/Setup.ps1 creates a different environment for the classic assistant. Running it from the account home folder will fail if the project files are elsewhere.
+
 For a quick trial, use [the public notebook](https://optimus-ayaan.vercel.app/). For local inference use the [rebuild ZIP](https://github.com/syedayaan110/OPTIMUS/archive/refs/heads/next/local-intelligence.zip) and extract it fully. Open PowerShell **in the extracted folder containing backend and requirements-local.txt**. Use a normal account. Install x64 Python 3.14 alongside any existing version. The portable API tests ran on Python 3.14.10 on Linux. Windows remains unverified.
 
 ```powershell

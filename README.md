@@ -10,6 +10,12 @@ My goal is to build the best personal assistant I can for everyday work on a pho
 
 ## Local intelligence · 0.5 development branch
 
+**[Engineering status for sections 44 and 45](docs/next/REQUIREMENTS.md)** · [Developer workflows](docs/next/WORKFLOWS.md) · [Repeat the tests](docs/next/VALIDATION.md) · [Linux test package](docs/next/PACKAGE.md)
+
+I can now review a task and expense together, cancel the proposed changes, or check a receipt after a lost reply. If another tab changes my notebook, OPTIMUS asks for a new review. Academic, research, development and personal workspaces have separate encrypted notebooks.
+
+For a conversation, [open Chat 2.0](https://optimus-chat.vercel.app/) or see its [setup and privacy limits](https://github.com/syedayaan110/OPTIMUS/tree/main/web). That separate app keeps browser history in plaintext. The sample notebook above resets on reload. Neither site can run this private workspace.
+
 [Open the setup guide](docs/next/PROJECT_OVERVIEW.md) · [Windows](docs/next/INSTALLATION_WINDOWS.md) · [Linux](docs/next/INSTALLATION_LINUX.md) · [Android status](docs/next/INSTALLATION_ANDROID.md) · [What passed](docs/next/TEST_REPORT.md)
 
 I’m testing a private workspace that runs Qwen3-4B through llama.cpp. I can ask it to find a passage in my documents and check the exact words before using the answer. The workspace supports Fast, Standard, Deep Thinking and Deep Research. Web lookup needs separate approval. My [CPU comparison](docs/next/PERFORMANCE_REPORT.md) shows why I keep simple commands independent of the model.
