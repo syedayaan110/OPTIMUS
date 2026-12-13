@@ -10,7 +10,7 @@ from threading import Thread
 import uvicorn
 from playwright.sync_api import sync_playwright
 
-from backend import inference, knowledge, web
+from backend import inference, knowledge, perception, web
 from backend.service import Owner, Settings, create_app
 
 
@@ -23,6 +23,7 @@ def run():
         inference.attach(app, owner, inference.selection(Path(temp), 4096, False))
         knowledge.attach(app, owner)
         web.attach(app)
+        perception.attach(app, owner)
         server = uvicorn.Server(
             uvicorn.Config(app, log_level="error", access_log=False)
         )
@@ -35,7 +36,13 @@ def run():
                 time.sleep(0.04)
             assert server.started
             with sync_playwright() as p:
-                browser = p.chromium.launch(executable_path=os.getenv("CHROME_BIN"))
+                browser = p.chromium.launch(
+                    executable_path=os.getenv("CHROME_BIN"),
+                    args=[
+                        "--use-fake-device-for-media-stream",
+                        "--use-fake-ui-for-media-stream",
+                    ],
+                )
                 for width in [1240, 360]:
                     page = browser.new_page(viewport={"width": width, "height": 920})
                     page.set_default_timeout(12000)
@@ -58,7 +65,7 @@ def run():
                     assert page.evaluate(
                         "document.documentElement.scrollWidth<=innerWidth"
                     )
-                    page.click("summary")
+                    page.click("summary:has-text('Index text')")
                     page.fill("#name", f"Course {width}")
                     page.fill("#body", f"The design lab is in hall {width}.")
                     page.click("#index")
@@ -94,6 +101,26 @@ def run():
                     page.fill("#prompt", "Hello")
                     page.click("#submit")
                     page.wait_for_selector('#output:has-text("not installed")')
+                    page.click("#capture summary")
+                    page.click("#dictate")
+                    page.wait_for_selector("#recording.active")
+                    page.click("#end")
+                    assert page.is_disabled("#end")
+                    page.click("#camera")
+                    page.wait_for_selector("#video:visible")
+                    for _ in range(60):
+                        if page.locator("#video").evaluate("el => el.videoWidth>0"):
+                            break
+                        page.wait_for_timeout(100)
+                    else:
+                        raise AssertionError("No camera frame")
+                    page.click("#stop")
+                    page.wait_for_selector('#stop:text-is("Resume")')
+                    assert page.evaluate(
+                        "document.querySelector('video').srcObject===null"
+                    )
+                    page.click("#stop")
+                    page.wait_for_selector('#stop:has-text("Stop")')
                     assert not errors, errors
                     print("Local desktop preview passed", width, flush=True)
                     page.close()

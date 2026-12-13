@@ -18,3 +18,5 @@ The session token is private. Never paste it into a support ticket. Use the loca
 ### Earlier installer blocked
 
 The 0.3 and 0.4 Windows previews lack an embedded Authenticode certificate. [Review the hashes](EXISTING_SYSTEM_AUDIT.md) and [Microsoft’s Smart App Control guidance](https://support.microsoft.com/en-gb/windows/security/threat-malware-protection/smart-app-control-frequently-asked-questions). Keep protection enabled. On the exact Windows device check the event time, scan the file with Microsoft Defender and inspect `Get-AuthenticodeSignature` and `Get-FileHash -Algorithm SHA256` for its path. A matching digest alone does not establish safety. Hold distribution for a signed, verified build.
+
+With Python 3.14 already installed, the optional development launcher is **Open-OPTIMUS.cmd**. It asks before the initial environment and model setup. It creates .local-venv separately from the older Python tray environment. Select the Python executable in that environment when installing optional perception support. This script has not been run on Windows here.

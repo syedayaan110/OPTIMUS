@@ -10,3 +10,7 @@
 | Android control of the Python assistant, always-on synchronization and signing | UNSUPPORTED | Separate device consent, recovery, revocation and publisher keys |
 | 4B engine, document retrieval, verified research, local API | PLANNED at baseline | See newer test reports for revised status |
 | Broad vision, autonomous coding, external communications, cloud routing, proactive jobs and IoT | PLANNED | Permissioned integration tests and a separate release decision for each |
+
+## Current branch update
+
+The Linux CPU runtime, authenticated workspace, restricted document retrieval and source-level research are now implemented and have passed the portable checks described in the [test report](TEST_REPORT.md). The capture controls work against simulated devices. They are experimental pending physical acceptance. Full semantic verification, general autonomy, live phone control and production distribution remain open.

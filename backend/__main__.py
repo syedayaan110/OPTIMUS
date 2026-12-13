@@ -11,6 +11,7 @@ import uvicorn
 
 from .inference import attach, selection
 from .knowledge import attach as attach_knowledge
+from .perception import attach as attach_perception
 from .service import Owner, Settings, create_app
 from .web import attach as attach_web
 
@@ -46,6 +47,7 @@ def main():
     app = create_app(owner)
     attach(app, owner, selection(args.models.resolve(), args.context, args.cuda))
     attach_knowledge(app, owner)
+    attach_perception(app, owner)
     attach_web(app)
     if not sys.stdout.isatty():
         p.error("Use an interactive terminal. Session credentials must not be logged.")

@@ -32,6 +32,15 @@
 <div class="tools"><button class="primary" id="submit">Find sources</button><span id="researchOptions"><label><input type="checkbox" id="web"> Search web</label><label><input type="checkbox" id="select"> Ask Qwen to select quotes</label></span></div>
 </form><p id="help"></p>
 </section>
+<details class="panel" id="capture"><summary>Voice, screen &amp; image input</summary>
+<p>One capture at a time. Your browser asks for permission. Review the result here before copying any text. Capture ends when you switch tabs. No audio or image goes to a public website.</p>
+<div class="tools"><button id="dictate">Dictate · 12 s</button><button id="screen">Share one screen frame</button><button id="camera">Camera preview</button><button id="end" disabled>Stop capture</button><button id="speak">Read result aloud</button></div>
+<p id="recording" role="status">Microphone and camera off</p>
+<video id="video" autoplay muted playsinline hidden></video>
+<button id="frame" hidden>Read text from this frame</button>
+<label>Or choose a screenshot<input id="photo" type="file" accept="image/png,image/jpeg"></label>
+<textarea id="review" dir="auto" rows="3" aria-label="Recognised text for review" placeholder="Recognised words appear here. No automatic actions."></textarea>
+<button id="use">Copy reviewed text to question</button></details>
 <div class="grid">
 <div>
 <section class="panel"><div class="row"><h2 id="title">Results</h2><div><button id="word">DOCX</button> <button id="print">Print / PDF</button></div></div><div id="output" aria-live="polite">Start with a question about an indexed source or a saved note.</div>

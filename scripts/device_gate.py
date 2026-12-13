@@ -66,11 +66,11 @@ def run():
                     checks["review_screen"] = witness("Run preview screen. Cancel once. Repeat, approve, and confirm a local screen preview clears after 15 seconds.")
                     checks["calculator_cancel"] = witness("Run open calculator and Cancel preview. Verify no Calculator opened. Repeat and approve; verify Calculator opens.")
                     checks["python_source"] = witness("Run read python docs, approve and verify a readable excerpt plus its docs.python.org source.")
-                    checks["wake"] = witness("Click Wake mic once, wait until active, then say hey computer. Confirm a dictation window appears.")
+                    checks["wake"] = witness("Click Wake mic once, wait until active, then say hey optimus. Confirm a dictation window appears.")
                     checks["stop_during_job"] = witness("While dictation or transcription is running, switch focus to another app and press Ctrl+Alt+Esc. Confirm STOPPED, microphone off and no late result.")
                     checks["persistent_latch"] = (home / "STOPPED").is_file()
                     checks["stop_cancellation_audited"] = any(r["status"] == "cancelled" and r["route"] == "voice" for r in store.logs())
-                    checks["voice_stop"] = witness("Click Resume, Approve preview, Wake mic; wait for active status. Say stop computer. Verify STOPPED and microphone off.")
+                    checks["voice_stop"] = witness("Click Resume, Approve preview, Wake mic; wait for active status. Say stop listening. Verify STOPPED and microphone off.")
                     checks["voice_stop_latch"] = (home / "STOPPED").is_file()
                     print("\nResume and approve. Leave wake mic off. Dictate each phrase and paste the unedited transcript here. Do not execute it.")
                     for name, reference in PHRASES.items():

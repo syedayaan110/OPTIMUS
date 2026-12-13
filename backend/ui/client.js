@@ -127,6 +127,7 @@ handle('unlock',async()=>{
 handle('request',()=>run(),'onsubmit');handle('apply',()=>run(true));
 handle('refresh',machine);handle('reload',list);handle('print',()=>window.print());
 handle('stop',async()=>{
+ endCapture();window.speechSynthesis?.cancel();
  const resume=stopped;
  if(resume&&!confirm('Resume local actions?'))return;
  ++sequence;invalidate();const r=await api(resume?'resume':'stop',{});stopped=r.stopped;update();
@@ -154,3 +155,91 @@ handle('word',async()=>{
  const anchor=document.createElement('a');anchor.href=href;anchor.download='optimus-report.docx';anchor.click();
  setTimeout(()=>URL.revokeObjectURL(href),30000);
 });
+let media=null,recorder=null,micTimer=null,epoch=0;
+function endCapture(){
+ epoch++;clearTimeout(micTimer);
+ if(recorder?.state==='recording')recorder.stop();
+ recorder=null;media?.getTracks().forEach(t=>t.stop());media=null;
+ $('video').srcObject=null;$('video').hidden=true;$('frame').hidden=true;
+ $('end').disabled=true;$('recording').className='';
+ $('recording').textContent='Microphone and camera off';
+}
+function active(message){$('recording').className='active';$('recording').textContent=message;$('end').disabled=false;}
+async function acquire(source){
+ endCapture();if(stopped||busy)throw Error('Finish the current request or resume first.');
+ const id=epoch;
+ const s=source==='screen'?await navigator.mediaDevices.getDisplayMedia({video:true,audio:false}):
+    await navigator.mediaDevices.getUserMedia({audio:source==='voice',video:source==='camera'});
+ if(id!==epoch||document.hidden){s.getTracks().forEach(t=>t.stop());return false;}
+ media=s;for(const t of s.getTracks())t.onended=()=>{if(media===s)endCapture();};
+ return true;
+}
+async function inspectSample(kind,bytes,id){
+ if(id!==epoch||stopped)return;
+ let raw='';
+ for(let i=0;i<bytes.length;i+=8192)raw+=String.fromCharCode(...bytes.subarray(i,i+8192));
+ $('recording').textContent='Capture off · recognising locally…';
+ try{
+  const response=await api('perceive',{kind,payload:btoa(raw)});
+  if(id===epoch&&!stopped){$('review').value=response.text;$('recording').textContent='Ready to review. No action taken.';}
+ }catch(e){if(id===epoch)$('recording').textContent=e.message;}
+}
+handle('dictate',async()=>{
+ if(!window.MediaRecorder)throw Error('Audio recording unavailable in this browser.');
+ if(!await acquire('voice'))return;
+ const id=epoch,data=[];
+ try{
+  const r=new MediaRecorder(media);recorder=r;
+  r.ondataavailable=e=>data.push(e.data);
+  r.onstop=async()=>{
+   if(id!==epoch)return;
+   endCapture();const current=epoch;
+   try{
+    const audio=new OfflineAudioContext(1,16000*12,16000);
+    const wav=await audio.decodeAudioData(await new Blob(data).arrayBuffer());
+    const samples=wav.getChannelData(0).slice(0,16000*12);
+    const pcm=Int16Array.from(samples,x=>Math.max(-1,Math.min(1,x))*32767);
+    await inspectSample('voice',new Uint8Array(pcm.buffer),current);
+   }catch{$('recording').textContent='Audio unavailable. Try another browser.';}
+  };
+  r.start();active('● Listening for up to 12 seconds. Stop capture discards the recording.');
+  micTimer=setTimeout(()=>{if(r.state==='recording')r.stop();},12000);
+ }catch(e){endCapture();throw e;}
+});
+for(const name of ['screen','camera'])handle(name,async()=>{
+ if(!await acquire(name))return;
+ active(name==='screen'?'● Screen preview on · choose a frame or stop':'● Camera on · choose a frame or stop');
+ $('video').srcObject=media;$('video').hidden=false;$('frame').hidden=false;
+ micTimer=setTimeout(endCapture,30000);
+});
+async function picture(el,width,height){
+ if(!width||!height)throw Error('Wait for the preview to appear.');
+ const scale=Math.min(1,1720/width,1500/height),canvas=document.createElement('canvas');
+ canvas.width=width*scale;canvas.height=height*scale;
+ canvas.getContext('2d').drawImage(el,0,0,canvas.width,canvas.height);
+ endCapture();const id=epoch;
+ const file=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.86));
+ if(!file||file.size>1000000)throw Error('Choose a smaller image.');
+ await inspectSample('image',new Uint8Array(await file.arrayBuffer()),id);
+}
+handle('frame',()=>picture($('video'),$('video').videoWidth,$('video').videoHeight));
+handle('photo',async()=>{
+ const file=$('photo').files[0];if(!file)return;
+ if(file.size>8000000||!['image/jpeg','image/png'].includes(file.type))throw Error('Choose a PNG or JPEG under 8 MB.');
+ const bitmap=await createImageBitmap(file);try{await picture(bitmap,bitmap.width,bitmap.height);}finally{bitmap.close();}
+},'onchange');
+handle('end',endCapture);
+handle('speak',()=>{
+ if(stopped)return;
+ const synth=window.speechSynthesis,voice=synth?.getVoices().find(v=>v.localService&&v.lang.startsWith('en'));
+ if(!voice)throw Error('No offline English voice is installed in this browser.');
+ const message=new SpeechSynthesisUtterance($('output').innerText.slice(0,1000));message.voice=voice;
+ synth.cancel();synth.speak(message);
+});
+handle('use',()=>{
+ if(mode==='command')choose('standard');
+ $('prompt').value=$('review').value.slice(0,$('prompt').maxLength);invalidate();$('prompt').focus();
+});
+$('capture').ontoggle=()=>{if(!$('capture').open)endCapture();};
+document.addEventListener('visibilitychange',()=>{if(document.hidden){endCapture();window.speechSynthesis?.cancel();}});
+window.addEventListener('pagehide',endCapture);

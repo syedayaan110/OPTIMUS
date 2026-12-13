@@ -128,7 +128,7 @@ class Desk:
             return
         if name == "help":
             self.display(HELP + "\nDesktop: " + ", ".join(CAPS))
-        elif name in {"stop computer", "stop optimus"}:
+        elif name in {"stop computer", "stop optimus", "stop listening"}:
             self.stop()
         elif name.startswith("dry ") and name[4:] in CAPS:
             self.display(execute(name[4:], dry=True)[1])
@@ -247,7 +247,7 @@ class Desk:
                 self.root.after(15000, self.clear_image)
                 self.display("Screen preview clears in 15 seconds.")
             elif tag == "dictated":
-                if value.strip().casefold().strip(".!?") in {"stop computer", "stop optimus"}:
+                if value.strip().casefold().strip(".!?") in {"stop computer", "stop optimus", "stop listening"}:
                     self.stop()
                 else:
                     self.entry.set(value)

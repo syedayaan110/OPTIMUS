@@ -160,7 +160,7 @@ def create_app(owner: Owner):
                 "Referrer-Policy": "no-referrer",
                 "X-Content-Type-Options": "nosniff",
                 "Content-Security-Policy": "default-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
-                "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+                "Permissions-Policy": "camera=(self), microphone=(self), display-capture=(self), geolocation=()",
             }
         )
         return response

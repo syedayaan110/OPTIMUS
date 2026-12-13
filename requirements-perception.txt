@@ -1,0 +1,3 @@
+-r requirements-local.txt
+pillow==13.0.0
+vosk==0.3.45
