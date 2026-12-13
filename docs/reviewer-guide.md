@@ -2,6 +2,22 @@
 
 A short verification path for the local text assistant. Do not enter private notes, credentials or real spending records during a review.
 
+## Follow the failed write
+
+Run [the disposable demo](../scripts/demo.py) with `python -m scripts.demo` after installing requirements. Compare your output with the [recorded session](../evidence/offline-demo.txt).
+
+| Step | Task count | Total | Reason |
+|---|---:|---:|---|
+| Preview | 0 | ₹0 | Preview shows a proposed change |
+| Save a task and tea | 1 | ₹45 | Both changes commit together |
+| Add lunch and finish missing task 57 | 1 | ₹45 | The failed batch leaves the previous state intact |
+| Reopen | 1 | ₹45 | The committed state survives a restart |
+| Undo | 0 | ₹0 | The previous successful batch is reversed |
+
+A [separate test](../tests/test_brain.py) simulates an audit write error after the state and undo record have been written. It checks that both records roll back when the transaction fails. This covers a later failure than a missing task during planning or execution.
+
+The [local regression run](../evidence/portable-regression.txt) passed 18 of 19 tests on Linux. The skipped test needs Chromium on Windows. The 20 scripted command outcomes are subcases. Timing covers warm local commands only.
+
 ## Recorded verification
 
 On 12 December 2026 (UTC), [GitHub Actions run 49017802358](https://github.com/syedayaan110/OPTIMUS/actions/runs/49017802358) tested commit `3f5ca58113678e1c4d82e8f3d9104fee88f18f92` on Ubuntu with Python 3.11.

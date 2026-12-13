@@ -1,0 +1,22 @@
+> dry task Review Python
+Preview only
+Task #1 added: Review Python
+> task Review Python && expense 45 tea
+Task #1 added: Review Python
+Recorded ₹45.00 for tea.
+> expense 90 lunch && finish 57
+Task ID does not exist.
+
+Reopening the temporary database
+> list tasks
+#1 Review Python
+> total expenses
+Total expenses: ₹45.00
+> undo
+Restored previous private state.
+> list tasks
+No pending tasks.
+> total expenses
+Total expenses: ₹0.00
+
+Checks passed. Temporary database removed.
