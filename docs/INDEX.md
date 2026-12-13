@@ -1,0 +1,27 @@
+# OPTIMUS documentation
+
+[Project overview](../README.md) · [Previous full guide](../README-previous.md)
+
+## Start here
+
+| Need | Reference |
+| --- | --- |
+| Run Python edition | [Windows setup](../README.md#quick-start-on-windows) |
+| Try rollback and undo | [Reviewer guide](reviewer-guide.md) · [Demo source](../scripts/demo.py) |
+| Run Chat 2.0 | [Web guide](../web/README.md) |
+| Install Android preview | [Release and checksums](https://github.com/syedayaan110/OPTIMUS/releases/tag/android-v0.5.0-preview1) |
+| Review system design | [Architecture](architecture.md) |
+| Review privacy and safety | [Threat model](threat-model.md) |
+| Inspect tests | [Test directory](../tests/) · [CI](https://github.com/syedayaan110/OPTIMUS/actions/workflows/ci.yml) |
+| Inspect device status | [Windows device gate](../evidence/device-gate-status.txt) |
+| Review draft local intelligence build | [Draft PR](https://github.com/syedayaan110/OPTIMUS/pull/4) |
+
+## Source map
+
+- [optimus/](../optimus/) — local command routing, actions and encrypted state.
+- [desktop/](../desktop/) — desktop integrations.
+- [web/](../web/) — separate chat interface.
+- [scripts/](../scripts/) — setup, demonstration and checks.
+- [evidence/](../evidence/) — recorded evidence; not a guarantee of performance on other hardware.
+
+Use the current main-branch guides for setup. Historical material and development branches are retained separately.

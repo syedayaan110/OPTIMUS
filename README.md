@@ -1,4 +1,4 @@
-<p align="center"><img src="assets/saiyan-ascension.svg" width="100%" alt="OPTIMUS personal AI assistant"></p>
+<p align="center"><img src="assets/portfolio-banner.svg" width="100%" alt="OPTIMUS personal AI assistant"></p>
 
 # OPTIMUS
 
@@ -7,6 +7,8 @@ A personal assistant prototype for local productivity, transactional commands an
 [![CI](https://github.com/syedayaan110/OPTIMUS/actions/workflows/ci.yml/badge.svg)](https://github.com/syedayaan110/OPTIMUS/actions/workflows/ci.yml)
 
 [Chat 2.0](https://optimus-chat.vercel.app) · [Android preview release](https://github.com/syedayaan110/OPTIMUS/releases/tag/android-v0.5.0-preview1) · [Detailed previous guide](README-previous.md)
+
+**Navigate:** [Documentation index](docs/INDEX.md) · [Installation](#quick-start-on-windows) · [Architecture](#architecture) · [Verification](#verification-and-limitations) · [Contributing](CONTRIBUTING.md)
 
 ## Choose an edition
 
