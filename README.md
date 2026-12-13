@@ -1,4 +1,4 @@
-<p align="center"><img src="assets/portfolio-banner.svg" width="100%" alt="OPTIMUS personal AI assistant"></p>
+<p align="center"><img src="assets/saiyan-ascension.svg" width="100%" alt="OPTIMUS personal AI assistant"></p>
 
 # OPTIMUS
 
@@ -80,6 +80,8 @@ Real-device performance and compatibility remain unverified. Back up the noteboo
 - [Windows device status](evidence/device-gate-status.txt): physical device gate pending.
 - [Android emulator checks](https://github.com/syedayaan110/OPTIMUS/actions/runs/49148644993): emulator evidence is not real-device validation.
 - [Threat model](docs/threat-model.md): privacy and permission limits. No claims of unrestricted autonomous control or production security.
+
+<img src="assets/saiyan-divider.svg" width="100%" alt="Seven Dragon Balls section divider">
 
 ## Contributing and provenance
 
