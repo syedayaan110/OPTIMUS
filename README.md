@@ -1,12 +1,52 @@
 # OPTIMUS
 
-[![CI](https://github.com/syedayaan110/OPTIMUS/actions/workflows/ci.yml/badge.svg)](https://github.com/syedayaan110/OPTIMUS/actions/workflows/ci.yml)
+**[Try OPTIMUS in your browser](https://optimus-ayaan.vercel.app/)** &nbsp; · &nbsp; [Leave a review](https://github.com/syedayaan110/OPTIMUS/issues/2) &nbsp; · &nbsp; [Report a bug](https://github.com/syedayaan110/OPTIMUS/issues/new?template=bug_report.yml) &nbsp; · &nbsp; [Browse the demo code](https://github.com/syedayaan110/OPTIMUS/tree/1fb165c2b2ce718ae0a60b563b84d1eddc7f04e5/demo)
 
-OPTIMUS is a local Python assistant for study plans, notes and spending in INR. It saves a batch of changes together and can undo the last successful write.
+I’m [Ayaan Hasan](https://github.com/syedayaan110). I created OPTIMUS to keep track of coursework, notes and everyday spending in one place. I want to be able to type one line between classes, see exactly what will change and undo the whole thing if I get it wrong.
+
+My goal is to build the best personal assistant I can for everyday work on a phone and laptop. **The notebook is open for testing.** I’m working on making offline answers faster on Android, checking voice controls in real rooms and keeping two devices in sync when the connection drops.
+
+## Try OPTIMUS
+
+[![OPTIMUS browser preview showing the command, sample notebook, task count and spending](docs/optimus-preview.webp)](https://optimus-ayaan.vercel.app/)
+
+[Open the live preview](https://optimus-ayaan.vercel.app/) on a phone or computer. No install, account or API key is needed. The example is already in the box.
+
+```text
+task Revise Python && expense 45 tea && prepare my week
+```
+
+1. Choose **Review plan**. You should see a task, an expense and a weekly plan. Nothing has changed yet.
+2. Choose **Run plan**. Look for *Revise Python* in the plan, three open tasks and ₹45 spent.
+3. Select **How much have I spent?** under the examples. Then choose **Undo**. You should be back to two tasks and ₹0.
+
+Try your own wording or the Hinglish example. **Use made-up details.** The preview works in this tab and resets on refresh. It can answer questions about the sample notebook. It has no access to your other apps, microphone or files.
+
+**What would make you come back tomorrow?** [Tell me what you tried and where you got stuck](https://github.com/syedayaan110/OPTIMUS/issues/2). GitHub requires a sign-in to comment. Reviews are public, and the app never attaches your notebook to them.
+
+## What you can use today
+
+| Edition | What you can test | Where to start |
+|---|---|---|
+| Browser preview 0.4 | Commands, notebook questions, flashcards, expenses, a weekly plan and one-step undo. Changes last until refresh. | [Live demo](https://optimus-ayaan.vercel.app/) · [Build and test](https://github.com/syedayaan110/OPTIMUS/tree/1fb165c2b2ce718ae0a60b563b84d1eddc7f04e5/demo) |
+| Python assistant | Persistent encrypted records in SQLite, transaction rollback, undo after restart and optional local models. Windows voice and desktop checks are still open. | [Windows setup](#quick-start-on-windows) · [Test a failed write](#try-a-failed-transaction) |
+| Android and Windows notebook | Experimental source for a separate notebook with encrypted backups, paired sessions and voice controls. Full Android chat timed out in an emulator. I’m still testing these builds before a stable release. | [Source and builds](https://github.com/syedayaan110/OPTIMUS/blob/1fb165c2b2ce718ae0a60b563b84d1eddc7f04e5/app/README.md#source-and-checks) · [Device results](https://github.com/syedayaan110/OPTIMUS/blob/1fb165c2b2ce718ae0a60b563b84d1eddc7f04e5/app/VERIFICATION.md) · [Draft PR](https://github.com/syedayaan110/OPTIMUS/pull/1) |
+
+## How I check progress
+
+[![Python CI](https://github.com/syedayaan110/OPTIMUS/actions/workflows/ci.yml/badge.svg)](https://github.com/syedayaan110/OPTIMUS/actions/workflows/ci.yml)
+
+- **Browser.** The [Chromium checks](https://github.com/syedayaan110/OPTIMUS/blob/1fb165c2b2ce718ae0a60b563b84d1eddc7f04e5/demo/test_public.py) cover a fresh visit through Undo, a rejected batch, note lookup, flashcard review and refresh. They passed at four screen widths from 360 to 1,344 pixels.
+- **Python.** [18 tests passed and one Windows test was skipped](https://github.com/syedayaan110/OPTIMUS/actions/runs/49050002330). One test includes 20 scripted outcomes, with 17 completions and three expected refusals.
+- **Language.** The [seven-category classifier](https://github.com/syedayaan110/OPTIMUS/blob/1fb165c2b2ce718ae0a60b563b84d1eddc7f04e5/app/training/README.md) matched 7,903 of 8,853 held-out English, Hindi and Urdu text requests (89.27%). That figure measures intent classification. Voice accuracy and end-to-end task completion need separate tests.
+
+I set the direction for OPTIMUS and use AI coding tools to help with implementation, debugging, tests and documentation. The [training notes](https://github.com/syedayaan110/OPTIMUS/blob/1fb165c2b2ce718ae0a60b563b84d1eddc7f04e5/app/training/README.md#data-and-attribution) credit Amazon MASSIVE and SLURP. The native experiments use a pretrained Qwen model.
+
+[Reviewer guide](docs/reviewer-guide.md) · [Architecture and costs](docs/architecture.md) · [Threat model](docs/threat-model.md) · [Test plan](#test-plan-and-evidence) · [Windows device checklist](evidence/device-gate-status.txt)
 
 ## Try a failed transaction
 
-What happens if OPTIMUS records a ₹90 lunch and then tries to complete a task that doesn't exist? The whole batch fails. Reopen the database and the balance is still ₹45 for tea. One undo removes the tea and the original study task together.
+In the local Python edition, what happens if OPTIMUS records a ₹90 lunch and then tries to complete a task that doesn't exist? The whole batch fails. Reopen the database and the balance is still ₹45 for tea. One undo removes the tea and the original study task together.
 
 In a fresh Python 3.11 or 3.12 virtual environment, run these commands from the repository root.
 
@@ -19,34 +59,9 @@ python -m scripts.demo
 
 The demo creates a temporary database, disables optional language models and removes its files when it finishes. It works offline after dependency installation.
 
-## Project at a glance
-
-| Area | Evidence |
-| --- | --- |
-| Purpose | Local study planning, notes and spending with reversible transactions |
-| Stack | Python, SQLite, cryptography; optional Ollama and Windows desktop integrations |
-| Review | [Architecture](docs/architecture.md) · [Threat model](docs/threat-model.md) · [Tests](tests/) |
-| Latest local run | [18 passed, 1 Windows-only test skipped](evidence/portable-regression.txt) on Linux with Python 3.12 |
-| Earlier results | [Text: 9 tests, 20 scripted outcomes](evidence/phase1.txt) · [Portable desktop: 7 passed, 1 skipped](evidence/phase2-portable.txt) |
-| Pending | [Physical Windows device acceptance](evidence/device-gate-status.txt); Android client not implemented |
-
-**Development provenance:** AI-assisted learning prototype. Saved regression evidence is not a production security audit or proof of independent authorship. Device-dependent features require actual target-device testing.
-
-**Try the text assistant on Windows.** Download [the project ZIP](https://github.com/syedayaan110/OPTIMUS/archive/refs/heads/main.zip), extract it, then double-click `Start-OPTIMUS.cmd` inside the extracted folder. The launcher uses the installed Python 3 launcher and downloads dependencies on first use. At the `optimus>` prompt, enter the following.
-
-```text
-task Revise Python && expense 45 tea
-prepare my week
-show week
-```
-
-**Test status** · [20 scripted outcomes](evidence/phase1.txt) cover 17 successful commands and three expected refusals. [Windows voice and global stop](#windows-desktop-and-voice) still need a physical laptop check.
-
-[Manual setup](#quick-start-on-windows) · [Test plan](#test-plan-and-evidence) · [Architecture](docs/architecture.md) · [Threat model](docs/threat-model.md)
-
-**Review in ten minutes:** [reproduction guide](docs/reviewer-guide.md) · [Recorded portable CI](https://github.com/syedayaan110/OPTIMUS/actions/runs/49017802358): 16 tests passed, one skipped, and 20/20 scripted outcomes on Python 3.11 (12 December 2026 UTC). The Windows device gate is still pending.
-
 ## Quick start on Windows
+
+[Download the Python edition](https://github.com/syedayaan110/OPTIMUS/archive/refs/heads/main.zip), extract it and open `Start-OPTIMUS.cmd` from the extracted folder. The launcher uses the installed Python launcher and downloads dependencies on first use. For manual setup, follow the steps below.
 
 1. For this PowerShell setup path, install 64-bit Python 3.11 from [Python for Windows](https://www.python.org/downloads/windows/) with its launcher and Tcl/Tk. Extract the entire ZIP into a user-writable directory. Open PowerShell in the folder containing this README. Use your standard Windows account.
 2. Check the project folder first. If the first line prints `False`, open the extracted folder that contains `Start-OPTIMUS.cmd` before continuing. Setup creates the environment and runs the text tests.
@@ -70,7 +85,7 @@ The weekly command reads pending tasks and spending, assigns up to fourteen 25-m
 
 Other examples include `yaad rakho city = Lucknow`, `kaam jodo Python revision`, `کام دکھاؤ`, `نوٹ کل ریاضی پڑھنا ہے`, `find notes ریاضی`, `kharcha kitna hai`, `draft Dear Professor, may I attend the lab session?` and `list drafts`. Exact rule verbs are in optimus/router.py. Arbitrary conversation needs a model.
 
-**If PowerShell blocks downloaded scripts**, review Setup.ps1, then use `Unblock-File .\scripts\Setup.ps1` if your account's policy allows it. The manual text-only equivalent is:
+**If PowerShell blocks downloaded scripts**, review Setup.ps1, then use `Unblock-File .\scripts\Setup.ps1` if your account's policy allows it. For manual text-only setup, run these commands.
 
 ```powershell
 py -3.11 -m venv .venv
@@ -89,7 +104,7 @@ $env:OPTIMUS_FAST_MODEL = "qwen2.5:0.5b"
 .\.venv\Scripts\python.exe -m optimus
 ```
 
-Enter `ask Explain a Python list in two sentences`. For model-suggested actions inspect the exact plan before approving. For a stronger model, install a second model that fits available memory and set `OPTIMUS_STRONG_MODEL` to its installed tag. Complexity routing tries that model for planning/coding questions. It falls back once if the alternative is configured. Two model tags are optional. Launch the tray from the shell with the same variables, or set them in your Windows user environment and sign back in for autostart. The local model API uses IPv4 loopback, disables proxies and rejects redirects. Chat is advisory. The startup examples select a small model for memory reasons; its answers and multilingual quality need owner evaluation. The model is released after each request to favor idle RAM over cold-start latency.
+Enter `ask Explain a Python list in two sentences`. For model-suggested actions inspect the exact plan before approving. For a stronger model, install a second model that fits available memory and set `OPTIMUS_STRONG_MODEL` to its installed tag. Complexity routing tries that model for planning/coding questions. It falls back once if the alternative is configured. Two model tags are optional. Launch the tray from the shell with the same variables, or set them in your Windows user environment and sign back in for autostart. The local model API uses IPv4 loopback, disables proxies and rejects redirects. Chat is advisory. The startup examples select a small model for memory reasons. Its answers and multilingual quality need owner evaluation. The model is released after each request to favor idle RAM over cold-start latency.
 
 ## Windows desktop and voice
 
@@ -118,7 +133,7 @@ The foreground client starts with the signed-in user. Traditional Windows servic
 
 ## Android
 
-The desktop assistant has no paired Android client on this branch. Pairing and phone control depend on passing the Windows device gate. A Redmi Note 10S, its actual Android/MIUI version and a Windows laptop will be needed to verify pairing, screen-off delivery and permission revocation. Do not grant accessibility, notification, SMS, camera or microphone permissions to any other app to try this build. The transport, conflict rules and mobile test plan are in docs/architecture.md.
+For a quick test, [open the preview](https://optimus-ayaan.vercel.app/) in a phone browser. To test native features, use the separate [Android notebook source](https://github.com/syedayaan110/OPTIMUS/blob/1fb165c2b2ce718ae0a60b563b84d1eddc7f04e5/app/README.md#build-android-on-linux) and [device guide](https://github.com/syedayaan110/OPTIMUS/blob/1fb165c2b2ce718ae0a60b563b84d1eddc7f04e5/app/DEVICES.md). The Python assistant and native notebook have separate storage. The phone cannot operate the Python controller. Real handset tests for wake detection, connection loss and permission changes remain open.
 
 ## Test plan and evidence
 
@@ -140,14 +155,14 @@ The Linux benchmark excludes typing time, vault creation/unlock, cold model load
 |---|---|
 | Windows key cannot decrypt database | Sign in as the original Windows user on the original machine. Preserve the original folder. Do not overwrite it by reinitializing. |
 | Voice worker exits or microphone is silent | Check Settings → Privacy → Microphone, desktop-app permission, default input and 16 kHz support. Use Dictate with wake disabled if the driver allows only one capture stream. |
-| Slow first transcript | Wait for local model loading; use text for short commands. Never execute a questionable transcript. |
+| Slow first transcript | Wait for local model loading. Use text for short commands. Never execute a questionable transcript. |
 | Wake or hotkey failure | Verify wake enabled and model installed. Another program can own the shortcut. Free the shortcut and relaunch; startup fails closed for desktop work. |
 | Model unavailable / timeout | Use `help` for deterministic commands. Check local model tag and that Ollama is running under your user. |
 | Reader cannot fetch | Check internet, allowlisted HTTPS source and timeout. Redirects and unexpected content are refused. Use the official site manually. |
 | Stop after an action already committed | Use `undo` for the latest private write after resuming. Close Calculator yourself. A completed fetch cannot be recalled. An external Ollama server may finish inference after client cancellation. |
 | Unexpected stop during desktop work | Inspect audit. A started trace without a completion means uncertain. Read state before retrying. |
 | Laptop offline, phone unavailable | Local text tools continue. Phone pairing and remote stop are pending. |
-| Lost data or too much history | With OPTIMUS closed, back up the whole brain folder privately. Encrypted state uses a single snapshot and one undo checkpoint; it is intended for small personal datasets. |
+| Lost data or too much history | With OPTIMUS closed, back up the whole brain folder privately. Encrypted state uses a single snapshot and one undo checkpoint. It is intended for small personal datasets. |
 | Text appears sensitive | Keep credentials in the OS vault. Known patterns are refused. No detector can identify every arbitrary secret entered as free text. Screenshot previews and window titles can reveal content already visible on your device. |
 
 Windows data defaults to `%LOCALAPPDATA%\OptimusBrain` outside this project. Payloads and audit entries are encrypted with AES-GCM; a current-user DPAPI envelope protects the data key. Non-Windows text mode prompts for a passphrase. Filesystem metadata, presence of the stop flag and record count are visible. The security boundary is the signed-in user's account. The audit stores time, tool names, status and available timing/cost fields. It omits raw command text, speech and outputs. Desktop child operations have start/end records; the owner can correlate by local time. Full argument replay, multi-device command IDs, cloud providers, semantic RAG, learned skills and the dashboard belong to subsequent work.
