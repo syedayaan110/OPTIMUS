@@ -1,10 +1,10 @@
-# OPTIMUS · local assistant preview 0.4
+# OPTIMUS · Android 0.5 and Windows 0.4 previews
 
 [Try the notebook online](https://optimus-ayaan.vercel.app/) · [Review it on GitHub](https://github.com/syedayaan110/OPTIMUS/issues/2) · [Read the test results](VERIFICATION.md)
 
 I’m developing the Windows and Android editions alongside the [browser preview](../demo/README.md). Anyone can try the temporary notebook in a browser. The installation notes below are for people who build a native package from source or have a test copy. I haven’t published a stable installer.
 
-Ask questions about your notes, plan a week and review flashcards. Android and full Windows include a local language model. The full Android chat test timed out on an emulator. Physical device tests remain open. A native Java app on Android and a WebView2 app on Windows share an encrypted backup format. Neither needs Python, an API key or a server.
+Ask questions about your notes, plan a week and review flashcards. Android and full Windows include a local language model. The old 0.4 Android conversation test timed out. See the [0.5 Android report](../docs/next/INSTALLATION_ANDROID.md) for the new app. Physical device tests remain open. A native Java app on Android and a WebView2 app on Windows share an encrypted backup format. Neither needs Python, an API key or a server.
 
 This is a separate notebook. It cannot connect to the Python assistant’s vault, send a message or operate other apps. Dictation and the optional wake listener require microphone access. The desktop control project still requires its Windows device check.
 
@@ -12,7 +12,7 @@ This is a separate notebook. It cannot connect to the Python assistant’s vault
 
 | Device | Steps | Limits |
 |---|---|---|
-| Android 9 or later, arm64-v8a or x86_64 | Check the package hash. Open `OPTIMUS.apk` in Files and use Android’s installation prompt. Open OPTIMUS and create a passphrase. | Allow 2 GB free for installation and first use. The APK has a temporary preview signature. Keep a backup before uninstalling or switching to a build with another signing key. The app can use the Internet for reviewed requests. Dictation asks for microphone permission and needs Android 12+ and an installed on-device recognizer. Text still works without a microphone. |
+| Android 9 or later, arm64-v8a or x86_64 | Check the package hash. Open the [Android APK](../docs/next/INSTALLATION_ANDROID.md) in Files and use Android’s installation prompt. Send a message or choose Private notebook to save records. | Allow 8 GB free before downloading. The APK has a temporary preview signature. Keep a backup before uninstalling or switching to a build with another signing key. The app can use the Internet for reviewed requests. Dictation asks for microphone permission and needs Android 12+ and an installed on-device recognizer. Text still works without a microphone. |
 | Windows 10 or 11 x64 | Check the package hash. Run `OPTIMUS-Offline-x64.exe` from a standard account. The smaller `OPTIMUS-Setup-x64.exe` omits the bundled model. Open **OPTIMUS** from Start. | Unsigned preview. Requires .NET Framework 4.8 and Microsoft Edge WebView2 Runtime. The full build also needs the Visual C++ x64 runtime. Allow about 1.5 GB of free space for installation. If Windows blocks it, leave device protections in place. Build and sign a reviewed copy before wider distribution. |
 
 Use a unique passphrase of at least 12 characters and keep it somewhere safe. There is no recovery service. On Windows, run `Get-FileHash` followed by the path of the downloaded package to print its SHA-256 checksum.
@@ -24,7 +24,8 @@ Choose **Ask**. Type a question or press **Dictate**. Review the transcript firs
 | Control | What happens | Data leaving this device |
 |---|---|---|
 | Ask locally | A read-only query checks local entries and the intent model. Try “What should I do today?” or “What do I know about Python?” | No request |
-| Offline chat · Android and full Windows | Runs Qwen2.5-0.5B-Instruct Q4_K_M with a CPU-only llama.cpp process. Uses the previous local turn within Ask. The prompt goes through standard input. | No request |
+| Offline chat · Android | Runs Qwen3-4B Q3_K_S with llama.cpp on the CPU. Uses at most one prior exchange. No notebook records are attached automatically. | No request |
+| Offline chat · full Windows | Runs Qwen2.5-0.5B-Instruct Q4_K_M with a CPU-only llama.cpp process. Uses the previous local turn within Ask. The prompt goes through standard input. | No request |
 | Research | Shows the exact topic before sending. Retrieves Wikipedia excerpts and, with deep review on, Crossref publication titles and DOI links. No full-text claim. | Approved topic and ordinary network metadata |
 | Ollama · Windows | Asks qwen2.5:1.5b on the machine’s loopback address, if installed separately. | A reviewed question to a local service |
 | AI server | Uses the [optional private gateway](gateway/README.md) for an operator-managed Ollama or OpenAI backend. | Approved question, mode flags, gateway authentication and network metadata |
@@ -128,6 +129,8 @@ keytool -genkeypair -keystore "$SIGN_KEY" -storetype PKCS12 -alias optimus -keya
 read -rs -p "Keystore password " SIGN_PASS
 export SIGN_PASS
 sh android/build.sh
+export BUILD_TOOLS="$ANDROID_HOME/build-tools/35.0.0"
+python checks/android/verify.py
 unset SIGN_PASS
 ```
 
@@ -161,9 +164,9 @@ Use only a disposable emulator with your own test signing certificate and the ma
 
 ```sh
 bash checks/android/build.sh
-adb install -r dist/OptimusCheck.apk
-adb shell am instrument -w in.ayaan.optimus.checks/in.ayaan.optimus.ModelProbe
-adb uninstall in.ayaan.optimus.checks
+adb install dist/OptimusCheck.apk
+adb shell am instrument -w in.ayaan.optimus.full05.checks/in.ayaan.optimus.ModelProbe
+adb uninstall in.ayaan.optimus.full05.checks
 ```
 
-The test looks up the bundled model through the app, times asset preparation, then asks the Android CPU runtime to continue a short arithmetic prefix for at most two tokens. It does not open a notebook, record speech or use a server. A response here only tests the native path. Repeat through the actual Offline chat screen with airplane mode enabled and measure end-to-end latency independently. Android instrumentation exit status alone is insufficient. Inspect the reported output and elapsed time.
+The test opens the launcher, asks for the sum of two and two, observes a reply of 4, stops a second request, creates a disposable notebook and locks and reopens it. Look for `result=ANDROID_FULL_PASS` and `firstAnswerMs`. An instrumentation exit code alone is insufficient. The [CI workflow](../.github/workflows/android-full.yml) builds the two CPU libraries independently and runs the packaged app with Wi-Fi and mobile data disabled on a disposable Android 12 emulator. A physical phone still needs the [device trial](DEVICES.md).

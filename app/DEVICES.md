@@ -1,4 +1,4 @@
-# OPTIMUS 0.4 · device trial
+# OPTIMUS · Android 0.5 and Windows 0.4 device trial
 
 Use a disposable notebook and a trusted private network. This build adds a mobile language model, wake phrases and live notebook transfer. It is an engineering preview. Keep the existing Windows desktop-control project separate.
 
@@ -6,14 +6,14 @@ Use a disposable notebook and a trusted private network. This build adds a mobil
 
 | Device | Setup | Quick check |
 |---|---|---|
-| Redmi Note 10S | Back up the previous notebook first. Use the signed preview APK on a 64-bit Android installation, Android 9 or later. Budget about 2 GB free for installation and first use. Open the package through the normal Android installer. | Turn on airplane mode. Open **Ask → Offline chat**, ask “What is the capital of India?” and check that the answer appears without an AI server. The first attempt extracts the model. |
+| Redmi Note 10S | Back up the previous notebook first. Use the signed preview APK on a 64-bit Android installation, Android 9 or later. Budget about 8 GB free for installation and first use. Open the package through the normal Android installer. | Turn on airplane mode. Open **OPTIMUS AI**, ask “What is the capital of India?” and check that the answer appears without an AI server. The first attempt extracts the model. |
 | Windows x64 | Choose the full installer for offline chat, or Lite for notebook and sync. Requires WebView2 and .NET Framework 4.8. The full build requires Visual C++ x64 runtime. Use the standard installer prompts. | Turn Wi-Fi off. Open Ask and choose Offline chat on the full build. On either build, save a task, close, reopen and verify it. |
 
 No Python or API subscription is needed for these features. The Windows installer is unsigned and the APK has a preview certificate. If a device or administrator blocks installation, keep its protections enabled. A change of Android signing key can prevent updating in place. Verify a recoverable encrypted backup before considering any uninstall. There is no password reset.
 
 ### Memory or conversation
 
-1. Create a notebook with a unique passphrase of 12 or more characters. Avoid putting credentials, OTPs or personal financial details into prompts.
+1. Choose **Private notebook** on Android. Create a notebook with a unique passphrase of 12 or more characters. Avoid putting credentials, OTPs or personal financial details into prompts.
 2. Open Today. Enter `task Revise Python && expense 45 tea && prepare my week`. Review and confirm the three steps.
 3. **Ask locally** reads saved entries. **Offline chat** writes free-form replies with a small language model using the current question and at most one previous exchange. It has no file, calendar, payment or browser access. Opening another tab clears conversational context.
 4. **Research** asks you to review the exact query before looking up Wikipedia excerpts and Crossref publication links. It does not silently browse your notebook. **AI server** is a separate, optional HTTPS integration. No hosted account or vendor key is included.
@@ -43,7 +43,7 @@ No Python or API subscription is needed for these features. The Windows installe
 
 | Symptom | Cause | Next engineering test |
 |---|---|---|
-| Answers can sound confident and still be wrong | The offline model has about half a billion parameters, short context and no live knowledge. | Give it 50 questions with known answers and 20 with missing evidence. Measure unsupported claims and correct abstentions. |
+| Answers can sound confident and still be wrong | The Android model is a 4B quantization and Windows bundles a 0.5B model. Both have limited context and no live knowledge. | Give it 50 questions with known answers and 20 with missing evidence. Measure unsupported claims and correct abstentions. |
 | It forgets a long conversation | Chat is temporary. Only explicit saved records persist. | Add selected-note retrieval with source links and editable retention settings. Test deletion from the search index. |
 | Hands-free can miss speech or wake by accident | A small English grammar recognizer handles wake words. Dictation depends on available OS speech packs. | Test 30 wake attempts per condition in quiet, fan noise and nearby speech. Count false activations over two hours with no wake requests. |
 | It cannot finish arbitrary jobs | The notebook command parser only supports its registered operations. The chat model cannot call tools. | Pilot a deadline-to-study-plan workflow with a calendar draft, explicit approval and result verification. |

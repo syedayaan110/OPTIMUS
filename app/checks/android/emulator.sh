@@ -9,8 +9,13 @@ if [ ! -w /dev/kvm ]; then
   sudo -n chgrp "$(id -gn)" /dev/kvm
   sudo -n chmod g+rw /dev/kvm
 fi
-avd="$RUNNER_TEMP/optimus.avd"
+export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
+mkdir -p "$ANDROID_AVD_HOME"
+avd="$ANDROID_AVD_HOME/optimusTest.avd"
 printf 'no\n' | avdmanager create avd -n optimusTest --force --path "$avd" -k "$TEST_IMAGE"
+# avdmanager and emulator may use different default metadata directories.
+printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-31\n' "$avd" > "$ANDROID_AVD_HOME/optimusTest.ini"
+emulator -list-avds | grep -Fx optimusTest
 sed -i -E '/^(disk.dataPartition.size|hw.ramSize|hw.cpu.ncore|hw.keyboard) *=/d' "$avd/config.ini"
 printf '%s\n' disk.dataPartition.size=7500M hw.ramSize=4096 hw.cpu.ncore=3 hw.keyboard=yes >> "$avd/config.ini"
 adb start-server
@@ -35,7 +40,7 @@ for ((i=0; i<120; i++)); do
   sleep 2
 done
 test "$boot" = 1
-test "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1
+test "$(adb shell getprop ro.boot.qemu | tr -d '\r')" = 1 || test "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1
 adb shell input keyevent 82
 adb shell df -h /data
 adb install --no-incremental --streaming app/dist/OPTIMUS.apk

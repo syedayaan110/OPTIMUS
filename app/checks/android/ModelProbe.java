@@ -55,6 +55,13 @@ public class ModelProbe extends Instrumentation {
             if(ok[0])return;
             SystemClock.sleep(300);
         }
+        if(match.equals("4[.]?")){
+            runOnMainSync(()->{
+                for(TextView view:screen){
+                    if(!(view instanceof EditText))step(view.getText().toString());
+                }
+            });
+        }
         throw new AssertionError("No expected result for "+match);
     }
     private void step(String value){
@@ -79,6 +86,8 @@ public class ModelProbe extends Instrumentation {
             click("Send");
             await("4[.]?",300000);
             out.putLong("firstAnswerMs",SystemClock.elapsedRealtime()-start);
+            SystemClock.sleep(2000);
+            await("4[.]?",3000);
             step("Qwen3 generated the expected answer");
             click("New chat");
             fill("Write a list of ten cities.");

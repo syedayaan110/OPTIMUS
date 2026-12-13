@@ -18,7 +18,7 @@ def check_pe(path):
 run(tools/"apksigner","verify","--verbose",apk)
 run(tools/"zipalign","-c","4",apk)
 manifest=run(tools/"aapt","dump","badging",apk)
-assert "name='in.ayaan.optimus'" in manifest and "name='in.ayaan.optimus.Main'" in manifest
+assert "name='in.ayaan.optimus.full05'" in manifest and "name='in.ayaan.optimus.Main'" in manifest
 assert "sdkVersion:'28'" in manifest and "targetSdkVersion:'35'" in manifest
 assert {x for x in manifest.splitlines() if x.startswith('uses-permission')} == {
     "uses-permission: name='android.permission.INTERNET'",
@@ -26,7 +26,7 @@ assert {x for x in manifest.splitlines() if x.startswith('uses-permission')} == 
     "uses-permission: name='android.permission.FOREGROUND_SERVICE'",
     "uses-permission: name='android.permission.FOREGROUND_SERVICE_MICROPHONE'",
     "uses-permission: name='android.permission.POST_NOTIFICATIONS'"}
-assert "versionName='0.4.0'" in manifest
+assert "versionName='0.5.0-preview1'" in manifest
 check_pe(setup)
 with tempfile.TemporaryDirectory() as out, zipfile.ZipFile(apk) as z:
     run(os.getenv("SEVEN_ZIP","7z"),'x',str(setup),'-o'+out)
@@ -52,12 +52,13 @@ with tempfile.TemporaryDirectory() as out, zipfile.ZipFile(apk) as z:
     assert b"Lin/ayaan/optimus/WakeService;" in dex and b"Lin/ayaan/optimus/Peer;" in dex
     assert z.getinfo("assets/wake/am/final.mdl").file_size==15962575
     with z.open("assets/qwen.gguf") as model:
-        assert hashlib.file_digest(model,"sha256").hexdigest()=="74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db"
+        assert hashlib.file_digest(model,"sha256").hexdigest()=="0f16e5ebc31514dbdb0e0c736ed6d28c2b086de689afb0f1ab1f7a2ad2eff43e"
     check_pe(extracted/'OPTIMUS.exe')
     assert (extracted/'Remove.exe').exists()
 print("Signature, alignment, manifest, PE architecture and Android native classes and Windows assets passed.")
 for file in (apk,setup):
-    print(hashlib.sha256(file.read_bytes()).hexdigest(),file.name)
+    with file.open("rb") as stream:
+        print(hashlib.file_digest(stream,"sha256").hexdigest(),file.name)
 full=ROOT/'dist'/'OPTIMUS-Offline-x64.exe'
 if full.exists():
     check_pe(full)
