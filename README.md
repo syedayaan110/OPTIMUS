@@ -1,10 +1,28 @@
 # OPTIMUS
 
+*Optimized Personal Thinking Intelligence and Multitasking Utility System*
+
 **[Try OPTIMUS in your browser](https://optimus-ayaan.vercel.app/)** &nbsp; · &nbsp; [Leave a review](https://github.com/syedayaan110/OPTIMUS/issues/2) &nbsp; · &nbsp; [Report a bug](https://github.com/syedayaan110/OPTIMUS/issues/new?template=bug_report.yml) &nbsp; · &nbsp; [Browse the demo code](https://github.com/syedayaan110/OPTIMUS/tree/1fb165c2b2ce718ae0a60b563b84d1eddc7f04e5/demo)
 
 I’m [Ayaan Hasan](https://github.com/syedayaan110). I created OPTIMUS to keep track of coursework, notes and everyday spending in one place. I want to be able to type one line between classes, see exactly what will change and undo the whole thing if I get it wrong.
 
 My goal is to build the best personal assistant I can for everyday work on a phone and laptop. **The notebook is open for testing.** I’m working on making offline answers faster on Android, checking voice controls in real rooms and keeping two devices in sync when the connection drops.
+
+## Local intelligence · 0.5 development branch
+
+**[Engineering status for sections 44 and 45](docs/next/REQUIREMENTS.md)** · [Developer workflows](docs/next/WORKFLOWS.md) · [Repeat the tests](docs/next/VALIDATION.md) · [Linux test package](docs/next/PACKAGE.md)
+
+I can now review a task and expense together, cancel the proposed changes, or check a receipt after a lost reply. If another tab changes my notebook, OPTIMUS asks for a new review. Academic, research, development and personal workspaces have separate encrypted notebooks.
+
+For a conversation, [open Chat 2.0](https://optimus-chat.vercel.app/) or see its [setup and privacy limits](https://github.com/syedayaan110/OPTIMUS/tree/main/web). That separate app keeps browser history in plaintext. The sample notebook above resets on reload. Neither site can run this private workspace.
+
+[Open the setup guide](docs/next/PROJECT_OVERVIEW.md) · [Windows](docs/next/INSTALLATION_WINDOWS.md) · [Linux](docs/next/INSTALLATION_LINUX.md) · [Android status](docs/next/INSTALLATION_ANDROID.md) · [What passed](docs/next/TEST_REPORT.md)
+
+I’m testing a private workspace that runs Qwen3-4B through llama.cpp. I can ask it to find a passage in my documents and check the exact words before using the answer. The workspace supports Fast, Standard, Deep Thinking and Deep Research. Web lookup needs separate approval. My [CPU comparison](docs/next/PERFORMANCE_REPORT.md) shows why I keep simple commands independent of the model.
+
+[![Private workspace showing a grounded local document result](docs/next/workspace.webp)](docs/next/PROJECT_OVERVIEW.md)
+
+The browser preview below stays separate from the private workspace. Windows and Android hardware trials remain open. The source branch includes development launchers, with no signed production installers.
 
 ## Try OPTIMUS
 
@@ -94,13 +112,13 @@ py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe -m optimus
 ```
 
-## Optional local natural-language model
+## Optional local natural-language model for the classic Python client
 
 Install [Ollama](https://ollama.com/download/windows). For a private installation set the user environment variable `OLLAMA_NO_CLOUD=1` and restart the Ollama server so it inherits that setting. Use a genuinely local downloaded model. For an initial trial with this laptop:
 
 ```powershell
-ollama pull qwen2.5:0.5b
-$env:OPTIMUS_FAST_MODEL = "qwen2.5:0.5b"
+ollama pull qwen3:4b
+$env:OPTIMUS_FAST_MODEL = "qwen3:4b"
 .\.venv\Scripts\python.exe -m optimus
 ```
 
@@ -119,8 +137,8 @@ This installs Python packages, Chromium, the multilingual Whisper small weights 
 |---|---|
 | Show text entry | Ctrl+Alt+Space or tray → Show. Closing the window hides it in the tray. |
 | Dictate | Click Dictate and wait for Listening. Click again to finish or speak for up to eight seconds. Review the transcript and press Run. Audio is held in memory. |
-| Wake | Click Wake mic and wait for active status. The installed English detector uses “hey computer”. It opens dictation. The command can then be English, Hinglish or Urdu. |
-| Stop | Ctrl+Alt+Esc, STOP or the tray menu. With wake listening active, say “stop computer”. Voice recognition has detection latency. Stop closes supervised worker jobs and latches execution until Resume → Approve preview. |
+| Wake | Click Wake mic and wait for active status. The installed English detector uses “hey optimus”. It opens dictation. The command can then be English, Hinglish or Urdu. |
+| Stop | Ctrl+Alt+Esc, STOP or the tray menu. With wake listening active, say “stop listening”. Voice recognition has detection latency. Stop closes supervised worker jobs and latches execution until Resume → Approve preview. |
 | Read aloud | Click Read aloud for the last textual result. Uses installed Windows voices. Turn wake listening off first. |
 | Desktop tools | Type `help`. List windows and system status run locally. Calculator, a one-time local screen preview and two official documentation pages require preview approval. A page can never initiate another tool. |
 | Low power | Click Low power to cancel active desktop work, turn off voice and browser workers, and use rules-only routing in the tray. The setting persists. |

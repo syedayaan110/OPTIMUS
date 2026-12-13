@@ -1,0 +1,7 @@
+{
+  "api": "optimus.workflow/1",
+  "name": "revision",
+  "version": "1.0.0",
+  "permissions": ["task", "agenda", "total", "week"],
+  "commands": ["task Revise Python", "prepare my week"]
+}

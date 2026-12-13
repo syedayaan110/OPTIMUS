@@ -7,7 +7,10 @@ import urllib.request
 from pathlib import Path
 from .actions import EXTERNAL, TOOLS, Rejected, check_text, step, validate
 
-PERSONALITY = (Path(__file__).resolve().parents[1] / "docs/personality.txt").read_text(encoding="utf-8")
+_prompt = Path(__file__).with_name("personality.txt")
+if not _prompt.is_file():
+    _prompt = Path(__file__).resolve().parents[1] / "docs/personality.txt"
+PERSONALITY = _prompt.read_text(encoding="utf-8")
 EXACT = {
     "list tasks": "tasks", "tasks": "tasks", "my tasks": "tasks", "mere tasks": "tasks",
     "کام دکھاؤ": "tasks", "list drafts": "drafts", "drafts": "drafts",
