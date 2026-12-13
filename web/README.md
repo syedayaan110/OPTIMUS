@@ -1,5 +1,7 @@
 # OPTIMUS Chat 2.0
 
+Live: https://optimus-chat.vercel.app. The production app is deployed from the committed web files; Vercel Git auto-deploy requires connecting the GitHub login in Vercel. The original notebook deployment is separate.
+
 A conversational interface separate from the original offline automation assistant. Browser mode downloads Qwen3 4B through WebLLM and needs a compatible WebGPU adapter. Cloud mode uses a user-supplied Vercel AI Gateway key (Gemini 2.5 Flash Lite); no shared server credential, no automatic paid requests. Local mode uses Ollama, Qwen3 4B and a loopback-only Node.js server.
 
 ## Local Windows
