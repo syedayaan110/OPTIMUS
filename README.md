@@ -2,15 +2,15 @@
 
 # OPTIMUS
 
-A personal assistant prototype for local productivity, transactional commands and optional language-model chat.
+A local assistant prototype for tasks, notes and expenses, with undo and optional language-model chat.
 
 [![CI](https://github.com/syedayaan110/OPTIMUS/actions/workflows/ci.yml/badge.svg)](https://github.com/syedayaan110/OPTIMUS/actions/workflows/ci.yml)
 
 [Chat 2.0](https://optimus-chat.vercel.app) · [Android preview release](https://github.com/syedayaan110/OPTIMUS/releases/tag/android-v0.5.0-preview1) · [Detailed previous guide](README-previous.md)
 
-**Navigate:** [Documentation index](docs/INDEX.md) · [Installation](#quick-start-on-windows) · [Architecture](#architecture) · [Verification](#verification-and-limitations) · [Contributing](CONTRIBUTING.md)
+[Documentation index](docs/INDEX.md) · [Installation](#quick-start-on-windows) · [Architecture](#architecture) · [Verification](#verification-and-limitations) · [Contributing](CONTRIBUTING.md)
 
-## Choose an edition
+## Editions
 
 | Edition | Status | Start here |
 | --- | --- | --- |
@@ -46,7 +46,7 @@ The current router defaults to `qwen3:4b`. Ollama is optional for deterministic 
 
 ## Try a failed transaction
 
-The disposable demo exercises rollback and undo without retaining its temporary database. See the [reviewer guide](docs/reviewer-guide.md), [recorded output](evidence/offline-demo.txt) and [demo source](scripts/demo.py).
+The demo checks rollback and undo using a temporary database. See the [reviewer guide](docs/reviewer-guide.md), [recorded output](evidence/offline-demo.txt) and [demo source](scripts/demo.py).
 
 ## Chat 2.0
 
@@ -63,7 +63,7 @@ Open `http://127.0.0.1:8787`. Chat 2.0 is separate from desktop automation; brow
 
 [Download experimental APK (1.94 GB)](https://github.com/syedayaan110/OPTIMUS/releases/download/android-v0.5.0-preview1/OPTIMUS-AI-0.5-Android.apk) · [Release notes and checksum](https://github.com/syedayaan110/OPTIMUS/releases/tag/android-v0.5.0-preview1)
 
-Real-device performance and compatibility remain unverified. Back up the notebook before switching preview builds.
+Performance and compatibility on physical Android devices have not been verified. Back up the notebook before switching preview builds.
 
 ## Architecture
 
