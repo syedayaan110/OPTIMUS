@@ -1,5 +1,7 @@
 # OPTIMUS
 
+[**Download OPTIMUS AI for Android · 1.94 GB**](https://github.com/syedayaan110/OPTIMUS/releases/download/android-v0.5.0-preview1/OPTIMUS-AI-0.5-Android.apk) · [Install the public preview](docs/next/INSTALLATION_ANDROID.md)
+
 *Optimized Personal Thinking Intelligence and Multitasking Utility System*
 
 **[Try OPTIMUS in your browser](https://optimus-ayaan.vercel.app/)** &nbsp; · &nbsp; [Leave a review](https://github.com/syedayaan110/OPTIMUS/issues/2) &nbsp; · &nbsp; [Report a bug](https://github.com/syedayaan110/OPTIMUS/issues/new?template=bug_report.yml) &nbsp; · &nbsp; [Browse the demo code](https://github.com/syedayaan110/OPTIMUS/tree/1fb165c2b2ce718ae0a60b563b84d1eddc7f04e5/demo)
@@ -48,7 +50,7 @@ Try your own wording or the Hinglish example. **Use made-up details.** The previ
 |---|---|---|
 | Browser preview 0.4 | Commands, notebook questions, flashcards, expenses, a weekly plan and one-step undo. Changes last until refresh. | [Live demo](https://optimus-ayaan.vercel.app/) · [Build and test](https://github.com/syedayaan110/OPTIMUS/tree/1fb165c2b2ce718ae0a60b563b84d1eddc7f04e5/demo) |
 | Python assistant | Persistent encrypted records in SQLite, transaction rollback, undo after restart and optional local models. Windows voice and desktop checks are still open. | [Windows setup](#quick-start-on-windows) · [Test a failed write](#try-a-failed-transaction) |
-| Android and Windows notebook | Experimental source for a separate notebook with encrypted backups, paired sessions and voice controls. Full Android chat timed out in an emulator. I’m still testing these builds before a stable release. | [Source and builds](https://github.com/syedayaan110/OPTIMUS/blob/1fb165c2b2ce718ae0a60b563b84d1eddc7f04e5/app/README.md#source-and-checks) · [Device results](https://github.com/syedayaan110/OPTIMUS/blob/1fb165c2b2ce718ae0a60b563b84d1eddc7f04e5/app/VERIFICATION.md) · [Draft PR](https://github.com/syedayaan110/OPTIMUS/pull/1) |
+| Android and Windows notebook | Android 0.5 bundles Qwen3-4B. The Windows 0.4 preview uses a separate runtime. Physical device trials remain open. | [Android setup and tests](docs/next/INSTALLATION_ANDROID.md) · [Native source](app/README.md) |
 
 ## How I check progress
 
@@ -151,7 +153,9 @@ The foreground client starts with the signed-in user. Traditional Windows servic
 
 ## Android
 
-For a quick test, [open the preview](https://optimus-ayaan.vercel.app/) in a phone browser. To test native features, use the separate [Android notebook source](https://github.com/syedayaan110/OPTIMUS/blob/1fb165c2b2ce718ae0a60b563b84d1eddc7f04e5/app/README.md#build-android-on-linux) and [device guide](https://github.com/syedayaan110/OPTIMUS/blob/1fb165c2b2ce718ae0a60b563b84d1eddc7f04e5/app/DEVICES.md). The Python assistant and native notebook have separate storage. The phone cannot operate the Python controller. Real handset tests for wake detection, connection loss and permission changes remain open.
+[**Download OPTIMUS AI for Android · 1.94 GB**](https://github.com/syedayaan110/OPTIMUS/releases/download/android-v0.5.0-preview1/OPTIMUS-AI-0.5-Android.apk) · [Release notes](https://github.com/syedayaan110/OPTIMUS/releases/tag/android-v0.5.0-preview1) · [Setup and checks](docs/next/INSTALLATION_ANDROID.md)
+
+Open OPTIMUS AI and send a short message. The bundled model runs offline. Use **Private notebook** to save tasks, spending and notes. Android 9+ on 64-bit ARM or x86 is required. Allow 8 GB free before installation. This test build has a separate app ID and one-time signature. Back up before switching builds. Physical phone testing remains open.
 
 ## Test plan and evidence
 

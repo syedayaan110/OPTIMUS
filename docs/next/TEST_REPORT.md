@@ -1,5 +1,9 @@
 # Test record · 13 December 2026
 
+## Android preview follow-up
+
+The [signed public test APK](INSTALLATION_ANDROID.md) is a separate mobile release. [The emulator check](https://github.com/syedayaan110/OPTIMUS/actions/runs/49148644993) passed on Android 12 x86_64. A cold arithmetic reply appeared after 40.9 seconds, including model preparation. This does not clear the physical-device or production release gates. The earlier results below describe the baseline.
+
 ## Result by gate
 
 | Gate | Outcome | What was checked |
@@ -10,7 +14,7 @@
 | D · CPU engine | Passed in this test environment | Verified GGUF and CPU runtime. Five fast checks, separate Standard and Thinking checks, eight prior turns, JSON task proposal, interruption after the first output chunk and recovery. The JSON did not invoke any action. [Measurements](PERFORMANCE_REPORT.md). |
 | E · Local search and research | Portable checks passed, scope limited | Tested TXT, Markdown, HTML, CSV, PDF, DOCX and XLSX fixtures. Document version checks, duplicate rejection, encrypted reopen, explicit removal, offline search, exact-query consent and filtering of invented quotations passed. |
 | F · Perception | Experimental, device gate open | Synthetic voice and OCR worked with errors. Browser media controls were tested using simulated devices. No physical microphone, camera, screen sharing or Windows tray acceptance. |
-| G–M · Wider integration and release | Not cleared | No new grant of device control, no production signing, deployment of a private backend or new binary release. |
+| G–M · Wider integration and release | Not cleared | No new grant of device control, no production signing, deployment of a private backend or stable binary release. |
 
 ## Reproduce
 
@@ -33,7 +37,7 @@ The [model probe](MODEL_DOCUMENTATION.md) uses separately installed weights. In 
 
 - Vosk transcribed “four” as “for” on a generated English utterance. The 50-clip synthetic wake fixture accepted 3/5 wakes and 4/5 stops, with no unrelated accepted activation in 40 clips. Manual Stop remains essential.
 - OCR on a screenshot recovered the large question but misread small labels such as Qwen. Review before copying.
-- Previous full Android chat timed out in the emulator. Neither that emulator observation nor Linux performance predicts a Redmi’s speed.
+- The 0.4 Android chat timed out in the emulator. The 0.5 follow-up above passed. Neither that emulator observation nor Linux performance predicts a Redmi’s speed.
 - No measurements for native Windows RAM, real background noise, GPU, lock-screen behaviour or Android battery drain. The Python test client emits a deprecation warning about its HTTPX integration. The current pinned environment passed.
 
 [Physical acceptance procedure](FIELD_TRIAL.md) · [Release checklist](RELEASE_CHECKLIST.md)
