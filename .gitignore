@@ -16,3 +16,4 @@ OptimusLocal/
 *.jks
 *.p12
 *.key
+.local-venv/

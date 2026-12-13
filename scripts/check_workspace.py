@@ -1,0 +1,107 @@
+"""Exercise the private UI and authenticated API on a temporary loopback port."""
+
+import os
+import socket
+import tempfile
+import time
+from pathlib import Path
+from threading import Thread
+
+import uvicorn
+from playwright.sync_api import sync_playwright
+
+from backend import inference, knowledge, web
+from backend.service import Owner, Settings, create_app
+
+
+def run():
+    with tempfile.TemporaryDirectory() as temp, socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        endpoint = Settings(Path(temp), sock.getsockname()[1])
+        owner = Owner(endpoint, "fictional test data only")
+        app = create_app(owner)
+        inference.attach(app, owner, inference.selection(Path(temp), 4096, False))
+        knowledge.attach(app, owner)
+        web.attach(app)
+        server = uvicorn.Server(
+            uvicorn.Config(app, log_level="error", access_log=False)
+        )
+        thread = Thread(target=server.run, kwargs={"sockets": [sock]}, daemon=True)
+        thread.start()
+        try:
+            for _ in range(150):
+                if server.started:
+                    break
+                time.sleep(0.04)
+            assert server.started
+            with sync_playwright() as p:
+                browser = p.chromium.launch(executable_path=os.getenv("CHROME_BIN"))
+                for width in [1240, 360]:
+                    page = browser.new_page(viewport={"width": width, "height": 920})
+                    page.set_default_timeout(12000)
+                    errors = []
+                    page.on(
+                        "request",
+                        lambda req: (
+                            errors.append("external")
+                            if not req.url.startswith(endpoint.endpoint + "/")
+                            else None
+                        ),
+                    )
+                    page.on("pageerror", lambda e: errors.append(str(e)))
+                    page.on("dialog", lambda d: d.accept())
+                    page.goto(endpoint.endpoint)
+                    page.fill("#secret", owner.key)
+                    page.click("#unlock button")
+                    page.wait_for_selector("#desk")
+                    assert page.inner_text("#submit") == "Find sources"
+                    assert page.evaluate(
+                        "document.documentElement.scrollWidth<=innerWidth"
+                    )
+                    page.click("summary")
+                    page.fill("#name", f"Course {width}")
+                    page.fill("#body", f"The design lab is in hall {width}.")
+                    page.click("#index")
+                    page.wait_for_selector(f"#sources >> text=Course {width}")
+                    page.fill("#prompt", "design lab")
+                    page.click("#submit")
+                    page.wait_for_selector(".citation")
+                    with page.expect_download() as waiting:
+                        page.click("#word")
+                    from docx import Document
+
+                    report = Document(waiting.value.path())
+                    assert "design lab" in " ".join(p.text for p in report.paragraphs)
+                    if os.environ.get("OPTIMUS_SCREEN_DIR"):
+                        page.screenshot(
+                            path=str(
+                                Path(os.environ["OPTIMUS_SCREEN_DIR"])
+                                / f"owner-{width}.png"
+                            )
+                        )
+                    page.click('button:text-is("Commands")')
+                    page.fill("#prompt", "task Review notes && expense 45 tea")
+                    page.click("#submit")
+                    page.wait_for_selector("#apply")
+                    page.click("#apply")
+                    page.wait_for_selector('#title:text-is("Result")')
+                    page.click("#stop")
+                    page.wait_for_selector('#stop:text-is("Resume")')
+                    assert page.is_disabled("#submit")
+                    page.click("#stop")
+                    page.wait_for_selector('#stop:has-text("Stop")')
+                    page.click('button:text-is("Fast")')
+                    page.fill("#prompt", "Hello")
+                    page.click("#submit")
+                    page.wait_for_selector('#output:has-text("not installed")')
+                    assert not errors, errors
+                    print("Local desktop preview passed", width, flush=True)
+                    page.close()
+                browser.close()
+        finally:
+            server.should_exit = True
+            thread.join(timeout=10)
+
+
+if __name__ == "__main__":
+    run()

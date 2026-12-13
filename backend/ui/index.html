@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>OPTIMUS · Local workspace</title>
+<link rel="stylesheet" href="/client.css">
+<link rel="icon" href="/mark.svg">
+<script src="/client.js" defer></script>
+</head>
+<body>
+<header><div class="brand"><img width="36" height="36" src="/mark.svg" alt=""> OPTIMUS <span>LOCAL</span></div>
+<button id="stop" disabled>■ &nbsp; Stop</button></header>
+<main>
+<section id="gate">
+<div class="orb" aria-hidden="true"></div>
+<div class="kicker">Private workspace</div>
+<h1>I’m OPTIMUS.</h1>
+<p>Use the session token shown in your terminal. The token changes each time the service starts.</p>
+<form id="unlock" autocomplete="off"><input id="secret" type="password" aria-label="Session token" placeholder="Session token" autocomplete="off" required><button class="primary">Unlock workspace</button></form>
+<p id="error" role="alert"></p>
+</section>
+<div id="desk" hidden>
+<section id="hero">
+<div class="orb" aria-hidden="true"></div>
+<div class="kicker">Private workspace</div>
+<h1>What are we working on?</h1>
+<nav id="modes" aria-label="Choose a mode"></nav>
+<form id="request" autocomplete="off">
+<textarea id="prompt" dir="auto" aria-label="Question or command" required maxlength="400" rows="3"></textarea>
+<div class="tools"><button class="primary" id="submit">Find sources</button><span id="researchOptions"><label><input type="checkbox" id="web"> Search web</label><label><input type="checkbox" id="select"> Ask Qwen to select quotes</label></span></div>
+</form><p id="help"></p>
+</section>
+<div class="grid">
+<div>
+<section class="panel"><div class="row"><h2 id="title">Results</h2><div><button id="word">DOCX</button> <button id="print">Print / PDF</button></div></div><div id="output" aria-live="polite">Start with a question about an indexed source or a saved note.</div>
+<button id="apply" hidden class="primary">Run this plan</button></section>
+<section class="panel">
+<div class="row"><h2>Private sources</h2><button id="reload">Refresh</button></div>
+<div id="sources"></div>
+<details><summary>Index text or a local file</summary>
+<form id="store" autocomplete="off">
+<label>Title<input type="text" id="name" required maxlength="100"></label>
+<label>Text<textarea id="body" dir="auto" required rows="4" maxlength="120000"></textarea></label>
+<input type="file" id="chosen" aria-label="Choose text file" accept=".txt,.md,.csv">
+<p>Text, Markdown or CSV. For other formats use the local document importer.</p>
+<button id="index">Save encrypted source</button> <button id="clear" type="button">Clear</button>
+</form>
+</details>
+</section>
+</div>
+<aside>
+<section class="panel"><div class="row"><h2>On this device</h2><button id="refresh">Refresh</button></div><div id="hardware"></div><button id="unload">Unload &amp; clear chat</button></section>
+<section class="panel"><h2>Recent activity</h2><div id="events"></div></section>
+</aside>
+</div>
+</div>
+</main>
+<footer>OPTIMUS · Syed Mohammad Ayaan Hasan <span>Think Beyond. Execute Everything.</span></footer>
+</body></html>

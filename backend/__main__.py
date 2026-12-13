@@ -2,13 +2,17 @@ import argparse
 import os
 import socket
 import sys
+import webbrowser
 from getpass import getpass
 from pathlib import Path
+from threading import Timer
 
 import uvicorn
 
 from .inference import attach, selection
+from .knowledge import attach as attach_knowledge
 from .service import Owner, Settings, create_app
+from .web import attach as attach_web
 
 
 def main():
@@ -24,6 +28,11 @@ def main():
         action="store_true",
         help="For a separately verified CUDA build and NVIDIA GPU only.",
     )
+    p.add_argument(
+        "--open",
+        action="store_true",
+        help="Open the local sign-in page in your web browser.",
+    )
     args = p.parse_args()
     settings = Settings(args.home.resolve(), args.port)
     phrase = None
@@ -36,6 +45,8 @@ def main():
     owner = Owner(settings, phrase)
     app = create_app(owner)
     attach(app, owner, selection(args.models.resolve(), args.context, args.cuda))
+    attach_knowledge(app, owner)
+    attach_web(app)
     if not sys.stdout.isatty():
         p.error("Use an interactive terminal. Session credentials must not be logged.")
     sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
@@ -55,6 +66,10 @@ def main():
         )
     )
     try:
+        if args.open:
+            opener = Timer(1.2, webbrowser.open, args=(settings.endpoint,))
+            opener.daemon = True
+            opener.start()
         server.run(sockets=[sock])
     finally:
         sock.close()
