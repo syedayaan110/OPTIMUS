@@ -1,6 +1,24 @@
 # Reviewer guide
 
-A short verification path for the local text assistant. Do not enter private notes, credentials or real spending records during a review.
+[Test the live preview](https://optimus-ayaan.vercel.app/) · [Share your review](https://github.com/syedayaan110/OPTIMUS/issues/2) · [File a bug](https://github.com/syedayaan110/OPTIMUS/issues/new?template=bug_report.yml)
+
+I’m looking for tasks that make sense to you but surprise the assistant. Please use fictional data. GitHub comments are public.
+
+## In a browser, without installing anything
+
+| Try | Expected result |
+|---|---|
+| Start with a fresh tab and choose **Review plan** | Three proposed steps, two open tasks and ₹0 spent |
+| Choose **Cancel**, then review again and choose **Run plan** | The weekly plan includes Revise Python, with three open tasks and ₹45 spent |
+| Choose **How much have I spent?** and then **Undo** | A ₹45 answer, followed by a return to two open tasks and ₹0 |
+| Enter `task Never saved && expense -1 wrong` in Command and review | The whole batch is rejected. The task list stays unchanged. |
+| Run **Try Hinglish**, then refresh | One task and ₹25 are added. Refresh restores the sample. |
+
+I’d like to hear the first command you tried without reading the examples. Include your browser, the result you expected and what you saw. [Read the browser checks](https://github.com/syedayaan110/OPTIMUS/tree/1fb165c2b2ce718ae0a60b563b84d1eddc7f04e5/demo) or [review the separate device experiments](https://github.com/syedayaan110/OPTIMUS/blob/1fb165c2b2ce718ae0a60b563b84d1eddc7f04e5/app/VERIFICATION.md).
+
+## Local Python edition
+
+The following checks use a different store from the disposable website. They test persistence after restarting the local assistant.
 
 ## Follow the failed write
 
@@ -43,7 +61,7 @@ On Linux, with Tkinter available, also run:
 python -m unittest -v tests.test_desktop
 ```
 
-The portable reader fixture can use the HTML fallback; browser installation and physical desktop checks are separate.
+The portable reader fixture can use the HTML fallback. Browser installation and physical desktop checks are separate.
 
 ## Try a disposable text session
 
@@ -76,4 +94,4 @@ Compare with [regression cases](../tests/test_brain.py). These are expected outc
 
 ## Outstanding acceptance
 
-The [Windows device gate](../evidence/device-gate-status.txt) remains pending. Portable CI does not verify microphone quality, real global hotkeys, device RAM, live desktop behavior, or Android pairing. Android is not implemented on this branch. See the [architecture](architecture.md) and [threat model](threat-model.md) before expanding permissions.
+The [Windows device gate](../evidence/device-gate-status.txt) remains pending. Portable CI does not verify microphone quality, real global hotkeys, device RAM, live desktop behavior, or Android pairing. The experimental Android notebook has its own storage and test plan. See the [architecture](architecture.md) and [threat model](threat-model.md) before expanding permissions.
