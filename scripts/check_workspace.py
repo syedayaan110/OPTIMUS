@@ -90,8 +90,20 @@ def run():
                     page.fill("#prompt", "task Review notes && expense 45 tea")
                     page.click("#submit")
                     page.wait_for_selector("#apply")
+                    assert page.locator("#steps li").count() == 2
+                    page.click("#discard")
+                    page.wait_for_selector('#title:text-is("Cancelled")')
+                    page.click("#submit")
                     page.click("#apply")
                     page.wait_for_selector('#title:text-is("Result")')
+                    page.click("#receipt")
+                    page.wait_for_selector('#title:text-is("Last receipt")')
+                    assert "verified" in page.inner_text("#output")
+                    page.click("#light")
+                    page.click("#compact")
+                    assert page.evaluate(
+                        "document.documentElement.scrollWidth<=innerWidth"
+                    )
                     page.click("#stop")
                     page.wait_for_selector('#stop:text-is("Resume")')
                     assert page.is_disabled("#submit")
@@ -121,6 +133,13 @@ def run():
                     )
                     page.click("#stop")
                     page.wait_for_selector('#stop:has-text("Stop")')
+                    if width == 360:
+                        page.click("#logout")
+                        page.wait_for_selector('h1:text-is("Workspace locked")')
+                        assert (
+                            page.locator("#desk").count() == 0
+                            and owner.revoked.is_set()
+                        )
                     assert not errors, errors
                     print("Local desktop preview passed", width, flush=True)
                     page.close()

@@ -12,13 +12,20 @@ import uvicorn
 from .inference import attach, selection
 from .knowledge import attach as attach_knowledge
 from .perception import attach as attach_perception
-from .service import Owner, Settings, create_app
+from .service import WORKSPACES, Owner, Settings, create_app
 from .web import attach as attach_web
 
 
 def main():
     p = argparse.ArgumentParser(description="Start the OPTIMUS owner service.")
     p.add_argument("--home", type=Path, default=Path.home() / "OptimusLocal")
+    p.add_argument("--workspace", choices=WORKSPACES, default="personal")
+    p.add_argument(
+        "--offline", action="store_true", help="Disable online source lookup."
+    )
+    p.add_argument(
+        "--no-capture", action="store_true", help="Disable media transcription and OCR."
+    )
     p.add_argument("--port", type=int, default=8731)
     p.add_argument(
         "--models", type=Path, default=Path.home() / "OptimusModels" / "qwen3-4b"
@@ -35,7 +42,13 @@ def main():
         help="Open the local sign-in page in your web browser.",
     )
     args = p.parse_args()
-    settings = Settings(args.home.resolve(), args.port)
+    settings = Settings(
+        args.home.resolve(),
+        args.port,
+        args.workspace,
+        not args.offline,
+        not args.no_capture,
+    )
     phrase = None
     if os.name != "nt":
         phrase = getpass("Vault passphrase (at least 12 characters for a new vault): ")
@@ -44,6 +57,7 @@ def main():
         ):
             p.error("Passphrases did not match.")
     owner = Owner(settings, phrase)
+    del phrase
     app = create_app(owner)
     attach(app, owner, selection(args.models.resolve(), args.context, args.cuda))
     attach_knowledge(app, owner)

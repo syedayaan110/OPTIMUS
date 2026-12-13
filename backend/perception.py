@@ -99,6 +99,8 @@ def attach(app, owner):
     @app.post("/perceive")
     def inspect(data: Sample):
         owner.check()
+        if not owner.settings.capture:
+            raise HTTPException(403, "Media input is disabled in this workspace.")
         if not gate.acquire(False):
             raise HTTPException(409, "One capture at a time.")
         state = "capture-declined"

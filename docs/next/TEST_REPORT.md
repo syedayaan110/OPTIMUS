@@ -41,3 +41,7 @@ The [model probe](MODEL_DOCUMENTATION.md) uses separately installed weights. In 
 ### 44–45 integrity checkpoint
 
 On Linux x64 with Python 3.14.10, the unchanged baseline passed 34 tests, skipped one Windows-only test and passed 20 command subtests. The first change passed 12 tests and 25 subtests with `python -m pytest -q tests/test_integrity.py tests/test_brain.py`. Cases include a legacy audit row, new encrypted checkpoint, rollback, reordered or missing records, altered bytes and missing key metadata.
+
+### Reviewed actions and projects
+
+The revised Python 3.14.10 suite passed 46 tests and 25 subtests with one Windows skip on Debian 13 x64. New checks in tests/test_reviews.py exercise concurrent duplicate approvals, stale and forged submissions, rollback during Stop, restart, cancellation, expiry, workspace separation, denied network and capture, metadata-only receipts, changed vault identity and revocation despite throttling. The browser flow in scripts/check_workspace.py passed both 1240 and 360 pixel viewports in headless Chromium 140, including both display controls, cancellation, receipt lookup, simulated camera stop and session end. The build includes a Linux font fallback after the browser environment failed to render its default system font. See [command timing](PERFORMANCE_REPORT.md).

@@ -298,9 +298,9 @@ def research(owner, data):
     owner.check()
     check_text(data.text)
     q = data.text.strip()
-    if data.online and (data.consent != q or data.source):
+    if data.online and (not owner.settings.web or data.consent != q or data.source):
         raise HTTPException(403, "Review and approve the exact web query.")
-    with owner.vault() as db:
+    with owner.vault(active=True) as db:
         items = local_hits(db, q, data.source)
         db.log(
             status="online-request" if data.online else "local-query",
@@ -395,13 +395,13 @@ def attach(app, owner):
     @app.post("/sources")
     def add(entry: Entry):
         owner.check()
-        with owner.vault() as db:
+        with owner.vault(active=True) as db:
             return index(db, entry)
 
     @app.get("/sources")
     def listing():
         owner.check()
-        with owner.vault() as db:
+        with owner.vault(active=True) as db:
             return [
                 dict(
                     digest=k, name=d["name"], version=d["version"], updated=d["updated"]
@@ -412,7 +412,7 @@ def attach(app, owner):
     @app.post("/forget")
     def forget(data: Forget):
         owner.check()
-        with owner.vault() as db, db.transaction():
+        with owner.vault(active=True) as db, db.transaction():
             docs = sources(db)
             if docs.get(data.digest, {}).get("version") != data.version:
                 raise HTTPException(409, "Select the current revision.")

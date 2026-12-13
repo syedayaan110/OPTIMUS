@@ -132,7 +132,8 @@ class ResearchTests(unittest.TestCase):
         self.assertEqual(selected, [{"id": 1, "text": "Real sentence here."}])
 
     def test_live_vault_and_stop(self):
-        self.post("command", text="note compiler lab due Thursday", preview=False)
+        plan = self.post("command", text="note compiler lab due Thursday").json()
+        self.assertTrue(self.post("approve", plan_id=plan["plan_id"]).json()["ok"])
         self.assertIn("Thursday", self.post("research", text="compiler deadline").text)
         self.client.post("/stop")
         self.assertEqual(

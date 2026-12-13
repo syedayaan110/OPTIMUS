@@ -17,3 +17,14 @@ With default repacking the extra Standard check returned 3 for a Python length q
 Memory and startup on an 8 GB laptop, GPU throughput, cold native phone startup and energy costs remain open. No general accuracy, task success, commercial readiness or weekly learning claim follows from five prompts.
 
 The low-memory run took 134.276 s to return the first visible answer in Thinking mode and 3.392 s in the additional Standard check. Both were correct. The slower reasoning result is a reason to keep a selectable mode and a stop control. The new model API also records any timing fields supplied by llama.cpp without recording prompts or completions.
+
+## Reviewed command timing · 13 December 2026
+
+Run `python -m scripts.bench_reviews` on Python 3.14 with the local requirements. The test creates a temporary vault and uses an in-process FastAPI TestClient on Debian 13 x64, virtual Intel Xeon Platinum 8573C, CPython 3.14.10. Each of 20 plans adds a task and a ₹5 expense. Timing includes authenticated preview, approval, state readback and verified receipt. It excludes initial unlock, human reading time, real network, browser rendering, replay and any language model. No external provider was called.
+
+| Same workload | Median | Nearest-rank p95 | Maximum | Duplicate attempts suppressed |
+|---|---:|---:|---:|---:|
+| Repeated password derivation | 220.70 ms | 284.81 ms | 300.93 ms | 20/20 |
+| One unlock per service session | 11.66 ms | 13.71 ms | 25.11 ms | 20/20 |
+
+Both runs ended with exactly 20 tasks, 20 expenses, ₹100 total and 40 events. Reusing the vault-bound cipher removes repeated scrypt derivations. The passphrase is no longer held by the Owner. Revocation clears its cipher reference. This does not guarantee secure zeroing in a Python process. Large histories need separate measurement because verification reads the encrypted chain. These are two small local runs. They establish neither Windows latency nor general task accuracy.

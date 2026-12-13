@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import secrets
+import sqlite3
 import time
 from collections import deque
 from contextlib import asynccontextmanager, contextmanager
@@ -15,10 +16,12 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
-from optimus.actions import Rejected, check_text
-from optimus.core import Assistant
-from optimus.router import Router, rules
+from optimus.actions import Rejected
 from optimus.store import Store
+
+from .plans import Handle, Plans, receipt
+
+WORKSPACES = ("personal", "academic", "research", "development")
 
 
 @dataclass(frozen=True)
@@ -26,7 +29,24 @@ class Settings:
     home: Path
     port: int = 8731
 
+    workspace: str = "personal"
+    web: bool = True
+    capture: bool = True
+
     def __post_init__(self):
+        if self.workspace not in WORKSPACES:
+            raise ValueError("Unknown workspace.")
+        root = self.home.resolve()
+        home = (
+            root
+            if self.workspace == "personal"
+            else root / "workspaces" / self.workspace
+        )
+        for candidate in (home.parent, home, home / "brain.sqlite3", home / "STOPPED"):
+            if candidate.resolve() != candidate:
+                raise ValueError("Do not link workspace paths.")
+        object.__setattr__(self, "home", home)
+
         if not 1024 <= self.port <= 65535:
             raise ValueError("Set a port in the range 1024 to 65535.")
 
@@ -49,39 +69,72 @@ class Owner:
     def __init__(self, settings, passphrase=None):
         self.settings = settings
         self.key = secrets.token_urlsafe(32)
-        self.phrase = passphrase
         self.gate = Lock()
         self.cancel = Event()
+        self.revoked = Event()
+        self.control = Lock()
+        self.plans = Plans()
         self.latch = settings.home / "STOPPED"
         self.jobs = deque()
         self.cancellers = []
-        with self.vault() as db:
+        db = Store(settings.home, passphrase)
+        try:
             db.verify_audit()
+            self._unlocked = db.session_key
+        finally:
+            db.close()
         if self.latch.exists():
             self.cancel.set()
 
     @contextmanager
-    def vault(self):
+    def vault(self, *, active=False):
         # Each worker owns its connection. Serialize commands, including unlock.
         with self.gate:
-            db = Store(self.settings.home, self.phrase)
+            if active:
+                self.check()
+            if self._unlocked is None:
+                raise HTTPException(401, "Session ended.")
+            db = Store(self.settings.home, unlocked=self._unlocked)
             try:
+                if active:
+                    self.check()
                 yield db
             finally:
                 db.close()
 
     def audit(self, event):
+        if self.revoked.is_set():
+            return
         with self.vault() as db:
             db.log(status=event, route="service", tools=[])
 
-    def stop(self):
-        self.cancel.set()
-        for halt in self.cancellers:
-            halt()
-        self.latch.touch(mode=0o600)
-        self.audit("stopped")
+    def stop(self, *, revoke=False):
+        with self.control:
+            self.cancel.set()
+            if revoke:
+                self.revoked.set()
+                self.key = ""
+            try:
+                try:
+                    self.latch.touch(mode=0o600)
+                finally:
+                    for halt in self.cancellers:
+                        halt()
+                with self.vault() as db:
+                    db.log(
+                        status="revoked" if revoke else "stopped",
+                        route="service",
+                        tools=[],
+                    )
+            finally:
+                with self.gate:
+                    self.plans.pending.clear()
+                    if revoke:
+                        self._unlocked = None
 
     def check(self):
+        if self.revoked.is_set():
+            raise HTTPException(401, "Session ended. Restart the local service.")
         if self.cancel.is_set() or self.latch.exists():
             raise HTTPException(423, "Stop is active. Resume from the local session.")
 
@@ -101,6 +154,10 @@ def create_app(owner: Owner):
     @app.exception_handler(RequestValidationError)
     async def invalid(request, exc):
         return error(422, "Check the request fields and lengths.")
+
+    @app.exception_handler(sqlite3.Error)
+    async def storage(request, exc):
+        return error(503, "Vault unavailable. Check the receipt before retrying.")
 
     @app.exception_handler(Rejected)
     async def declined(request, exc):
@@ -128,8 +185,12 @@ def create_app(owner: Owner):
             "/client.css",
             "/mark.svg",
         }
-        if not public and not secrets.compare_digest(
-            headers.get("authorization", "").encode(), ("Bearer " + owner.key).encode()
+        if not public and (
+            owner.revoked.is_set()
+            or not secrets.compare_digest(
+                headers.get("authorization", "").encode(),
+                ("Bearer " + owner.key).encode(),
+            )
         ):
             return error(401, "Unlock the local session.")
         if request.method == "POST":
@@ -146,7 +207,7 @@ def create_app(owner: Owner):
                 and headers.get("content-type", "").split(";")[0] != "application/json"
             ):
                 return error(415, "Use JSON.")
-        if path not in {"/stop", "/health"}:
+        if not public and path not in {"/stop", "/revoke"}:
             now = time.monotonic()
             while owner.jobs and owner.jobs[0] < now - 60:
                 owner.jobs.popleft()
@@ -160,7 +221,11 @@ def create_app(owner: Owner):
                 "Referrer-Policy": "no-referrer",
                 "X-Content-Type-Options": "nosniff",
                 "Content-Security-Policy": "default-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
-                "Permissions-Policy": "camera=(self), microphone=(self), display-capture=(self), geolocation=()",
+                "Permissions-Policy": (
+                    "camera=(self), microphone=(self), display-capture=(self), geolocation=()"
+                    if settings.capture
+                    else "camera=(), microphone=(), display-capture=(), geolocation=()"
+                ),
             }
         )
         return response
@@ -171,20 +236,62 @@ def create_app(owner: Owner):
 
     @app.post("/command")
     def command(data: Command):
-        owner.check()
-        with owner.vault() as db:
-            check_text(data.text)
-            text = data.text.strip()
-            if text.lower() not in {"audit", "undo"} and rules(text) is None:
+        with owner.vault(active=True) as db, db.transaction():
+            if not data.preview:
                 db.log(status="declined", route="rules", tools=[])
-                raise Rejected("Unknown command")
-            agent = Assistant(db, Router(fast="", strong=""))
-            ok, result = agent.run(text, dry=data.preview)
-            return {"ok": ok, "preview": data.preview, "result": result}
+                return error(400, "Preview first, then approve the returned plan ID.")
+            try:
+                return owner.plans.preview(db, data.text, owner.check)
+            except Rejected:
+                db.log(status="declined", route="rules", tools=[])
+                return error(
+                    400, "Unsupported, invalid or sensitive request. No action taken."
+                )
+
+    def decide(handle: Handle, cancel: bool):
+        with owner.vault(active=True) as db:
+            with db.transaction():
+                result = owner.plans.decide(db, handle.plan_id, owner.check, cancel)
+            owner.plans.pending.pop(handle.plan_id, None)
+            return result
+
+    @app.post("/approve")
+    def approve(handle: Handle):
+        return decide(handle, False)
+
+    @app.post("/cancel")
+    def cancel(handle: Handle):
+        return decide(handle, True)
+
+    @app.post("/receipt")
+    def lookup(handle: Handle):
+        with owner.vault() as db, db.transaction():
+            if owner.revoked.is_set():
+                raise HTTPException(401, "Session ended.")
+            found = receipt(db, handle.plan_id)
+            if not found:
+                raise HTTPException(404, "No completed decision recorded.")
+            return found
+
+    @app.get("/workspace")
+    def workspace():
+        return {
+            "name": owner.settings.workspace,
+            "web": owner.settings.web,
+            "capture": owner.settings.capture,
+            "stopped": owner.cancel.is_set(),
+        }
+
+    @app.post("/revoke")
+    def revoke():
+        owner.stop(revoke=True)
+        return {"revoked": True}
 
     @app.get("/activity")
     def activity():
         with owner.vault() as db:
+            if owner.revoked.is_set():
+                raise HTTPException(401, "Session ended.")
             return {"stopped": owner.cancel.is_set(), "events": db.logs(20)}
 
     @app.post("/stop")
@@ -194,10 +301,13 @@ def create_app(owner: Owner):
 
     @app.post("/resume")
     def resume():
-        with owner.vault() as db:
+        with owner.control, owner.vault() as db:
+            if owner.revoked.is_set():
+                raise HTTPException(401, "Session ended.")
+            db.verify_audit()
+            db.log(status="resumed", route="service", tools=[])
             owner.latch.unlink(missing_ok=True)
             owner.cancel.clear()
-            db.log(status="resumed", route="service", tools=[])
         return {"stopped": False}
 
     return app

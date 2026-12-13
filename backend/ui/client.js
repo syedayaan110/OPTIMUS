@@ -1,6 +1,6 @@
 'use strict';
 const $=id=>document.getElementById(id);
-let token='',mode='research',planned='',editing=null,busy=false,stopped=false,sequence=0;
+let lastReceipt='',token='',mode='research',planned='',editing=null,busy=false,stopped=false,sequence=0;
 const modes={
  research:['Deep Research','Find sources','Ask about a saved note or a source…','Offline by default. Web access requires approval for each query.',400],
  fast:['Fast','Ask OPTIMUS','Ask a quick question…','Short local answer. No tools or web access.',1800],
@@ -14,19 +14,37 @@ function add(parent,tag,text,cls=''){
 function show(text,title='Results'){
  $('output').textContent=text;$('title').textContent=title;
 }
-function invalidate(){planned='';$('apply').hidden=true;}
+function invalidate(){
+ planned='';$('apply').hidden=true;$('reviewBox').hidden=true;$('steps').replaceChildren();
+}
+function endSession(message){
+ if(!$('desk'))return;
+ ++sequence;invalidate();token='';lastReceipt='';endCapture();window.speechSynthesis?.cancel();
+ document.body.replaceChildren();const box=add(document.body,'main','');
+ add(box,'h1','Workspace locked');add(box,'p',message);
+}
+for(const key of ['light','compact'])handle(key,()=>{
+ const enabled=document.body.classList.toggle(key);
+ $(key).setAttribute('aria-pressed',String(enabled));
+});
+
 function update(){
+ if(!$('desk'))return;
  $('stop').textContent=stopped?'Resume':'■  Stop';$('submit').disabled=busy||stopped;
  $('apply').disabled=busy||stopped;
  for(const b of $('modes').children)b.disabled=busy;
 }
 function handle(id,action,event='onclick'){
- $(id)[event]=async e=>{e.preventDefault();try{await action(e);}catch(err){show(err.message,'Check this');}};
+ $(id)[event]=async e=>{e.preventDefault();try{await action(e);}catch(err){if($('output'))show(err.message,'Check this');}};
 }
 async function api(path,data,stream=false){
  const opts={method:data?'POST':'GET',cache:'no-store',redirect:'error',headers:{Authorization:'Bearer '+token}};
  if(data){opts.body=JSON.stringify(data);opts.headers['Content-Type']='application/json';}
  const r=await fetch('/'+path,opts);
+ if(r.status===401&&$('desk')&&!$('desk').hidden){
+   endSession('Start the local service again and reload to unlock.');
+   throw Error('Session has ended.');
+ }
  if(!r.ok)throw Error((await r.json()).detail||'Local request failed.');
  return stream?r:r.json();
 }
@@ -85,15 +103,25 @@ function render(result){
 async function run(apply=false){
  if(busy||stopped)return;
  const text=$('prompt').value.trim();if(!text)return;
- if(apply&&(!planned||text!==planned))return;
+ if(apply&&(!planned||text!==planned.text))return;
+ const plan=planned;
  invalidate();
  const id=++sequence;busy=true;update();show('Working locally…');
  try{
   if(mode==='command'){
-   const r=await api('command',{text,preview:!apply});
+   if(apply){lastReceipt=plan.id;$('receipt').hidden=false;}
+   const r=apply?await api('approve',{plan_id:plan.id}):await api('command',{text});
    if(id!==sequence)return;
-   show(r.result,r.ok?(apply?'Result':'Plan preview'):'No change');
-   if(!apply&&r.ok&&$('prompt').value.trim()===text){planned=text;$('apply').hidden=false;}
+   show(r.result,r.ok?(r.plan_id?'Plan preview':'Result'):'No change');
+   if(r.receipt)add($('output'),'p','Receipt · '+r.receipt.status+' · '+r.receipt.time);
+   if(r.plan_id&&$('prompt').value.trim()===text){
+    planned={text,id:r.plan_id};
+    for(const step of r.steps){
+     const detail=Object.values(step.args).join(' · ');
+     add($('steps'),'li',step.tool+' · '+(step.writes?'private write':'read')+(detail?' · '+detail:''));
+    }
+    $('reviewBox').hidden=false;$('apply').hidden=false;
+   }
   }else if(mode==='research'){
    let online=$('web').checked;$('web').checked=false;
    if(online&&!confirm('Send this query to Wikipedia and Crossref?\n\n'+text)){show('Cancelled. No web request sent.');return;}
@@ -120,11 +148,34 @@ async function run(apply=false){
 $('prompt').oninput=invalidate;
 handle('unlock',async()=>{
  token=$('secret').value.trim();$('secret').value='';
- try{await machine();await activity();if(!stopped)await list();}
+ try{
+  const scope=await api('workspace');
+  $('space').textContent=scope.name+' · encrypted workspace';
+  $('privacy').textContent=(scope.web?'Web requires approval':'Web disabled')+' · '+(scope.capture?'Media by request':'Media disabled');
+  $('web').disabled=!scope.web;$('capture').hidden=!scope.capture;
+  await machine();await activity();if(!stopped)await list();
+ }
  catch(e){token='';$('error').textContent='Unlock failed. Check the service and its current token.';return;}
- $('gate').hidden=true;$('desk').hidden=false;$('stop').disabled=false;$('prompt').focus();
+ $('gate').hidden=true;$('logout').hidden=false;$('desk').hidden=false;$('stop').disabled=false;$('prompt').focus();
 },'onsubmit');
 handle('request',()=>run(),'onsubmit');handle('apply',()=>run(true));
+handle('discard',async()=>{
+ const plan=planned;invalidate();if(!plan)return;
+ const r=await api('cancel',{plan_id:plan.id});
+ show(r.result,'Cancelled');await activity();
+});
+handle('receipt',async()=>{
+ if(!lastReceipt||busy)return;
+ const r=await api('receipt',{plan_id:lastReceipt});
+ invalidate();show(r.tools.join(' → ')+' · '+r.status+' · '+r.time+'\n'+r.trace,'Last receipt');
+});
+handle('logout',async()=>{
+ if(!confirm('Stop local work and revoke this token for all tabs? Restart the service to unlock.'))return;
+ endCapture();window.speechSynthesis?.cancel();++sequence;
+ let message='Revocation could not be verified. Close the service in its terminal with Ctrl+C.';
+ try{if((await api('revoke',{})).revoked)message='Session revoked. Restart the local service, then reload to unlock.';}
+ finally{endSession(message);}
+});
 handle('refresh',machine);handle('reload',list);handle('print',()=>window.print());
 handle('stop',async()=>{
  endCapture();window.speechSynthesis?.cancel();
@@ -157,6 +208,7 @@ handle('word',async()=>{
 });
 let media=null,recorder=null,micTimer=null,epoch=0;
 function endCapture(){
+ if(!$('video'))return;
  epoch++;clearTimeout(micTimer);
  if(recorder?.state==='recording')recorder.stop();
  recorder=null;media?.getTracks().forEach(t=>t.stop());media=null;

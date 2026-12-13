@@ -29,6 +29,14 @@ class LocalTest(unittest.TestCase):
             "/command", headers=self.headers, json={"text": text, **extra}
         )
 
+    def approve(self, text):
+        plan = self.cmd(text).json()
+        self.assertTrue(
+            self.client.post(
+                "/approve", headers=self.headers, json={"plan_id": plan["plan_id"]}
+            ).json()["ok"]
+        )
+
     def test_authentication_and_origin(self):
         self.assertEqual(self.client.get("/health").status_code, 200)
         self.assertEqual(self.client.get("/activity").status_code, 401)
@@ -49,14 +57,9 @@ class LocalTest(unittest.TestCase):
     def test_preview_restart_undo(self):
         self.assertTrue(self.cmd("task discrete mathematics").json()["preview"])
         self.assertNotIn("discrete", self.cmd("list tasks").text)
-        self.assertTrue(
-            self.cmd(
-                "task discrete mathematics && expense 45 tea", preview=False
-            ).json()["ok"]
-        )
-        self.assertFalse(
-            self.cmd("expense 90 meal && finish 57", preview=False).json()["ok"]
-        )
+        self.assertEqual(self.cmd("task rejected", preview=False).status_code, 400)
+        self.approve("task discrete mathematics && expense 45 tea")
+        self.assertEqual(self.cmd("expense 90 meal && finish 57").status_code, 400)
         prior = self.headers
         self.restart()
         self.assertEqual(self.client.get("/activity", headers=prior).status_code, 401)
@@ -65,7 +68,7 @@ class LocalTest(unittest.TestCase):
         self.assertNotIn(
             "discrete", self.client.get("/activity", headers=self.headers).text
         )
-        self.assertTrue(self.cmd("undo", preview=False).json()["ok"])
+        self.approve("undo")
         self.assertNotIn("discrete", self.cmd("list tasks").text)
 
     def test_stop_and_refusal(self):

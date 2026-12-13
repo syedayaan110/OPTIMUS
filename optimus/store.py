@@ -22,9 +22,11 @@ def timestamp():
 
 
 class Store:
-    def __init__(self, folder, passphrase=None):
+    def __init__(self, folder, passphrase=None, *, unlocked=None):
         folder = Path(folder)
         self.folder = folder
+        if unlocked is not None and not (folder / "brain.sqlite3").is_file():
+            raise ValueError("Unlocked vault is missing.")
         folder.mkdir(mode=0o700, parents=True, exist_ok=True)
         self.db = sqlite3.connect(
             folder / "brain.sqlite3", timeout=5, isolation_level=None
@@ -47,11 +49,20 @@ class Store:
                         "Vault metadata missing. Restore a verified backup."
                     )
                 meta = json.loads(row[0]) if row else {}
+                audited = meta.get("audit_v1", False)
                 mode = meta.get(
                     "mode",
                     "dpapi" if os.name == "nt" and passphrase is None else "passphrase",
                 )
-                if mode == "dpapi":
+                if unlocked is not None:
+                    identity, self.cipher = unlocked
+                    if not row or identity != (
+                        mode,
+                        meta.get("wrapped"),
+                        meta.get("salt"),
+                    ):
+                        raise ValueError("Vault identity changed. Restart the service.")
+                elif mode == "dpapi":
                     import win32crypt
 
                     if row:
@@ -87,10 +98,15 @@ class Store:
                     meta = {"mode": mode, "salt": salt.hex()}
                 else:
                     raise ValueError("Unknown vault format")
-                self.cipher = AESGCM(key)
+                if unlocked is None:
+                    self.cipher = AESGCM(key)
+                self.session_key = (
+                    (mode, meta.get("wrapped"), meta.get("salt")),
+                    self.cipher,
+                )
                 if row:
                     self.read()
-                    if meta.get("audit_v1"):
+                    if audited:
                         self.audit_head()
                 else:
                     self.db.execute(
@@ -173,10 +189,10 @@ class Store:
             raise ValueError("Audit content or order changed.")
         return expected[0]
 
-    def log(self, **record):
+    def log(self, *, event_id=None, **record):
         if not self.db.in_transaction:
             with self.transaction():
-                return self.log(**record)
+                return self.log(event_id=event_id, **record)
         meta = json.loads(
             self.db.execute("SELECT v FROM vault WHERE k='key'").fetchone()[0]
         )
@@ -186,7 +202,7 @@ class Store:
             seq, previous = self._scan(legacy=True)
             meta["audit_v1"] = True
             self.db.execute("UPDATE vault SET v=? WHERE k='key'", (json.dumps(meta),))
-        identifier = uuid.uuid4().hex
+        identifier = event_id or uuid.uuid4().hex
         record.update(time=timestamp(), trace=identifier, api_inr=0)
         sealed = self.pack(identifier, record)
         self.db.execute(
