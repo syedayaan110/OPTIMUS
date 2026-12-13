@@ -1,5 +1,9 @@
 # OPTIMUS Chat 2.0
 
+**[Download OPTIMUS AI for Android · 1.94 GB](https://github.com/syedayaan110/OPTIMUS/releases/download/android-v0.5.0-preview1/OPTIMUS-AI-0.5-Android.apk)** · [Setup and test results](https://github.com/syedayaan110/OPTIMUS/blob/3084f1546251e0cfb5462a823162dbba38c28813/docs/next/INSTALLATION_ANDROID.md)
+
+The Android 0.5 preview runs offline without an API key. Use a 64-bit ARM or x86 device on Android 9 or newer. Allow about 8 GB free before downloading.
+
 **[Open OPTIMUS Chat 2.0](https://optimus-chat.vercel.app)** · New conversational app: [setup, engines, privacy and limits](web/README.md). Run `Start-OPTIMUS-Chat.cmd` on Windows after installing Node.js 22 and Ollama. The legacy automation assistant below remains available; its notebook demo is not a generative chatbot.
 
 ---
@@ -38,7 +42,7 @@ Try your own wording or the Hinglish example. **Use made-up details.** The previ
 |---|---|---|
 | Browser preview 0.4 | Commands, notebook questions, flashcards, expenses, a weekly plan and one-step undo. Changes last until refresh. | [Live demo](https://optimus-ayaan.vercel.app/) · [Build and test](https://github.com/syedayaan110/OPTIMUS/tree/1fb165c2b2ce718ae0a60b563b84d1eddc7f04e5/demo) |
 | Python assistant | Persistent encrypted records in SQLite, transaction rollback, undo after restart and optional local models. Windows voice and desktop checks are still open. | [Windows setup](#quick-start-on-windows) · [Test a failed write](#try-a-failed-transaction) |
-| Android and Windows notebook | Experimental source for a separate notebook with encrypted backups, paired sessions and voice controls. Full Android chat timed out in an emulator. I’m still testing these builds before a stable release. | [Source and builds](https://github.com/syedayaan110/OPTIMUS/blob/1fb165c2b2ce718ae0a60b563b84d1eddc7f04e5/app/README.md#source-and-checks) · [Device results](https://github.com/syedayaan110/OPTIMUS/blob/1fb165c2b2ce718ae0a60b563b84d1eddc7f04e5/app/VERIFICATION.md) · [Draft PR](https://github.com/syedayaan110/OPTIMUS/pull/1) |
+| Android and Windows notebook | The Android 0.5 preview bundles Qwen3-4B and a private notebook. Windows 0.4 remains experimental. | [Android download and tests](https://github.com/syedayaan110/OPTIMUS/blob/3084f1546251e0cfb5462a823162dbba38c28813/docs/next/INSTALLATION_ANDROID.md) · [Windows source and setup](https://github.com/syedayaan110/OPTIMUS/blob/1fb165c2b2ce718ae0a60b563b84d1eddc7f04e5/app/README.md#build-windows-on-linux) |
 
 ## Inside the 0.5 development build
 
@@ -149,7 +153,11 @@ The foreground client starts with the signed-in user. Traditional Windows servic
 
 ## Android
 
-For a quick test, [open the preview](https://optimus-ayaan.vercel.app/) in a phone browser. To test native features, use the separate [Android notebook source](https://github.com/syedayaan110/OPTIMUS/blob/1fb165c2b2ce718ae0a60b563b84d1eddc7f04e5/app/README.md#build-android-on-linux) and [device guide](https://github.com/syedayaan110/OPTIMUS/blob/1fb165c2b2ce718ae0a60b563b84d1eddc7f04e5/app/DEVICES.md). The Python assistant and native notebook have separate storage. The phone cannot operate the Python controller. Real handset tests for wake detection, connection loss and permission changes remain open.
+[Download the Android APK](https://github.com/syedayaan110/OPTIMUS/releases/download/android-v0.5.0-preview1/OPTIMUS-AI-0.5-Android.apk) · [Checksum and release notes](https://github.com/syedayaan110/OPTIMUS/releases/tag/android-v0.5.0-preview1) · [Source for this build](https://github.com/syedayaan110/OPTIMUS/tree/android-v0.5.0-preview1/app/android)
+
+Open OPTIMUS AI and send a short question. The first message extracts the bundled model. Keep the screen open. For saved tasks, notes and expenses, choose **Private notebook**. This preview has a one-time signing certificate. Back up your notebook before switching builds.
+
+[Android 12 emulator checks](https://github.com/syedayaan110/OPTIMUS/actions/runs/49148644993) passed for offline arithmetic, cancellation and notebook locking. The first reply took 40.9 seconds including setup. Real phone performance, microphone quality and battery use still need testing. Urdu and Hinglish responses can be inaccurate. The phone app cannot run the Python desktop controller.
 
 ## Test plan and evidence
 
