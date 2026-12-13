@@ -1,0 +1,45 @@
+name: Report an OPTIMUS bug
+description: Share a small example I can reproduce.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For a quick review or suggestion, [comment on the preview](https://github.com/syedayaan110/OPTIMUS/issues/2).
+        This form is public. Use made-up entries. Omit names, credentials, private notes, device IDs and unredacted screenshots.
+  - type: dropdown
+    id: edition
+    attributes:
+      label: Where did you see the problem?
+      options:
+        - Public browser preview
+        - Local Python assistant
+        - Android notebook preview
+        - Windows notebook preview
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and software
+      description: Include your operating system, browser and build number if known.
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can I reproduce it?
+      description: Start with a fresh sample if possible. Include the exact fictional command and the buttons you pressed.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened instead?
+      description: Did Undo or a refresh change anything?
+    validations:
+      required: true
