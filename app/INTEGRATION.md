@@ -14,5 +14,5 @@ The two alternative suites overlap. Their counts are not independent evidence of
 
 - An unsupported spoken command stays as editable text until the user reviews it. The model never grants itself execution rights.
 - A local query reads saved entries. Public research sends only the displayed subject. The server receives only a reviewed question plus two mode flags. A gateway token authenticates that request.
-- No background listening, notification reading, unattended browsing, cloud memory collection or live cross-device pairing. The Android app needs Internet access for requested research or an AI server. Microphone permission is requested only for dictation.
+- Version 0.4 adds explicit, time-limited Android microphone sessions and encrypted notebook pairing. No notification reading, unattended browsing, device control or cloud memory collection. Internet permission supports private LAN sync, reviewed online research and optional server queries.
 - The original Python project has its own Windows hardware gate. This standalone preview does not certify the desktop control phases or unlock further automation.

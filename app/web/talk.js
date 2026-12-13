@@ -19,7 +19,7 @@ function sendNative(op,data={}){
 }
 if(bridge)bridge.addEventListener('message',e=>{
   const msg=e.data;
-  if(!session||msg.id!==activeRequest)return;
+  if(!session||msg.id!==activeRequest||String(msg.op).startsWith('peer'))return;
   if(msg.error){$('reply').textContent=msg.error;return;}
   if(msg.text && msg.text.startsWith('Offline Qwen ·'))localTurn=('User '+lastLocal+' Assistant '+msg.text.split('\n').slice(1).join(' ')).slice(-640);
   if(msg.op==='dictate'){$('askInput').value=msg.text;$('reply').textContent='Review the transcript before using it.';return;}
@@ -38,6 +38,10 @@ $('askLocal').onclick=()=>{
     $('reply').textContent=Assistant.answer(session.db,text,$('deep').checked);
     priorQuestion=text;
   }catch(err){warn(err.message);}
+};
+$('wake').onclick=()=>{
+  if($('askInput').value.trim()){warn('Clear the input before starting hands-free mode.');return;}
+  stopTalking();sendNative('wake',{language:$('language').value});
 };
 $('dictate').onclick=()=>{stopTalking();sendNative('dictate',{language:$('language').value});};
 $('speak').onclick=()=>{if($('reply').textContent)sendNative('speak',{text:$('reply').textContent.slice(0,3000),language:$('language').value});};

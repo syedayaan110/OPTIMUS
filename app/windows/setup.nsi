@@ -31,7 +31,7 @@ Section
   WriteUninstaller "$INSTDIR\Remove.exe"
   CreateShortcut "$SMPROGRAMS\OPTIMUS.lnk" "$INSTDIR\OPTIMUS.exe"
   WriteRegStr HKCU "${APPKEY}" "DisplayName" "OPTIMUS Notebook"
-  WriteRegStr HKCU "${APPKEY}" "DisplayVersion" "0.3.0"
+  WriteRegStr HKCU "${APPKEY}" "DisplayVersion" "0.4.0"
   WriteRegStr HKCU "${APPKEY}" "UninstallString" '$\"$INSTDIR\Remove.exe$\"'
   WriteRegDWORD HKCU "${APPKEY}" "NoModify" 1
   WriteRegDWORD HKCU "${APPKEY}" "NoRepair" 1
@@ -47,6 +47,8 @@ Section "Uninstall"
   Delete "$INSTDIR\Microsoft.Web.WebView2.WinForms.dll"
   Delete "$INSTDIR\web\engine.js"
   Delete "$INSTDIR\web\vault.js"
+  Delete "$INSTDIR\web\replica.js"
+  Delete "$INSTDIR\web\pairing.js"
   Delete "$INSTDIR\web\app.js"
   Delete "$INSTDIR\web\weights.js"
   Delete "$INSTDIR\web\assistant.js"

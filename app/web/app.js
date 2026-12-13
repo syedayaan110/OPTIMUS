@@ -35,6 +35,7 @@ function gate() {
   show('clearFile',restoring);
 }
 function lock() {
+  endPairing();
   clearTalk();
   session=previous=null;
   steps=[];
@@ -137,6 +138,7 @@ async function commit(db,report,allowUndo=true) {
   busy=true;
   const current=session;
   try {
+    Replica.stamp(current.db,db);
     await Vault.save(current,db);
     if(session!==current) return;
     previous=allowUndo?current.db:null;
@@ -185,7 +187,7 @@ function entry(parent,e) {
   });
   action(buttons,'Forget',event=>{
     const b=event.currentTarget;
-    b.textContent='Remove permanently?';
+    b.textContent='Remove here and on paired devices?';
     b.onclick=()=>edit('forget');
     action(buttons,'Keep',render);
   },'forget');

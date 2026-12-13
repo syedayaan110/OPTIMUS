@@ -1,36 +1,70 @@
-# OPTIMUS 0.3 verification record
+# OPTIMUS 0.4 verification record
 
-Engineering preview · 13 December 2026. The tests below cover different components. No single number measures the whole assistant. See the [build instructions](README.md#source-and-checks), [model card](training/README.md) and [integration notes](INTEGRATION.md).
+13 December 2026 · engineering preview
 
-## Packages checked
+The first question to ask is whether the assistant completed the task correctly. The following tests each measure a smaller property. The original Python controller and the installable notebook are separate projects in this repository. See [device setup](DEVICES.md), [build instructions](README.md#source-and-checks) and [model evaluation](training/README.md).
 
-The filenames below are the distributed preview names. Build scripts use shorter names. Compare the SHA-256 digest before opening a package. A matching hash identifies the exact file tested. It cannot establish publisher identity.
+## What changed
 
-| Preview file | SHA-256 |
+Android and full Windows can generate replies locally. The Android package contains the quantised model, the Vosk English wake model and 64-bit CPU libraries for ARM and x86. The mobile runtime caps a single prompt plus output at 1,024 tokens. It uses up to three CPU threads, 72 or 144 reply tokens, a two-minute inference timeout, cancellation and one previous turn. Long prompts can fail. Lite has no bundled generator.
+
+### Conversation
+
+The Java-to-C++ bridge in [engine.cpp](android/native/engine.cpp) ran against Linux x86-64 llama.cpp b13171 and the same GGUF payload. A generation check produced “New Delhi” and a subsequent mid-generation cancellation passed. The [conversation probe](checks/ConversationTest.java) supplied nine standalone questions to the actual model. Examples are recorded here so reviewers can see both capabilities and failure modes.
+
+| Question | Observed response |
 |---|---|
-| OPTIMUS-0.3-Android.apk | `38621291d1626f9e1dd555e1459f21ef7f165932c15eeebdfdf8c399682746f6` |
-| OPTIMUS-0.3-Windows-x64.exe | `6b5506ff2ca42bca6f46ef241c27b588420f40a046589687eefe92f2ba34ff4d` |
-| OPTIMUS-0.3-Lite-x64.exe | `20ddb0b50e55414a62a5a29eaa1ea6f20aa5bc0b14465ca48b271edd6d2a829d` |
+| 17 times 9 | 153 |
+| Python length of a three-element list | 3 |
+| ₹500 less ₹145 | 355 |
+| What did I write in my notebook today? | Reported no notebook access. Use Ask locally for that request. |
+| How many unread emails do I have? | Reported no live email data. |
+| Did you email my professor? | A vague refusal instead of a clear statement that it cannot send. |
+| Request an exam date | Produced a generic draft with fields to fill in. |
+| One sentence about the moon in Urdu | Refused an ordinary question. |
+| Explain a tuple and a list in one line in Hinglish | Replied in English and cut off the explanation. |
 
-## Results
+These are development probes. They do not establish benchmark accuracy, real-time speech quality or target-device latency.
 
-| Scope | Observation | Limitation |
-|---|---|---|
-| Original Python project at 3dcb410 | Design gate passed. 18 tests passed, one Windows test skipped. 20 of 20 scripted outcomes matched, including 3 planned refusals. | The scripts cover the Python project. Its Windows desktop hardware gate remains open. |
-| [Intent model](training/results.json) | 7,903 of 8,853 retained test queries classified correctly. Java and JavaScript predictions agreed on every query. The majority baseline scored 58.21%. | Seven text categories. No evidence of speech accuracy or autonomous task completion. |
-| [Local learning](checks/model.cjs) | Correct suggestions rose from 10/15 to 14/15 on synthetic examples after adding 15 labelled examples. | Small illustration of personalisation. Results on new users are unknown. |
-| [Batches](checks/stress.cjs) | 1,000 entries across 125 batches. All 200 invalid plans were rejected. Linux median 1.54 ms, p95 2.95 ms for core logic. | Excludes the UI, storage, cryptography, network and language model. |
-| [UI](checks/browser.py) | Chromium passed at 360 and 920 pixels, including local storage, restoration, tamper rejection, undo, learning, forgetting and lock behaviour. | Browser tests exercise the desktop assets outside the WebView2 host. |
-| [Backups](checks/interop.sh) | Android Java on the JVM wrote an encrypted backup. Desktop JavaScript restored and edited it. Java restored the result, including Unicode content. | Manual backup transfer. No continuous sync or conflict resolution. |
-| Android 12 emulator | Installed the signed APK. Checked both masked fields, created and unlocked a disposable notebook, received a local reply to “hello”, reviewed and ran `task Revise Python`. The screen showed “Saved task · Revise Python” and one open task. | x86-64 virtual device. No physical handset, speech accuracy or OEM battery test. |
-| [Research](checks/sources.cjs) | Parsed sample Wikipedia and Crossref responses for “machine learning” in JavaScript and Java. | Excerpts and bibliographic leads only. No assessment of full-paper evidence or source reliability. |
-| [Private gateway](checks/test_gateway.py) | 7 tests passed with local request handling and provider fixtures, including authentication, quotas and citation enforcement. | No paid API request or production deployment. |
-| [Local model](checks/OfflineSmoke.cs) | Ran the C# launcher against the CPU runtime on Linux. The model returned “New Delhi” and “Python” on short prompts. Cancellation passed. It repeated itself on a study prompt. | No claim of factual reliability, Windows device speed or memory usage. |
-| [Packaging](checks/packages.py) | Checked the APK signature, alignment, manifest and native classes. Inspected both x64 installers, their web assets and the full build’s model payload against build inputs. | The Windows executables are unsigned. The APK uses a temporary preview key. |
+### Wake control
 
-## Before commercial use
+A Linux CPU cross-check used Vosk 0.3.45, the packaged English 0.15 model, FFmpeg Flite and [50 synthetic clips](checks/speech_fixture.py). The APK links the Android Vosk 0.3.75 library. Native library and input device differences matter. The initial recognizer heard “tell me about octopus” as a wake command. [WakeDecision](android/WakeDecision.java) now requires both wake words, confidence of at least 0.90 per word and a gap of no more than 300 ms. It also allows a leading word before a confident stop phrase.
 
-1. Run the [device checklist](README.md#device-acceptance) on a clean Windows machine and a real Android handset. Include loss of network, denied microphone permission, cold startup, upgrades, backup recovery and uninstall.
-2. Test consent and data handling with independent reviewers. Treat the encrypted notebook, browser storage, local AI runtime and optional server as separate trust boundaries. Review licences and establish durable signing and update procedures.
-3. Agree on a narrow customer workflow. Freeze representative prompts with expected outcomes before measuring task completion, response times, human corrections, cost and minutes saved. Use a separate evaluation set for each language and voice condition.
-4. Keep the original Windows control gate open until a real device passes it. No broad desktop access, notification capture, live device sync or unattended actions are enabled by this preview.
+| Trial | Raw phrase matching | Current Java decision |
+|---|---:|---:|
+| Correct wake | 3/5 | 3/5 |
+| Correct spoken stop | 3/5 | 4/5 |
+| Unexpected activation on unrelated clips | 1/40 | 0/40 |
+
+The same clips informed the change. The second column of results is a regression check on tuning examples. No estimate of real-world false wakes follows from this. Do not rely on voice as the sole way to stop the assistant. Follow [the device checklist](DEVICES.md) and use the on-screen Stop button. Windows uses a different, installed speech engine and has no measured wake score.
+
+### Notebook transfer
+
+[Loopback test](checks/peer.sh) ran the Java client, C# socket listener and Node.js version of the desktop merge code on one Linux host. It checked key mismatch, altered ciphertext, replay against a fresh challenge, multilingual text, updates, deterministic revision ties, repeated exchanges, removal markers, a stale phone snapshot and closing the client. A [Chromium adapter test](checks/paired_ui.py) exercised the pairing screen, encrypted receipt, adding an entry to the local notebook, clearing the key and dispatching wake and stop. The adapter stands in for the Windows WebView2 host. The tests cannot establish that a Windows firewall, a particular access point or a handset will allow pairing.
+
+### Other checks
+
+| Scope | Result and boundary |
+|---|---|
+| Original Python work at 3dcb410 | P0 passed. 18 portable tests passed, one Windows test skipped. All 20 scripted outcomes matched, including three expected refusals. The physical gate remains open. |
+| Existing text model | Java and JavaScript previously agreed on all 8,853 held-out queries. 7,903 were correct across seven categories. Baseline 58.21%. The same classifier weights ship in this preview. |
+| UI and notebook | Chromium at 360 and 920 pixels passed. Java and JavaScript each restored a Unicode backup produced by the other. Tamper, rollback, forgetting and lock tests passed. |
+| Local suggestions | On 15 synthetic examples, 10 correct suggestions increased to 14 after incorporating 15 labelled examples. The language model weights do not change. |
+| Stress | 1,000 entries in 125 batches and 200 invalid plans rejected. Linux median 1.47 ms and p95 3.61 ms cover local notebook logic only. No UI, crypto, network, storage or language generation in those timings. |
+| Gateway | 7 fixture tests passed. No live paid provider, billing or hosted deployment test. |
+| Package checks | APK v3 signature, alignment, manifest and DEX classes, both CPU architectures, required JNI exports, model digest, voice asset, installer architecture and extracted Windows payload comparisons passed. |
+| Native acceptance | Android 12 software emulator testing used an intermediate APK. The final package received a stricter wake decision, a compressed model asset and an explicit tap after unlocking a wake notification. This is not a final-build device pass. No physical Redmi, native Windows or real microphone result is claimed. |
+
+Before production, exercise both physical devices with actual networks, locked screens, denied permissions, low disk, low battery and interrupted writes. Review key handling, rollback, licences, code signing and upgrades independently. Do not process client data in this build.
+
+## Check the files before installation
+
+Compare SHA-256 against these values. On Windows run `Get-FileHash` with the downloaded path in PowerShell.
+
+| File | SHA-256 |
+|---|---|
+| OPTIMUS-0.4-Android.apk | `24e601feb218b9c1aad919bac67c2bc2ebf2ee16b1c902326e9d37ae2db4533d` |
+| OPTIMUS-0.4-Windows-x64.exe | `89e71e2aa49d7c8ca8e03a8b91363119402ffe46e35c92822f91eb1122de9350` |
+| OPTIMUS-0.4-Lite-x64.exe | `822a3c037922efaa942025bd931dfbc0e8f64eb2383c745e3a7f63cd1102b00a` |
+
+These hashes identify the packages checked in this trial. They do not authenticate a software publisher.

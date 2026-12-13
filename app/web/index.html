@@ -7,7 +7,7 @@
 <title>OPTIMUS</title>
 <link rel="stylesheet" href="style.css">
 <script defer src="engine.js"></script><script defer src="vault.js"></script><script defer src="weights.js"></script><script defer src="assistant.js"></script>
-<script defer src="app.js"></script><script defer src="talk.js"></script>
+<script defer src="replica.js"></script><script defer src="app.js"></script><script defer src="talk.js"></script><script defer src="pairing.js"></script>
 </head>
 <body>
 <header><div class="brand"><span class="mark" aria-hidden="true"></span>OPTIMUS</div><div class="right"><small>On device</small><button id="lock" hidden>Lock</button></div></header>
@@ -35,7 +35,7 @@
 <textarea id="askInput" dir="auto" placeholder="What should I do today?" rows="3" maxlength="500" spellcheck="false"></textarea>
 <div class="row"><button id="dictate">Dictate</button>
 <select aria-label="Speech language" id="language"><option>en-IN</option><option>hi-IN</option><option>ur-PK</option><option>en-US</option></select>
-<button id="silence">Stop</button></div>
+<button id="wake">Hands-free</button><button id="silence">Stop</button></div>
 <div class="buttons">
 <label><input type="checkbox" id="deep" checked> Deep review</label>
 <label><input type="checkbox" id="web" checked> Web sources for research</label></div>
@@ -84,8 +84,17 @@
 <div id="entries" hidden><h1>Notebook</h1><input type="search" id="query" autocomplete="off" placeholder="Search saved text" spellcheck="false" dir="auto"><div id="filters" class="chips"></div><div id="all"></div><button id="more">Show more</button></div>
 <div id="activity" hidden><h1>Activity</h1><p id="stats"></p>
 <div class="panel"><h2>Category suggestions</h2><p id="accuracy"></p><small>Based on saved training examples. Changing a suggested label counts as a correction. Entries with an explicit command do not count toward this score.</small></div>
+<div class="panel">
+<h2>Live sync</h2>
+<p>Back up both notebooks first. Pair only with your own phone on private Wi-Fi. Pairing merges all entries and removals. Learning examples and activity logs stay local. The pairing ends when you lock this app.</p>
+<button id="beginPair">Start pairing</button>
+<div id="chooseNetwork" hidden>
+<label for="addresses">Laptop address on your private network</label>
+<select id="addresses"></select><button id="startPair">Share and merge entries</button></div>
+<p id="pairState" role="status">Disconnected</p><strong id="key"></strong>
+<button id="endPair" hidden>Stop sharing</button></div>
 <div class="panel"><h2>Encrypted backup</h2>
-<p>Keep a private copy before uninstalling. Restore on a fresh installation with the same passphrase. Changes on two devices do not merge.</p><button id="export" class="primary">Save backup</button></div>
+<p>Keep a private copy before uninstalling. Restore on a fresh installation with the same passphrase. Backups are separate from live sync.</p><button id="export" class="primary">Save backup</button></div>
 <p>Intent model derived from Amazon MASSIVE 1.1 (CC BY 4.0), including SLURP. Regrouped and quantised. github.com/alexa/massive · creativecommons.org/licenses/by/4.0/</p><h2>Local log</h2><p>Last 500 operations. Entries show the action only.</p><div id="history"></div></div>
 </section>
 <div class="alert" id="error" role="alert" hidden></div>

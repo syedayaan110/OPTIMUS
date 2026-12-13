@@ -30,7 +30,7 @@ public final class Main extends Activity {
     private int epoch=0;
     private boolean busy,visible;
     private AtomicFile file;
-    private Notebook book;
+    private volatile Notebook book;
     private JSONObject previous;
     private String restore,query="";
     private ScrollView scroll;
@@ -46,7 +46,91 @@ public final class Main extends Activity {
     private final ExecutorService requester=Executors.newSingleThreadExecutor();
     private int requestId;
     private EditText activeInput;
+    private static final java.util.concurrent.atomic.AtomicLong sequence=new java.util.concurrent.atomic.AtomicLong();
+    private static final ExecutorService inference=Executors.newSingleThreadExecutor();
+    private static java.lang.ref.WeakReference<Main> front=new java.lang.ref.WeakReference<>(null);
+    private static boolean pendingWake;
+    private long currentJob;
+    private String prior="";
+    static void woke(){
+        Main m=front.get();
+        if(m==null||!m.visible||m.book==null||!m.hasWindowFocus()||m.busy||m.dialog!=null&&m.dialog.isShowing()){
+            pendingWake=true;return;
+        }
+        m.showWake();
+    }
+    private void showWake(){
+        pendingWake=false;
+        WakeService.manager(this).cancel(WakeService.HIT);
+        if(wakeInput!=null&&wakeInput.isAttachedToWindow()&&wakeInput.length()==0){
+            listen(wakeInput);
+        }else notice("Wake phrase heard. Open Ask to dictate when ready.");
+    }
+    private EditText wakeInput;
+    private void endWake(){
+        stopService(new Intent(this,WakeService.class));
+        WakeService.manager(this).cancel(WakeService.HIT);
+        pendingWake=false;
+    }
+    private void enableWake(){
+        if(WakeService.running){endWake();notice("Listening stopped.");return;}
+        dialog=new AlertDialog.Builder(this).setTitle("Listen for Hey Optimus?")
+            .setMessage("Uses your microphone on this device for up to 30 minutes, including with the screen off. No audio files are saved. Say stop listening or tap Stop in the notification. After waking, dictate in an empty Ask box or unlock the phone. No automatic actions.")
+            .setNegativeButton("Cancel",null).setPositiveButton("Start",(d,n)->{
+                ArrayList<String> permissions=new ArrayList<>();
+                permissions.add(Manifest.permission.RECORD_AUDIO);
+                if(Build.VERSION.SDK_INT>=33)permissions.add(Manifest.permission.POST_NOTIFICATIONS);
+                permissions.removeIf(p->checkSelfPermission(p)==PackageManager.PERMISSION_GRANTED);
+                if(!permissions.isEmpty()){
+                    requestPermissions(permissions.toArray(new String[0]),106);
+                    notice("After granting access, tap Hands-free again.");return;
+                }
+                if(!WakeService.available(this)){notice("Enable notifications so Stop is always visible.");return;}
+                silence();
+                try{startForegroundService(new Intent(this,WakeService.class));}
+                catch(RuntimeException ex){notice("Listening unavailable. Check service permissions.");}
+            }).show();
+    }
+    private static String plain(String s){return s.replace("<|","< |").replace("|>","| >");}
+    private void generate(EditText input,TextView result){
+        String question=input.getText().toString().trim();
+        try{Assistant.check(question);}catch(IllegalArgumentException e){notice(e.getMessage());return;}
+        silence();
+        int version=requestId;
+        long job=sequence.incrementAndGet();
+        currentJob=job;
+        String prompt="<|im_start|>system\nYou are OPTIMUS. Answer directly and briefly. Say when unsure. You cannot take actions, read notes or browse. Never claim you did. Use the user's language.<|im_end|>\n"+
+            prior+"<|im_start|>user\n"+plain(question)+"<|im_end|>\n<|im_start|>assistant\n";
+        int limit=deep?144:72;
+        result.setText("Opening the offline model… First use needs 600 MB free. Tap Stop to cancel.");
+        final String caption="Offline Qwen · verify important details\n";
+        network=inference.submit(()->{
+            try{
+                byte[] model=LocalAssets.model(getApplicationContext());
+                if(Thread.currentThread().isInterrupted())return;
+                byte[] data=Engine.generate(model,prompt.getBytes(UTF_8),limit,job,partial->{
+                    String text=new String(partial,UTF_8);
+                    runOnUiThread(()->{if(requestId==version&&book!=null)result.setText(caption+text);});
+                });
+                if(data==null||data.length==0)throw new IOException();
+                String answer=new String(data,UTF_8).trim();
+                runOnUiThread(()->{
+                    if(requestId!=version||book==null)return;
+                    currentJob=0;
+                    prior="<|im_start|>user\n"+plain(question.substring(0,Math.min(110,question.length())))+
+                        "<|im_end|>\n<|im_start|>assistant\n"+plain(answer.substring(0,Math.min(160,answer.length())))+"<|im_end|>\n";
+                    result.setText(caption+answer);
+                });
+            }catch(Exception|LinkageError e){
+                runOnUiThread(()->{if(requestId==version&&book!=null){
+                    currentJob=0;
+                    result.setText("Offline generation unavailable. Shorten the question, check free storage or try Ask locally.");
+                }});
+            }
+        });
+    }
     private void silence(){
+        if(currentJob!=0){try{Engine.cancel(currentJob);}catch(LinkageError ignored){}currentJob=0;}
         requestId++;
         if(network!=null)network.cancel(true);
         if(recognizer!=null){recognizer.cancel();recognizer.destroy();recognizer=null;}
@@ -70,6 +154,7 @@ public final class Main extends Activity {
             notice("Speech unavailable. Check installed language packs.");
     }
     private void listen(EditText input){
+        if(WakeService.running)endWake();
         if(Build.VERSION.SDK_INT<31 || !SpeechRecognizer.isOnDeviceRecognitionAvailable(this)){
             notice("On-device dictation needs Android 12+ and an installed recognizer. Use text here.");return;
         }
@@ -112,7 +197,8 @@ public final class Main extends Activity {
             language=language.equals("en-IN")?"hi-IN":language.equals("hi-IN")?"ur-PK":"en-IN";
             lang.setText(language);
         });
-        button(speech,"Stop",this::silence,false);
+        wakeInput=input;
+        button(speech,"Stop",()->{silence();endWake();notice("Stopped.");},false);
         CheckBox thorough=new CheckBox(this);thorough.setText("Deep review");thorough.setChecked(deep);
         thorough.setOnCheckedChangeListener((b,c)->deep=c);body.addView(thorough);
         CheckBox online=new CheckBox(this);online.setText("Use web sources for research");online.setChecked(research);
@@ -127,11 +213,14 @@ public final class Main extends Activity {
             catch(Exception e){result.setText("No local answer available.");}
         },true);
         button(choices,"Research",()->reviewRequest(input,result,false),false);
+        LinearLayout local=row(body);
+        button(local,"Offline chat",()->generate(input,result),true);
+        button(local,"Hands-free",this::enableWake,false);
         LinearLayout audio=row(body);
         button(audio,"Read aloud",()->speak(result.getText().toString()),false);
         button(audio,"AI server",()->reviewRequest(input,result,true),false);
         body.addView(result);
-        label(body,"The local model recognises intent. A connected server can generate original answers. Public research collects source excerpts and paper links.",13,MUTED);
+        label(body,"Offline chat uses a small local model and one previous exchange. Ask locally searches your entries. Public research collects source excerpts and paper links.",13,MUTED);
     }
     private void reviewRequest(EditText input,TextView result,boolean server){
         final String q=input.getText().toString().trim();
@@ -180,16 +269,16 @@ public final class Main extends Activity {
         voice=new TextToSpeech(this,status->voiceReady=status==TextToSpeech.SUCCESS);
         gate();
     }
-    @Override protected void onStart(){super.onStart();visible=true;}
-    @Override protected void onStop(){visible=false;lock();super.onStop();}
-    @Override protected void onDestroy(){clock.removeCallbacks(timeout);worker.shutdown();requester.shutdownNow();if(voice!=null)voice.shutdown();super.onDestroy();}
+    @Override protected void onStart(){super.onStart();visible=true;front=new java.lang.ref.WeakReference<>(this);}
+    @Override protected void onStop(){visible=false;front.clear();lock();super.onStop();}
+    @Override protected void onDestroy(){clock.removeCallbacks(timeout);disconnect();syncWorker.shutdownNow();worker.shutdown();requester.shutdownNow();if(voice!=null)voice.shutdown();super.onDestroy();}
     @Override public void onUserInteraction(){super.onUserInteraction();refreshTimeout();}
     private void refreshTimeout(){
         clock.removeCallbacks(timeout);
         if(book!=null)clock.postDelayed(timeout,300000);
     }
     private void lock(){
-        silence();assistant=null;epoch++;book=null;previous=null;restore=null;query="";limit=25;
+        disconnect();statusLine=null;silence();assistant=null;epoch++;book=null;previous=null;restore=null;query="";limit=25;
         if(dialog!=null){dialog.dismiss();dialog=null;}
         clock.removeCallbacks(timeout);
         gate();
@@ -205,7 +294,7 @@ public final class Main extends Activity {
         return row;
     }
     private void page(){
-        silence();scroll.removeAllViews();
+        silence();wakeInput=null;prior="";scroll.removeAllViews();
         body=layout(false);
         body.setGravity(Gravity.TOP);
         body.setPadding(dp(18),dp(18),dp(18),dp(32));
@@ -215,7 +304,7 @@ public final class Main extends Activity {
         logo.setLetterSpacing(.09f);
         logo.setTypeface(Typeface.DEFAULT_BOLD);
         logo.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1));
-        if(book!=null) button(bar,"Lock",this::lock,false);
+        if(book!=null) button(bar,"Lock",()->{endWake();lock();},false);
         else label(bar,"On device",13,MUTED);
         scroll.scrollTo(0,0);
     }
@@ -284,7 +373,11 @@ public final class Main extends Activity {
                     runOnUiThread(()->{
                         busy=false;
                         if(!visible||version!=epoch){gate();return;}
-                        book=opened;assistant=reader;restore=null;refreshTimeout();home("");
+                        book=opened;assistant=reader;restore=null;refreshTimeout();if(pendingWake){
+                            pendingWake=false;
+                            WakeService.manager(this).cancel(WakeService.HIT);
+                            ask();notice("Tap Dictate when ready.");
+                        }else home("");
                     });
                 } catch(Exception ex){
                     runOnUiThread(()->{busy=false;status.setText("Could not open. Check the passphrase, backup and free space.");});
@@ -306,6 +399,7 @@ public final class Main extends Activity {
         busy=true;
         worker.execute(()->{
             try {
+                Peer.stamp(target.db,next);
                 write(target.seal(next));
                 runOnUiThread(()->{
                     busy=false;
@@ -316,6 +410,76 @@ public final class Main extends Activity {
                 });
             }catch(Exception ex){runOnUiThread(()->{busy=false;notice("Could not save. Check storage or export a backup.");});}
         });
+    }
+    private final ExecutorService syncWorker=Executors.newSingleThreadExecutor();
+    private volatile Peer peer;
+    private TextView statusLine;
+    private final Runnable poll=this::exchange;
+    private void syncLabel(String message){
+        if(statusLine!=null)statusLine.setText(message);
+    }
+    private void disconnect(){
+        clock.removeCallbacks(poll);
+        if(peer!=null){peer.close();peer=null;}
+        syncLabel("Disconnected");
+    }
+    private void exchange(){
+        final Peer active=peer;
+        final Notebook owner=book;
+        if(active==null||owner==null||!visible)return;
+        if(busy){clock.postDelayed(poll,2000);return;}
+        final JSONObject snapshot=owner.db;
+        final Runnable abort=()->{if(peer==active)active.interruptTransfer();};
+        clock.postDelayed(abort,20000);
+        syncWorker.execute(()->{
+            JSONObject reply=null;
+            try{reply=active.exchange(snapshot);}catch(Exception ignored){}
+            final JSONObject remote=reply;
+            runOnUiThread(()->{
+                clock.removeCallbacks(abort);
+                if(active!=peer||owner!=book||!visible)return;
+                clock.postDelayed(poll,12000);
+                if(remote==null){syncLabel("Sync paused · check Wi-Fi, address and pairing key. Retrying.");return;}
+                if(busy||dialog!=null&&dialog.isShowing())return;
+                try{
+                    JSONObject next=Peer.merge(owner.db,remote);
+                    if(next==owner.db){syncLabel("Connected · last exchange "+android.text.format.DateFormat.format("HH:mm:ss",new Date()));return;}
+                    busy=true;
+                    worker.execute(()->{
+                        try{
+                            String encrypted=owner.seal(next);
+                            if(peer==active&&owner==book){
+                                write(encrypted);
+                                runOnUiThread(()->{
+                                    busy=false;
+                                    if(owner!=book)return;
+                                    owner.db=next;previous=null;
+                                    if(peer==active)syncLabel("Changes received · reopen the tab to refresh.");
+                                    notice("Notebook updated. Reopen your tab to see changes.");
+                                });
+                            }else runOnUiThread(()->busy=false);
+                        }catch(Exception ex){runOnUiThread(()->{busy=false;syncLabel("Sync could not save. Check notebook size and storage.");});}
+                    });
+                }catch(Exception ex){disconnect();notice("Invalid sync data. No changes saved.");}
+            });
+        });
+    }
+    private void syncPage(){
+        navigation();heading("Live sync");
+        label(body,"On Windows open Activity → Start pairing. Use the same trusted private Wi-Fi. This shares all notebook entries, changes and deletions. Personal learning examples and logs stay local. Back up both notebooks first.",15,MUTED);
+        label(body,"Keep both notebooks unlocked. Locking either side ends its pairing. Reopen this tab to check status.",14,MUTED);
+        if(peer==null){
+            EditText ip=field("Laptop address · 192.168.x.x",false);
+            ip.setSingleLine(true);
+            EditText secret=field("Session key from Windows",true);
+            button(body,"Pair and merge notebooks",()->{
+                try{
+                    peer=new Peer(ip.getText().toString().trim(),secret.getText().toString().trim());
+                    secret.setText("");syncPage();exchange();
+                }catch(Exception ex){notice("Use a private IPv4 address and the 32-character key.");}
+            },true);
+        }else button(body,"Disconnect",()->{disconnect();syncPage();},false);
+        statusLine=label(body,peer==null?"Disconnected":"Connecting · waiting for the next exchange…",14,GREEN);
     }
     private void navigation(){
         page();
@@ -421,12 +585,13 @@ public final class Main extends Activity {
                 .setNegativeButton("Again",(d,w)->change(e,"Again")).show();
         },false);
         button(actions,"Forget",()->{
-            dialog=new AlertDialog.Builder(this).setMessage("Remove this entry and its training example? You cannot undo this.")
+            dialog=new AlertDialog.Builder(this).setMessage("Forget this entry and its example? Paired devices will also remove it when connected. You cannot undo this.")
                 .setNegativeButton("Keep",null).setPositiveButton("Remove",(d,w)->change(e,"Forget")).show();
         },false);
     }
     private void activity(){
         navigation();heading("Activity");
+        button(body,peer==null?"Live sync":"Live sync · active",this::syncPage,false);
         JSONArray training=book.db.optJSONArray("training");
         label(body,book.db.optJSONArray("items").length()+" entries · "+training.length()+" examples\n"+
             file.getBaseFile().length()/1000+" / 3,000 kB · ₹0 API spend",15,MUTED);
@@ -447,6 +612,7 @@ public final class Main extends Activity {
         button(body,"Save encrypted backup",()->pick(true),true);
         label(body,"Restore on a fresh installation with the original passphrase. The file picker locks this session.",14,MUTED);
         label(body,"Intent model · derived from Amazon MASSIVE 1.1 (CC BY 4.0), including SLURP. Reclassified and quantised locally. github.com/alexa/massive · creativecommons.org/licenses/by/4.0/",13,MUTED);
+        label(body,"Offline chat · Qwen2.5 0.5B and llama.cpp. Wake phrase · Vosk small en-US. Licences in APK assets/notices.",13,MUTED);
         label(body,"Recent actions",18,GREEN);
         JSONArray logs=book.db.optJSONArray("audit");
         for(int i=0;i<Math.min(50,logs.length());i++){

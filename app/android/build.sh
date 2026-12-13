@@ -18,6 +18,7 @@ fi
 "$BT/d8" --min-api 28 --lib "$JAR" --output "$out" "$out"/classes/in/ayaan/optimus/*.class
 "$BT/aapt" package -f -M android/AndroidManifest.xml -S android/res -A "$out/assets" -I "$JAR" -F "$out/unsigned.apk"
 (cd "$out" && "$BT/aapt" add unsigned.apk classes.dex)
+python3 android/native/pack.py "$out/unsigned.apk"
 "$BT/zipalign" -f 4 "$out/unsigned.apk" "$out/aligned.apk"
 "$BT/apksigner" sign --ks "$SIGN_KEY" --ks-pass env:SIGN_PASS --out dist/OPTIMUS.apk "$out/aligned.apk"
 "$BT/apksigner" verify --verbose dist/OPTIMUS.apk

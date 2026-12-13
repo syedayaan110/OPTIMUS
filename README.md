@@ -21,7 +21,7 @@ The demo creates a temporary database, disables optional language models and rem
 
 ## Installable preview
 
-The [Android and Windows apps](app/README.md) provide offline notes, a trained intent classifier, dictation controls and reviewed research. The full Windows build adds an offline language model. [Check verification and limits](app/VERIFICATION.md) before installing a preview. These apps keep a separate encrypted notebook.
+The [Android and Windows apps](app/README.md) provide offline notes, a trained intent classifier, dictation controls and reviewed research. The Android and full Windows builds add offline generation. [Try a temporary paired session and the wake controls](app/DEVICES.md) on devices you own. [Check verification and limits](app/VERIFICATION.md) before installing a preview. These apps keep a separate encrypted notebook.
 
 ## Python desktop project
 
@@ -32,7 +32,7 @@ The [Android and Windows apps](app/README.md) provide offline notes, a trained i
 | Review | [Architecture](docs/architecture.md) · [Threat model](docs/threat-model.md) · [Tests](tests/) |
 | Latest local run | [18 passed, 1 Windows-only test skipped](evidence/portable-regression.txt) on Linux with Python 3.12 |
 | Earlier results | [Text: 9 tests, 20 scripted outcomes](evidence/phase1.txt) · [Portable desktop: 7 passed, 1 skipped](evidence/phase2-portable.txt) |
-| Pending | [Physical Windows device acceptance](evidence/device-gate-status.txt); live Android pairing still pending |
+| Pending | [Physical Windows device acceptance](evidence/device-gate-status.txt); the Python controller has no paired phone agent |
 
 **Development provenance:** AI-assisted learning prototype. Saved regression evidence is not a production security audit or proof of independent authorship. Device-dependent features require actual target-device testing.
 
@@ -122,7 +122,7 @@ The foreground client starts with the signed-in user. Traditional Windows servic
 
 ## Android
 
-The desktop assistant has no paired Android client on this branch. Pairing and phone control depend on passing the Windows device gate. A Redmi Note 10S, its actual Android/MIUI version and a Windows laptop will be needed to verify pairing, screen-off delivery and permission revocation. Do not grant accessibility, notification, SMS, camera or microphone permissions to any other app to try this build. The transport, conflict rules and mobile test plan are in docs/architecture.md.
+The Python controller has no paired phone agent. The separate [notebook preview](app/README.md) synchronizes notebook entries only. Pairing and phone control depend on passing the Windows device gate. A Redmi Note 10S, its actual Android/MIUI version and a Windows laptop will be needed to verify pairing, screen-off delivery and permission revocation. Do not grant accessibility, notification, SMS, camera or microphone permissions to any other app to try this build. The transport, conflict rules and mobile test plan are in docs/architecture.md.
 
 ## Test plan and evidence
 
@@ -150,7 +150,7 @@ The Linux benchmark excludes typing time, vault creation/unlock, cold model load
 | Reader cannot fetch | Check internet, allowlisted HTTPS source and timeout. Redirects and unexpected content are refused. Use the official site manually. |
 | Stop after an action already committed | Use `undo` for the latest private write after resuming. Close Calculator yourself. A completed fetch cannot be recalled. An external Ollama server may finish inference after client cancellation. |
 | Unexpected stop during desktop work | Inspect audit. A started trace without a completion means uncertain. Read state before retrying. |
-| Laptop offline, phone unavailable | Local text tools continue. Phone pairing and remote stop are pending. |
+| Laptop offline, phone unavailable | Local text tools continue. Python control pairing and remote stop are pending. |
 | Lost data or too much history | With OPTIMUS closed, back up the whole brain folder privately. Encrypted state uses a single snapshot and one undo checkpoint; it is intended for small personal datasets. |
 | Text appears sensitive | Keep credentials in the OS vault. Known patterns are refused. No detector can identify every arbitrary secret entered as free text. Screenshot previews and window titles can reveal content already visible on your device. |
 

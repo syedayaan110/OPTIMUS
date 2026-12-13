@@ -22,8 +22,11 @@ assert "name='in.ayaan.optimus'" in manifest and "name='in.ayaan.optimus.Main'" 
 assert "sdkVersion:'28'" in manifest and "targetSdkVersion:'35'" in manifest
 assert {x for x in manifest.splitlines() if x.startswith('uses-permission')} == {
     "uses-permission: name='android.permission.INTERNET'",
-    "uses-permission: name='android.permission.RECORD_AUDIO'"}
-assert "versionName='0.3.0'" in manifest
+    "uses-permission: name='android.permission.RECORD_AUDIO'",
+    "uses-permission: name='android.permission.FOREGROUND_SERVICE'",
+    "uses-permission: name='android.permission.FOREGROUND_SERVICE_MICROPHONE'",
+    "uses-permission: name='android.permission.POST_NOTIFICATIONS'"}
+assert "versionName='0.4.0'" in manifest
 check_pe(setup)
 with tempfile.TemporaryDirectory() as out, zipfile.ZipFile(apk) as z:
     run(os.getenv("SEVEN_ZIP","7z"),'x',str(setup),'-o'+out)
@@ -38,6 +41,18 @@ with tempfile.TemporaryDirectory() as out, zipfile.ZipFile(apk) as z:
         assert binary.read_bytes()==(extracted/binary.name).read_bytes(),binary
     assert z.read('assets/weights.js')==(ROOT/'web/weights.js').read_bytes()
     assert b"Lin/ayaan/optimus/Assistant;" in dex
+    for abi in ["arm64-v8a","x86_64"]:
+        for name in ["liboptimus.so","libvosk.so"]:
+            binary=z.read(f"lib/{abi}/{name}")
+            assert binary[:5]==b"\x7fELF\x02"
+            assert int.from_bytes(binary[18:20],"little")=={"x86_64":62,"arm64-v8a":183}[abi]
+            if name=="liboptimus.so":
+                for method in ["generate","cancel","openEar","closeEar","hear"]:
+                    assert ("Java_in_ayaan_optimus_Engine_"+method).encode() in binary
+    assert b"Lin/ayaan/optimus/WakeService;" in dex and b"Lin/ayaan/optimus/Peer;" in dex
+    assert z.getinfo("assets/wake/am/final.mdl").file_size==15962575
+    with z.open("assets/qwen.gguf") as model:
+        assert hashlib.file_digest(model,"sha256").hexdigest()=="74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db"
     check_pe(extracted/'OPTIMUS.exe')
     assert (extracted/'Remove.exe').exists()
 print("Signature, alignment, manifest, PE architecture and Android native classes and Windows assets passed.")

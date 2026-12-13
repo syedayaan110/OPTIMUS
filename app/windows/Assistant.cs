@@ -41,7 +41,7 @@ namespace Optimus {
             if(speaker!=null){speaker.SpeakAsyncCancelAll();speaker.Dispose();speaker=null;}
         }
         protected override void OnFormClosed(System.Windows.Forms.FormClosedEventArgs e) {
-            StopWork();base.OnFormClosed(e);
+            ClosePair();StopWork();base.OnFormClosed(e);
         }
         private void Post(object obj) {
             if(IsDisposed || web.CoreWebView2==null)return;
@@ -142,11 +142,12 @@ namespace Optimus {
             try{
                 string data=args.TryGetWebMessageAsString();
                 if(data.StartsWith("{\"v\":1,\"salt\":",StringComparison.Ordinal)){Export(sender,args);return;}
-                if(data.Length>18000)return;
+                if(HandlePair(data)||data.Length>18000)return;
                 var r=new JavaScriptSerializer().Deserialize<Request>(data);
                 id=r.id;
                 StopWork();
                 if(r.op=="stop")return;
+                if(r.op=="wake"){Arm(r);return;}
                 if(r.op=="dictate"){Dictate(r);return;}
                 if(r.op=="speak"&&r.text.Length<=3000){Speak(r);return;}
                 if(String.IsNullOrWhiteSpace(r.text)||r.text.Length>(r.op=="bundled"?1200:500))return;
