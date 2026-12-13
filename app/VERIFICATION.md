@@ -26,6 +26,16 @@ The Java-to-C++ bridge in [engine.cpp](android/native/engine.cpp) ran against Li
 
 These are development probes. They do not establish benchmark accuracy, real-time speech quality or target-device latency.
 
+### Android generation remains an open gate
+
+An intermediate x86-64 APK installed in an Android 12 software emulator without hardware acceleration. After an initial Android System UI stall, the emulator opened the app, showed masked passphrase fields, created a disposable encrypted notebook, displayed the Ask controls and locked again after inactivity.
+
+**Failed user path.** With Deep review selected, the UI request `hello` stayed on the model opening message for over three minutes, then returned “Offline generation unavailable”. No conversational reply appeared. The native two-minute deadline starts after asset extraction. The error also covers storage and runtime failures, so its cause is unconfirmed.
+
+**Isolated native check.** The [test-only instrumentation](checks/android/ModelProbe.java) on the same emulator found the extracted model file in 96 ms. With the short prefix `2+2=`, the first native output arrived after 44,600 ms. The two-token continuation was `4,` after 59,644 ms total. This establishes that the native library could load and generate in that environment. It cannot certify interactive chat or predict ARM handset speed. The test APK was removed after the probe.
+
+Before wider distribution, repeat cold and warm chat on the final APK on physical ARM64 Android. Measure extraction separately from model load, prompt processing, first output and completion. Verify Stop during each step. Keep Ask locally available when generation fails. It uses local records and the intent classifier.
+
 ### Wake control
 
 A Linux CPU cross-check used Vosk 0.3.45, the packaged English 0.15 model, FFmpeg Flite and [50 synthetic clips](checks/speech_fixture.py). The APK links the Android Vosk 0.3.75 library. Native library and input device differences matter. The initial recognizer heard “tell me about octopus” as a wake command. [WakeDecision](android/WakeDecision.java) now requires both wake words, confidence of at least 0.90 per word and a gap of no more than 300 ms. It also allows a leading word before a confident stop phrase.

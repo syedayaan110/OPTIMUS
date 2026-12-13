@@ -150,3 +150,16 @@ Run `bash checks/host.sh` with JDK 17+, FFmpeg built with Flite, g++, Python vos
 Use a disposable notebook for the first pass. Turn on airplane mode. Create the example batch, close the app, reopen, unlock, search for Python, mark the task done and verify that it leaves the open list. Back up, restore on a clean second installation and verify the ₹45 total. A modified backup and a wrong passphrase must fail. Check lock on backgrounding, Windows removal and Android file picker cancellation. Native results and exact package hashes belong in the build report.
 
 Inter and Noto Sans Arabic are bundled with their OFL notices. The Windows installer includes the WebView2 SDK redistribution notice.
+
+### Isolated Android model test
+
+Use only a disposable emulator with your own test signing certificate and the matching app already installed. The optional instrumentation APK stays separate from the installer and customer builds. Run from the app directory with the same SDK and test signing environment as the main APK.
+
+```sh
+bash checks/android/build.sh
+adb install -r dist/OptimusCheck.apk
+adb shell am instrument -w in.ayaan.optimus.checks/in.ayaan.optimus.ModelProbe
+adb uninstall in.ayaan.optimus.checks
+```
+
+The test looks up the bundled model through the app, times asset preparation, then asks the Android CPU runtime to continue a short arithmetic prefix for at most two tokens. It does not open a notebook, record speech or use a server. A response here only tests the native path. Repeat through the actual Offline chat screen with airplane mode enabled and measure end-to-end latency independently. Android instrumentation exit status alone is insufficient. Inspect the reported output and elapsed time.
