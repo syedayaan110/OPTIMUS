@@ -6,6 +6,8 @@ A local assistant prototype for tasks, notes and expenses, with undo and optiona
 
 [![CI](https://github.com/syedayaan110/OPTIMUS/actions/workflows/ci.yml/badge.svg)](https://github.com/syedayaan110/OPTIMUS/actions/workflows/ci.yml)
 
+**Windows app** · [4B · 1.93 GB](https://github.com/syedayaan110/OPTIMUS/releases/download/windows-v0.5.0-preview1/OPTIMUS-AI-0.5-Windows-4B-x64.exe) · [Mini · 535 MB](https://github.com/syedayaan110/OPTIMUS/releases/download/windows-v0.5.0-preview1/OPTIMUS-AI-0.5-Windows-Mini-x64.exe) · [How to install](docs/WINDOWS_APP.md)
+
 [Chat 2.0](https://optimus-chat.vercel.app) · [Android preview release](https://github.com/syedayaan110/OPTIMUS/releases/tag/android-v0.5.0-preview1) · [Detailed previous guide](README-previous.md)
 
 [Documentation index](docs/INDEX.md) · [Installation](#quick-start-on-windows) · [Architecture](#architecture) · [Verification](#verification-and-limitations) · [Contributing](CONTRIBUTING.md)
@@ -23,6 +25,7 @@ A local assistant prototype for tasks, notes and expenses, with undo and optiona
 
 | Edition | Status | Start here |
 | --- | --- | --- |
+| Windows app 0.5 | Offline chat and encrypted notebook. Both unsigned preview installers include a model. | [Downloads and checksums](https://github.com/syedayaan110/OPTIMUS/releases/tag/windows-v0.5.0-preview1) |
 | Python assistant | Main branch; deterministic tasks, encrypted state, undo and optional Ollama | [Windows setup](#quick-start-on-windows) |
 | Chat 2.0 | Main branch; separate browser, local PC and user-key cloud modes | [Chat README](web/README.md) |
 | Original notebook demo | Historical disposable browser demo; separate from Chat 2.0 | [Notebook demo](https://optimus-ayaan.vercel.app/) |
@@ -30,6 +33,10 @@ A local assistant prototype for tasks, notes and expenses, with undo and optiona
 | Local intelligence workspace | Draft development branch; not merged into main | [Draft PR](https://github.com/syedayaan110/OPTIMUS/pull/4) |
 
 ## Quick start on Windows
+
+For the Windows app, [choose one installer](docs/WINDOWS_APP.md), open it and select **Install**. Open **OPTIMUS AI** from Start and send a question. Python, Ollama and API keys are optional for other editions. These installers run independently.
+
+### Python edition
 
 Use Python 3.11 or 3.12. From PowerShell:
 
@@ -88,6 +95,7 @@ Performance and compatibility on physical Android devices have not been verified
 ## Verification and limitations
 
 - [Main CI](https://github.com/syedayaan110/OPTIMUS/actions/runs/49149437211): portable and web test jobs succeeded. Mocked web tests do not establish real-model inference quality.
+- [Windows installer tests](https://github.com/syedayaan110/OPTIMUS/actions/runs/49244086842) passed on Windows Server 2025 for both editions. Physical laptop trials remain open.
 - [Windows device status](evidence/device-gate-status.txt): physical device gate pending.
 - [Android emulator checks](https://github.com/syedayaan110/OPTIMUS/actions/runs/49148644993): emulator evidence is not real-device validation.
 - [Threat model](docs/threat-model.md): privacy and permission limits. No claims of unrestricted autonomous control or production security.
