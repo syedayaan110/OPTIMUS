@@ -19,7 +19,7 @@ OutputDir=..\dist
 OutputBaseFilename=OPTIMUS-AI-0.5-Windows-{#Edition}-x64
 SetupIconFile=..\dist\optimus.ico
 UninstallDisplayIcon={app}\OPTIMUS.exe
-Compression=zip/fast
+Compression=none
 WizardStyle=modern
 AppMutex=Local\Ayaan.Optimus.Windows05
 [Files]

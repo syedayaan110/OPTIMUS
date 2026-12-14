@@ -33,7 +33,12 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT/'web')
     page.click('#settings')
     page.click('#beginPair')
     page.click('#startPair')
-    page.wait_for_function("document.querySelector('#key').textContent.length===39")
+    def wait_until(check):
+        for _ in range(160):
+            if page.evaluate(check):return
+            page.wait_for_timeout(50)
+        raise AssertionError(check)
+    wait_until("document.querySelector('#key').textContent.length===39")
     page.evaluate("""async()=>{
       const bytes=new Uint8Array($('key').textContent.replaceAll(' ','').match(/../g).map(x=>parseInt(x,16)));
       const key=await Replica.importKey(bytes);
@@ -44,7 +49,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT/'web')
       const packet=btoa(String.fromCharCode(...iv,...new Uint8Array(encrypted)));
       wire.dispatchEvent(new MessageEvent('message',{data:{id:link,op:'peerData',packet,nonce}}));
     }""")
-    page.wait_for_function("wire.messages.at(-1).op==='peerReply'")
+    wait_until("wire.messages.at(-1).op==='peerReply'")
     assert page.evaluate("wire.messages.at(-1).text.length>100 && !JSON.stringify(wire.messages).includes('paired text')")
     assert page.locator('#key').inner_text()==''
     page.click('#library')
