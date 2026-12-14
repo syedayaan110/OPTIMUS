@@ -8,10 +8,34 @@
 <link rel="stylesheet" href="style.css">
 <script defer src="engine.js"></script><script defer src="vault.js"></script><script defer src="weights.js"></script><script defer src="assistant.js"></script>
 <script defer src="replica.js"></script><script defer src="app.js"></script><script defer src="talk.js"></script><script defer src="pairing.js"></script>
+<script defer src="desktop.js"></script>
 </head>
 <body>
-<header><div class="brand"><span class="mark" aria-hidden="true"></span>OPTIMUS</div><div class="right"><small>On device</small><button id="lock" hidden>Lock</button></div></header>
+<header><div class="brand"><span class="mark" aria-hidden="true"></span>OPTIMUS</div><div class="right"><small id="deviceText">On device</small><button hidden id="goChat">Offline chat</button><button id="lock" hidden>Lock</button></div></header>
 <main>
+<section id="conversation" hidden aria-label="Offline conversation">
+<div class="chatbar"><div class="model"><strong id="modelName"></strong><span>Local CPU</span></div>
+<div class="row"><button id="resetChat">New chat</button><button id="goNotebook">Private notebook ↗</button></div></div>
+<div id="welcome">
+<div class="orb" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+<h1>How can I help?</h1>
+<p>Ask a question, work through code or draft a message.<br>Chat runs on this laptop and stays separate from your notebook.</p>
+<div class="suggestions">
+<button data-example="Teach me Python lists using one example and a practice question."><b>01</b>Learn a concept</button>
+<button data-example="Explain how to debug a Python IndexError with a short example."><b>02</b>Debug Python</button>
+<button data-example="Draft a short formal email asking my professor to confirm the exam date."><b>03</b>Draft an email</button>
+</div></div>
+<div id="turns" role="log" aria-label="Messages" aria-live="off"></div>
+<form id="chatForm">
+<textarea aria-label="Message OPTIMUS" id="chatInput" rows="2" maxlength="500" placeholder="Message OPTIMUS…" dir="auto" spellcheck="false"></textarea>
+<div class="row chatControls">
+<div class="row"><button type="button" id="chatMic">Dictate</button><select aria-label="Voice language" id="chatLang"><option>en-IN</option><option>hi-IN</option><option>ur-PK</option><option>en-US</option></select>
+<button type="button" id="chatRead" disabled>Read aloud</button></div>
+<div class="row"><button type="button" id="chatStop" disabled>Stop</button><button class="primary" id="chatSend">Send ↑</button></div>
+</div></form>
+<div class="chatFoot"><span role="status" id="chatStatus"></span><span>Shift + Enter for a new line</span></div>
+<p class="fine">Replies may be inaccurate. Chat uses one previous exchange and clears when you open the notebook.</p>
+</section>
 <section id="gate">
 <div class="orb" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <p class="eyebrow">PRIVATE WORKSPACE</p>
@@ -56,7 +80,7 @@
 </section>
 <div role="status" id="reply" dir="auto"></div>
 <button id="speak">Read aloud</button>
-<p>Offline chat uses the bundled 0.5B Qwen model on the full Windows build. For the optional Ollama button, install qwen2.5:1.5b separately. Research collects source excerpts and paper links. A private AI server can generate answers.</p>
+<p>Offline chat uses the model included with your Windows installation. For the optional Ollama button, install qwen2.5:1.5b separately. Research collects source excerpts and paper links. A private AI server can generate answers.</p>
 </div>
 <div id="today">
 <p class="eyebrow" id="date"></p>

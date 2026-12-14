@@ -20,6 +20,7 @@ function sendNative(op,data={}){
 if(bridge)bridge.addEventListener('message',e=>{
   const msg=e.data;
   if(!session||msg.id!==activeRequest||String(msg.op).startsWith('peer'))return;
+  if(msg.op==='spoken')return;
   if(msg.error){$('reply').textContent=msg.error;return;}
   if(msg.text && msg.text.startsWith('Offline Qwen ·'))localTurn=('User '+lastLocal+' Assistant '+msg.text.split('\n').slice(1).join(' ')).slice(-640);
   if(msg.op==='dictate'){$('askInput').value=msg.text;$('reply').textContent='Review the transcript before using it.';return;}

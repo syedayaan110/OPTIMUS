@@ -35,6 +35,7 @@ function gate() {
   show('clearFile',restoring);
 }
 function lock() {
+  if(!$('conversation').hidden){window.resetDesktopChat();return;}
   endPairing();
   clearTalk();
   session=previous=null;
