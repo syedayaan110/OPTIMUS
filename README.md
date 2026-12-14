@@ -1,5 +1,7 @@
 # OPTIMUS
 
+[Windows installers and checksums](https://github.com/syedayaan110/OPTIMUS/releases/tag/windows-v0.5.0-preview1) · [Windows setup](app/windows/RELEASE.md)
+
 [**Download OPTIMUS AI for Android · 1.94 GB**](https://github.com/syedayaan110/OPTIMUS/releases/download/android-v0.5.0-preview1/OPTIMUS-AI-0.5-Android.apk) · [Install the public preview](docs/next/INSTALLATION_ANDROID.md)
 
 *Optimized Personal Thinking Intelligence and Multitasking Utility System*
@@ -50,7 +52,7 @@ Try your own wording or the Hinglish example. **Use made-up details.** The previ
 |---|---|---|
 | Browser preview 0.4 | Commands, notebook questions, flashcards, expenses, a weekly plan and one-step undo. Changes last until refresh. | [Live demo](https://optimus-ayaan.vercel.app/) · [Build and test](https://github.com/syedayaan110/OPTIMUS/tree/1fb165c2b2ce718ae0a60b563b84d1eddc7f04e5/demo) |
 | Python assistant | Persistent encrypted records in SQLite, transaction rollback, undo after restart and optional local models. Windows voice and desktop checks are still open. | [Windows setup](#quick-start-on-windows) · [Test a failed write](#try-a-failed-transaction) |
-| Android and Windows notebook | Android 0.5 bundles Qwen3-4B. The Windows 0.4 preview uses a separate runtime. Physical device trials remain open. | [Android setup and tests](docs/next/INSTALLATION_ANDROID.md) · [Native source](app/README.md) |
+| Android and Windows notebook | Android 0.5 bundles Qwen3-4B. Windows 0.5 offers the same model or a smaller 0.5B installation. Physical device trials remain open. | [Android setup and tests](docs/next/INSTALLATION_ANDROID.md) · [Native source](app/README.md) |
 
 ## How I check progress
 

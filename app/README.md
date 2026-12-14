@@ -1,10 +1,10 @@
-# OPTIMUS · Android 0.5 and Windows 0.4 previews
+# OPTIMUS · Android and Windows 0.5 previews
 
-[Try the notebook online](https://optimus-ayaan.vercel.app/) · [Review it on GitHub](https://github.com/syedayaan110/OPTIMUS/issues/2) · [Read the test results](VERIFICATION.md)
+[Windows installers and checksums](https://github.com/syedayaan110/OPTIMUS/releases/tag/windows-v0.5.0-preview1) · [Try the notebook online](https://optimus-ayaan.vercel.app/) · [Review it on GitHub](https://github.com/syedayaan110/OPTIMUS/issues/2) · [Read the test results](VERIFICATION.md)
 
 I’m developing the Windows and Android editions alongside the [browser preview](../demo/README.md). Anyone can try the temporary notebook in a browser. The installation notes below are for people who build a native package from source or have a test copy. I haven’t published a stable installer.
 
-Ask questions about your notes, plan a week and review flashcards. Android and full Windows include a local language model. The old 0.4 Android conversation test timed out. See the [0.5 Android report](../docs/next/INSTALLATION_ANDROID.md) for the new app. Physical device tests remain open. A native Java app on Android and a WebView2 app on Windows share an encrypted backup format. Neither needs Python, an API key or a server.
+Ask questions about your notes, plan a week and review flashcards. Android and both Windows editions include a local language model. The old 0.4 Android conversation test timed out. See the [0.5 Android report](../docs/next/INSTALLATION_ANDROID.md) for the new app. Physical device tests remain open. A native Java app on Android and a WebView2 app on Windows share an encrypted backup format. Neither needs Python, an API key or a server.
 
 This is a separate notebook. It cannot connect to the Python assistant’s vault, send a message or operate other apps. Dictation and the optional wake listener require microphone access. The desktop control project still requires its Windows device check.
 
@@ -13,19 +13,19 @@ This is a separate notebook. It cannot connect to the Python assistant’s vault
 | Device | Steps | Limits |
 |---|---|---|
 | Android 9 or later, arm64-v8a or x86_64 | Check the package hash. Open the [Android APK](../docs/next/INSTALLATION_ANDROID.md) in Files and use Android’s installation prompt. Send a message or choose Private notebook to save records. | Allow 8 GB free before downloading. The APK has a temporary preview signature. Keep a backup before uninstalling or switching to a build with another signing key. The app can use the Internet for reviewed requests. Dictation asks for microphone permission and needs Android 12+ and an installed on-device recognizer. Text still works without a microphone. |
-| Windows 10 or 11 x64 | Check the package hash. Run `OPTIMUS-Offline-x64.exe` from a standard account. The smaller `OPTIMUS-Setup-x64.exe` omits the bundled model. Open **OPTIMUS** from Start. | Unsigned preview. Requires .NET Framework 4.8 and Microsoft Edge WebView2 Runtime. The full build also needs the Visual C++ x64 runtime. Allow about 1.5 GB of free space for installation. If Windows blocks it, leave device protections in place. Build and sign a reviewed copy before wider distribution. |
+| Windows 10 or 11 x64 | Choose one [Windows installer](windows/RELEASE.md), compare its SHA-256 and choose **Install**. Reopen **OPTIMUS AI** from Start. | Unsigned previews. Allow about 6 GB free for 4B or 2 GB for Mini. Requires .NET Framework 4.8, Microsoft Edge WebView2 Runtime and Visual C++ x64 runtime. |
 
 Use a unique passphrase of at least 12 characters and keep it somewhere safe. There is no recovery service. On Windows, run `Get-FileHash` followed by the path of the downloaded package to print its SHA-256 checksum.
 
 ## Ask a question
 
-Choose **Ask**. Type a question or press **Dictate**. Review the transcript first. Choose **Read aloud** to speak an answer. Windows uses installed System.Speech recognizers and voices. Android requires installed offline language resources. Availability varies by language, device and ROM. Stop silences voice and discards pending replies. A request already sent can still finish at its provider and incur a charge.
+Start in **Offline chat** or open **Private notebook** and choose **Ask**. Type a question or press **Dictate**. Review the transcript first. Choose **Read aloud** to speak an answer. Windows uses installed System.Speech recognizers and voices. Android requires installed offline language resources. Availability varies by language, device and ROM. Stop silences voice and discards pending replies. A request already sent can still finish at its provider and incur a charge.
 
 | Control | What happens | Data leaving this device |
 |---|---|---|
 | Ask locally | A read-only query checks local entries and the intent model. Try “What should I do today?” or “What do I know about Python?” | No request |
 | Offline chat · Android | Runs Qwen3-4B Q3_K_S with llama.cpp on the CPU. Uses at most one prior exchange. No notebook records are attached automatically. | No request |
-| Offline chat · full Windows | Runs Qwen2.5-0.5B-Instruct Q4_K_M with a CPU-only llama.cpp process. Uses the previous local turn within Ask. The prompt goes through standard input. | No request |
+| Offline chat · Windows | 4B includes Qwen3-4B Q3_K_S. Mini includes Qwen2.5-0.5B-Instruct Q4_K_M. Both use llama.cpp on the CPU with one previous exchange. | No request |
 | Research | Shows the exact topic before sending. Retrieves Wikipedia excerpts and, with deep review on, Crossref publication titles and DOI links. No full-text claim. | Approved topic and ordinary network metadata |
 | Ollama · Windows | Asks qwen2.5:1.5b on the machine’s loopback address, if installed separately. | A reviewed question to a local service |
 | AI server | Uses the [optional private gateway](gateway/README.md) for an operator-managed Ollama or OpenAI backend. | Approved question, mode flags, gateway authentication and network metadata |
@@ -134,7 +134,19 @@ python checks/android/verify.py
 unset SIGN_PASS
 ```
 
-### Build Windows on Linux
+### Build the Windows 0.5 installers
+
+From the app folder in a clean checkout on x64 Windows, use Python 3.12, .NET Framework 4.8 with its targeting pack and Inno Setup 6. Run the following in PowerShell.
+
+```powershell
+python .\windows\windows_build.py
+```
+
+The builder downloads the WebView2 SDK, Windows CPU runtime, model files and licences, verifies their hashes and builds two per-user installers under `dist`. Allow 12 GB of build space. Distribution files contain the model and runtime, plus the app, UI and attribution files. Never place private content in build inputs. The installed app loads the model on demand and releases its process after each response.
+
+The [Windows workflow](../.github/workflows/windows-app.yml) runs the two installers on a clean runner. The UI probe loads the installed assembly and uses an isolated WebView2 profile. It stays outside the installers. The checks require both a correct arithmetic response and the ability to stop the inference process, save a two-step plan, lock, reopen the encrypted notebook and return to an empty chat. For a manual test follow [the public guide](windows/RELEASE.md). Use disposable data until you have verified backup and restore.
+
+### Legacy Windows build on Linux
 
 Use Mono 6.12 with WinForms and System.Web.Extensions, Python 3.12 and NSIS 3.11 supporting amd64 Unicode. Set `SPEECH_REF` to the absolute path of System.Speech.dll from the [Microsoft .NET Framework 4.8 reference assemblies](https://www.nuget.org/packages/Microsoft.NETFramework.ReferenceAssemblies.net48/1.0.3). Windows supplies the runtime assembly. Extract [Microsoft.Web.WebView2 1.0.2903.40](https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.2903.40) to a separate directory. Point `WEBVIEW_SDK` to its absolute path. The runtime is separate from the SDK.
 

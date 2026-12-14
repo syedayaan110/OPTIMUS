@@ -1,4 +1,4 @@
-# OPTIMUS · Android 0.5 and Windows 0.4 device trial
+# OPTIMUS · Android 0.5 and Windows 0.5 device trial
 
 Use a disposable notebook and a trusted private network. This build adds a mobile language model, wake phrases and live notebook transfer. It is an engineering preview. Keep the existing Windows desktop-control project separate.
 
@@ -7,7 +7,7 @@ Use a disposable notebook and a trusted private network. This build adds a mobil
 | Device | Setup | Quick check |
 |---|---|---|
 | Redmi Note 10S | Back up the previous notebook first. Use the signed preview APK on a 64-bit Android installation, Android 9 or later. Budget about 8 GB free for installation and first use. Open the package through the normal Android installer. | Turn on airplane mode. Open **OPTIMUS AI**, ask “What is the capital of India?” and check that the answer appears without an AI server. The first attempt extracts the model. |
-| Windows x64 | Choose the full installer for offline chat, or Lite for notebook and sync. Requires WebView2 and .NET Framework 4.8. The full build requires Visual C++ x64 runtime. Use the standard installer prompts. | Turn Wi-Fi off. Open Ask and choose Offline chat on the full build. On either build, save a task, close, reopen and verify it. |
+| Windows x64 | Choose 4B or Mini. Both installers include offline chat. Requires WebView2 and .NET Framework 4.8. Both require Visual C++ x64 runtime. Use the standard installer prompts. | Turn Wi-Fi off. Open OPTIMUS AI and send a short arithmetic question. On either build, save a task, close, reopen and verify it. |
 
 No Python or API subscription is needed for these features. The Windows installer is unsigned and the APK has a preview certificate. If a device or administrator blocks installation, keep its protections enabled. A change of Android signing key can prevent updating in place. Verify a recoverable encrypted backup before considering any uninstall. There is no password reset.
 
@@ -43,7 +43,7 @@ No Python or API subscription is needed for these features. The Windows installe
 
 | Symptom | Cause | Next engineering test |
 |---|---|---|
-| Answers can sound confident and still be wrong | The Android model is a 4B quantization and Windows bundles a 0.5B model. Both have limited context and no live knowledge. | Give it 50 questions with known answers and 20 with missing evidence. Measure unsupported claims and correct abstentions. |
+| Answers can sound confident and still be wrong | Android and Windows 4B use the same quantization. Windows Mini bundles a 0.5B model. Both have limited context and no live knowledge. | Give it 50 questions with known answers and 20 with missing evidence. Measure unsupported claims and correct abstentions. |
 | It forgets a long conversation | Chat is temporary. Only explicit saved records persist. | Add selected-note retrieval with source links and editable retention settings. Test deletion from the search index. |
 | Hands-free can miss speech or wake by accident | A small English grammar recognizer handles wake words. Dictation depends on available OS speech packs. | Test 30 wake attempts per condition in quiet, fan noise and nearby speech. Count false activations over two hours with no wake requests. |
 | It cannot finish arbitrary jobs | The notebook command parser only supports its registered operations. The chat model cannot call tools. | Pilot a deadline-to-study-plan workflow with a calendar draft, explicit approval and result verification. |

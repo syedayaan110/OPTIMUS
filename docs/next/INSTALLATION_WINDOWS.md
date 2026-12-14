@@ -1,4 +1,8 @@
-# Windows x64 · local development build
+# Windows x64
+
+For a desktop installation without Python, use the [Windows installers and checksums](https://github.com/syedayaan110/OPTIMUS/releases/tag/windows-v0.5.0-preview1). The [Windows app guide](../../app/windows/RELEASE.md) covers requirements, local chat and backups. Both 0.5 installers include the model.
+
+## Separate Python workspace for developers
 
 For a first trial on a laptop that already has Python 3.15, install 64-bit Python 3.14 alongside it. Use `py -3.14 -V` to verify the selected interpreter. Extract the full ZIP and open **Open-OPTIMUS.cmd** in that folder. It is a source launcher. Skip the model download to test local commands first. The older scripts/Setup.ps1 creates a different environment for the classic assistant. Running it from the account home folder will fail if the project files are elsewhere.
 
