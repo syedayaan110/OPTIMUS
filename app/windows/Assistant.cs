@@ -16,6 +16,7 @@ namespace Optimus {
         public sealed class Request {
             public string op {get;set;}
             public int id {get;set;}
+            internal Action<string> progress;
             public string text {get;set;}
             public string language {get;set;}
             public string host {get;set;}
@@ -72,6 +73,12 @@ namespace Optimus {
             var selected=speaker.GetInstalledVoices().FirstOrDefault(x=>x.Enabled&&x.VoiceInfo.Culture.Name==r.language);
             if(selected==null){Post(new{id=r.id,error="Install a matching Windows voice or select another language."});return;}
             speaker.SelectVoice(selected.VoiceInfo.Name);
+            var active=speaker;
+            speaker.SpeakCompleted+=(sender,args)=>{
+                if(!IsDisposed && IsHandleCreated)BeginInvoke((Action)(()=>{
+                    if(speaker==active)Post(new{id=r.id,op="spoken"});
+                }));
+            };
             speaker.SpeakAsync(r.text);
         }
         private static string Fetch(string url,string body,string token,CancellationToken ct){
@@ -118,8 +125,11 @@ namespace Optimus {
             string response;
             if(r.op=="bundled"){
                 if(!Bundled())return new{id=r.id,error="This is the Lite build. Install the full Windows package or choose Ollama."};
-                try{return new{id=r.id,text="Offline Qwen · verify important details\n"+Generate(r.text,r.deep,ct)};}
-                catch(Exception){return new{id=r.id,error="Offline generation stopped or unavailable. Check the model files and Microsoft Visual C++ x64 runtime."};}
+                try{
+                    var answer=Generate(r.text,r.deep,ct,r.progress);
+                    return new{id=r.id,op=r.op,text="Offline Qwen · verify important details\n"+answer};
+                }
+                catch(Exception){return new{id=r.id,error="No complete reply. Close other large apps and retry with a shorter question. Check the installation and Microsoft Visual C++ x64 runtime if this continues."};}
             }
             if(r.op=="ollama"){
                 var request=new{
@@ -147,12 +157,24 @@ namespace Optimus {
                 id=r.id;
                 StopWork();
                 if(r.op=="stop")return;
+                if(r.op=="desktopInfo"){
+                    Post(new{id,op=r.op,model=ModelName()});
+                    return;
+                }
                 if(r.op=="wake"){Arm(r);return;}
                 if(r.op=="dictate"){Dictate(r);return;}
                 if(r.op=="speak"&&r.text.Length<=3000){Speak(r);return;}
                 if(String.IsNullOrWhiteSpace(r.text)||r.text.Length>(r.op=="bundled"?1200:500))return;
                 pending=new CancellationTokenSource();
                 var ct=pending.Token;
+                if(r.op=="bundled"){
+                    r.progress=part=>{
+                        if(!ct.IsCancellationRequested && !IsDisposed && IsHandleCreated)
+                            BeginInvoke((Action)(()=>{
+                                if(!ct.IsCancellationRequested)Post(new{id,op="partial",text=part});
+                            }));
+                    };
+                }
                 var result=await Task.Run(()=>Answer(r,ct));
                 if(!ct.IsCancellationRequested)Post(result);
             } catch(Exception){

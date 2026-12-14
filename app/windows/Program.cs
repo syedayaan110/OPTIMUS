@@ -15,7 +15,7 @@ namespace Optimus {
         [STAThread]
         static void Main() {
             bool first;
-            using (var mutex = new Mutex(true, @"Local\Ayaan.Optimus.Notebook", out first)) {
+            using (var mutex = new Mutex(true, @"Local\Ayaan.Optimus.Windows05", out first)) {
                 if (!first) {
                     MessageBox.Show("OPTIMUS is already open.", "OPTIMUS");
                     return;
@@ -27,9 +27,11 @@ namespace Optimus {
         }
 
         Notebook() {
-            Text = "OPTIMUS";
+            Text = "OPTIMUS AI";
             MinimumSize = new Size(410, 510);
-            Size = new Size(905, 825);
+            var area = Screen.PrimaryScreen.WorkingArea;
+            Size = new Size(Math.Min(1024,area.Width), Math.Min(780,area.Height));
+            Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
             StartPosition = FormStartPosition.CenterScreen;
             BackColor = Color.FromArgb(12, 17, 24);
             Controls.Add(web);
@@ -41,7 +43,7 @@ namespace Optimus {
                 var root = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "web");
                 if (!File.Exists(Path.Combine(root, "index.html"))) throw new IOException();
                 var profile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                                           "Ayaan", "OptimusNotebook", "Profile");
+                                           "Ayaan", "OptimusWindows05", "Profile");
                 var env = await CoreWebView2Environment.CreateAsync(null, profile,
                     new CoreWebView2EnvironmentOptions("--disable-background-networking --disable-sync"));
                 await web.EnsureCoreWebView2Async(env);
