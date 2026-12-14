@@ -1,0 +1,54 @@
+name: Windows offline preview
+on:
+  push:
+    branches: [preview/windows-4b]
+    paths:
+      - 'app/windows/**'
+      - 'app/web/**'
+      - 'app/checks/**'
+      - '.github/workflows/windows-app.yml'
+permissions:
+  contents: read
+jobs:
+  desktop:
+    runs-on: windows-2025
+    timeout-minutes: 38
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Test the notebook and local model router
+        working-directory: app
+        run: |
+          node --check web/desktop.js
+          node checks/engine.cjs
+          node checks/model.cjs
+      - name: Compile both per-user installers with verified model and runtime inputs
+        run: python -u app/windows/windows_build.py
+      - name: Prepare the Microsoft WebView2 runtime on the test machine
+        shell: pwsh
+        run: |
+          $base = [Environment]::GetFolderPath('ProgramFilesX86')
+          if (!(Test-Path "$base\Microsoft\EdgeWebView\Application\*\msedgewebview2.exe")) {
+            $setup = "$env:RUNNER_TEMP\MicrosoftEdgeWebview2Setup.exe"
+            curl.exe --fail --silent --show-error -L --retry 2 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -o $setup
+            $sig = Get-AuthenticodeSignature $setup
+            if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'O=Microsoft Corporation,') {throw 'Unverified Microsoft installer'}
+            $p = Start-Process $setup -ArgumentList '/silent','/install' -Wait -PassThru
+            Write-Host "WebView2 installer exited with $($p.ExitCode)"
+          }
+      - name: Verify installed UI, model, cancellation, encrypted notebook and uninstall
+        run: python -u app/checks/installed.py
+      - name: Publish both installers after successful tests
+        if: github.repository == 'syedayaan110/OPTIMUS' && github.ref == 'refs/heads/preview/windows-4b' && startsWith(github.event.head_commit.message, 'Publish Windows 0.5 preview')
+        working-directory: app/dist
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create windows-v0.5.0-preview1 OPTIMUS-AI-0.5-Windows-4B-x64.exe OPTIMUS-AI-0.5-Windows-Mini-x64.exe SHA256SUMS.txt --repo "$env:GITHUB_REPOSITORY" --target "$env:GITHUB_SHA" --prerelease --title 'OPTIMUS AI for Windows · 0.5 preview' --notes-file ../windows/RELEASE.md

@@ -1,0 +1,75 @@
+// Test only. Load the installed production form and exercise its actual WebView2 bridge.
+// This executable is built only on the disposable CI runner, after installation.
+using System;
+using System.Reflection;
+using System.Diagnostics;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+using Microsoft.Web.WebView2.WinForms;
+
+class DesktopProbe {
+    static WebView2 web;
+    static async Task<string> Js(string script){
+        return await web.CoreWebView2.ExecuteScriptAsync(script);
+    }
+    static async Task Wait(string check,int seconds){
+        var timer=Stopwatch.StartNew();
+        while(timer.Elapsed.TotalSeconds<seconds){
+            if(web.CoreWebView2!=null && await Js("Boolean("+check+")")=="true")return;
+            await Task.Delay(250);
+        }
+        if(web.CoreWebView2!=null)
+            Console.WriteLine(await Js("JSON.stringify([document.title,document.querySelector('#chatStatus')?.textContent,document.querySelector('#error')?.textContent])"));
+        throw new Exception("Timed out waiting for "+check);
+    }
+    static async Task Test(string model){
+        await Wait("document.querySelector('#conversation')?.hidden===false",45);
+        string name=await Js("$('modelName').textContent");
+        if(!name.Contains(model))throw new Exception("Unexpected model "+name);
+        Console.WriteLine("Native desktop launched, model "+name);
+        var timer=Stopwatch.StartNew();
+        await Js("$('chatInput').value='What is 2 + 2? Reply with just the digit.';$('chatSend').click()");
+        await Wait("!$('chatSend').disabled",260);
+        string result=await Js("document.querySelector('.answer')?.textContent.trim()");
+        if(result!="\"4\"" && result!="\"4.\"") throw new Exception("Arithmetic reply failed, length "+result.Length);
+        Console.WriteLine("Verified local answer 4 in "+timer.ElapsedMilliseconds+" ms");
+        await Js("$('chatInput').value='Write a story about the ocean.';$('chatSend').click()");
+        await Task.Delay(350);
+        await Js("$('chatStop').click()");
+        await Wait("Array.from(document.querySelectorAll('.answer')).at(-1).textContent==='Stopped.'",5);
+        await Task.Delay(1200);
+        if(Process.GetProcessesByName("llama-completion").Length>0)throw new Exception("Inference still running");
+        await Js("$('goNotebook').click()");
+        await Wait("!$('gate').hidden && !$('turns').children.length",5);
+        await Js("$('password').value=$('confirm').value='Disposable test only 2026';$('go').click()");
+        await Wait("!$('desk').hidden",30);
+        await Js("$('command').value='task Revise Python && expense 45 tea';$('preview').click()");
+        await Wait("!$('proposal').hidden",5);
+        await Js("$('apply').click()");
+        await Wait("session.db.items.length===2 && !Vault.raw().includes('Revise Python') && !busy",12);
+        await Js("$('lock').click()");
+        await Wait("$('title').textContent==='Welcome back'",10);
+        await Js("$('password').value='Disposable test only 2026';$('go').click()");
+        await Wait("session && session.db.items.length===2 && !busy",30);
+        await Js("$('goChat').click()");
+        await Wait("!$('conversation').hidden && !session && !$('turns').children.length",5);
+        Console.WriteLine("PASS stop, notebook plan, encrypted save, lock, reopen, chat isolation");
+    }
+    [STAThread]
+    static int Main(string[] args){
+        if(Environment.GetEnvironmentVariable("GITHUB_ACTIONS")!="true")return 3;
+        Application.EnableVisualStyles();
+        Application.SetCompatibleTextRenderingDefault(false);
+        var type=Assembly.LoadFrom("OPTIMUS.exe").GetType("Optimus.Notebook",true);
+        var form=(Form)Activator.CreateInstance(type,true);
+        web=(WebView2)form.Controls[0];
+        int result=1;
+        form.Shown+=async (s,e)=>{
+            try {await Test(args[0]);result=0;}
+            catch(Exception ex){Console.Error.WriteLine(ex);}
+            finally{form.Close();}
+        };
+        Application.Run(form);
+        return result;
+    }
+}
