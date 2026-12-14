@@ -20,6 +20,7 @@ Imagine a notebook that understands commands such as "task Review Python" and "e
 
 | I want to... | Start here |
 | --- | --- |
+| Install a Windows app with a built-in offline model | [Windows 4B and Mini](WINDOWS_APP.md) |
 | Try commands without installing software | [Historical notebook demo](https://optimus-ayaan.vercel.app/) |
 | Try actual local task storage and undo | [Offline Python walkthrough](#4-run-the-local-python-edition) |
 | Chat with a language model | [Chat 2.0 walkthrough](#6-chat-20) |
@@ -27,6 +28,12 @@ Imagine a notebook that understands commands such as "task Review Python" and "e
 | Review future development | [Draft workspace PR](https://github.com/syedayaan110/OPTIMUS/pull/4) |
 
 These are different editions. A feature shown in one is not automatically available in the others.
+
+### Get the Windows app without a terminal
+
+Choose **one** Windows download · [4B · 1.93 GB](https://github.com/syedayaan110/OPTIMUS/releases/download/windows-v0.5.0-preview1/OPTIMUS-AI-0.5-Windows-4B-x64.exe) · [Mini · 535 MB](https://github.com/syedayaan110/OPTIMUS/releases/download/windows-v0.5.0-preview1/OPTIMUS-AI-0.5-Windows-Mini-x64.exe). Open the installer, select **Install**, then open **OPTIMUS AI** from Start. If Windows blocks this unsigned preview, keep its protection enabled. See [the illustrated guide](WINDOWS_APP.md) for signatures, checksums and prerequisites.
+
+Type a short question and press **Enter**. Open **Private notebook** to save tasks. The PowerShell walkthrough in section 4 covers the separate Python version and is unnecessary for the installed Windows app.
 
 ## 3. Browser notebook: no installation
 

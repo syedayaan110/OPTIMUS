@@ -8,6 +8,7 @@
 
 | Need | Reference |
 | --- | --- |
+| Install the Windows desktop preview | [4B and Mini downloads, setup and verification](WINDOWS_APP.md) |
 | Run Python edition | [Windows setup](../README.md#quick-start-on-windows) |
 | Try rollback and undo | [Reviewer guide](reviewer-guide.md) · [Demo source](../scripts/demo.py) |
 | Run Chat 2.0 | [Web guide](../web/README.md) |
