@@ -485,7 +485,13 @@ async function lookup(q, display) {
     checked,
     label: sources.length ? "Source excerpts" : "Unverified",
   };
-  if (!sources.length || sources[0].version || cancelled || !readyForAnalysis())
+  if (
+    !sources.length ||
+    sources[0].kind === "Forecast" ||
+    sources[0].version ||
+    cancelled ||
+    !readyForAnalysis()
+  )
     return result;
   status("Comparing evidence and checking quotes…");
   display.textContent = data.reply;

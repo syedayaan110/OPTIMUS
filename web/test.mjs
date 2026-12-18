@@ -312,3 +312,83 @@ test("bounded calculator handles precedence without code execution", () => {
   for (const q of ["5/0", "1+1;alert()", "(5+4", "2 3+4", "5^6", "1..3+4"])
     assert.equal(arithmetic(q), null);
 });
+test("a weather lookup needs fresh forecast data, never a historical paper", async (t) => {
+  const urls = [];
+  t.mock.method(globalThis, "fetch", async (url) => {
+    urls.push(url);
+    if (url.includes("wikipedia"))
+      return Response.json({
+        query: {
+          pages: [
+            {
+              ns: 0,
+              title: "London",
+              fullurl: "https://en.wikipedia.org/wiki/London",
+              coordinates: [{ lat: 51.5, lon: -0.1123 }],
+            },
+          ],
+        },
+      });
+    return Response.json({
+      properties: {
+        timeseries: [
+          {
+            time: new Date().toISOString(),
+            data: { instant: { details: { air_temperature: 18.5 } } },
+          },
+        ],
+      },
+    });
+  });
+  const result = await research("current weather London");
+  assert.match(result.reply, /18\.5 °C forecast/);
+  assert.equal(urls.length, 2);
+  assert.equal((await research("weather tomorrow London")).sources.length, 0);
+});
+test("technical explanations and writing tasks keep search off", () => {
+  for (const q of [
+    "What is binary search?",
+    "Explain research methodology",
+    "Write a research proposal",
+    "How does online learning work?",
+  ])
+    assert.equal(route(q), "direct");
+});
+test("time-sensitive roles use a dated office record and discard former holders", async (t) => {
+  t.mock.method(globalThis, "fetch", async (url) => {
+    if (url.includes("pageprops"))
+      return Response.json({
+        query: {
+          pages: [
+            { ns: 0, title: "Example", pageprops: { wikibase_item: "Q123" } },
+          ],
+        },
+      });
+    if (url.includes("wbgetclaims"))
+      return Response.json({
+        claims: {
+          P6: [
+            { qualifiers: { P582: [] } },
+            {
+              qualifiers: {
+                P580: [
+                  { datavalue: { value: { time: "+2026-01-02T00:00:00Z" } } },
+                ],
+              },
+              mainsnak: { datavalue: { value: { id: "Q456" } } },
+            },
+          ],
+        },
+      });
+    if (url.includes("wbgetentities"))
+      return Response.json({
+        entities: { Q456: { labels: { en: { value: "Test name" } } } },
+      });
+    throw Error("unavailable");
+  });
+  const q = "Who is the PM of Example?";
+  assert.equal(route(q), "research");
+  const data = await research(q);
+  assert.match(data.reply, /Test name as head of government/);
+  assert.equal(data.sources[0].url, "https://www.wikidata.org/wiki/Q123#P6");
+});

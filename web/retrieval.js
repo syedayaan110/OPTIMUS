@@ -8,6 +8,8 @@ import {
 
 const agent = "OptimusResearch/2.1 (https://github.com/syedayaan110/OPTIMUS)";
 const hosts = new Set([
+  "api.met.no",
+  "www.wikidata.org",
   "endoflife.date",
   "europepmc.org",
   "doi.org",
@@ -103,6 +105,7 @@ function clean(s = "") {
     .replace(/<[^>]{0,900}>/g, " ")
     .replace(/&#8212;|&mdash;/g, "—")
     .replace(/&ndash;/g, "–")
+    .replace(/&rsquo;/g, "’")
     .replace(
       /&(amp|nbsp|quot|apos|lt|gt|#39|#8217|#8211);/g,
       (_, k) =>
@@ -410,7 +413,9 @@ async function versions(q, w, signal) {
 export function summarize(sources, question) {
   if (!sources.length)
     return "I could not verify that from the available sources. Try a more specific subject or an official reference. I won’t guess.";
-  const dated = sources.some((s) => s.kind === "News" || s.version);
+  const dated = sources.some(
+    (s) => s.kind === "News" || s.kind === "Office record" || s.version,
+  );
   const distinct = new Set(
     sources.map((s) => new URL(s.url).hostname.replace(/^www\./, "")),
   );
@@ -473,6 +478,170 @@ export function summarize(sources, question) {
       ),
   ].join("\n\n");
 }
+// A head of state and a head of government are different offices. Keep the
+// property's meaning in the result and reject missing or ambiguous incumbencies.
+async function office(question, signal) {
+  const office = question.match(
+    /\b(prime minister|pm|president|head of government|head of state)\s+(?:of|in)\s+(?:the\s+)?([\p{L} .-]{2,54})/iu,
+  );
+  if (!office) return [];
+  const property = /president|head of state/i.test(office[1]) ? "P35" : "P6";
+  const place = office[2]
+    .trim()
+    .replace(/\s+(right now|currently|today)$/i, "")
+    .replace(/(^|\s)\w/g, (c) => c.toUpperCase());
+  const wiki = await json(
+    "https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&prop=pageprops&titles=" +
+      esc(place),
+    signal,
+  );
+  const country = wiki.query?.pages?.[0],
+    id = country?.pageprops?.wikibase_item;
+  if (!/^Q\d+$/.test(id) || country.ns !== 0 || !safe(country.title)) return [];
+  const prefix = "https://www.wikidata.org/w/api.php?format=json&action=";
+  const data = await json(
+    prefix + "wbgetclaims&property=" + property + "&entity=" + id,
+    signal,
+  );
+  const rows = (data.claims?.[property] || []).filter((c) => {
+    const start = c.qualifiers?.P580?.[0]?.datavalue?.value?.time?.slice(1, 11);
+    return (
+      c.rank !== "deprecated" &&
+      !c.qualifiers?.P582 &&
+      Date.parse(start) <= Date.now() &&
+      /^Q\d+$/.test(c.mainsnak?.datavalue?.value?.id)
+    );
+  });
+  const preferred = rows.filter((c) => c.rank === "preferred"),
+    active = preferred.length ? preferred : rows;
+  if (active.length !== 1) return [];
+  const row = active[0],
+    person = row.mainsnak.datavalue.value.id;
+  const labels = await json(
+    prefix + "wbgetentities&props=labels&languages=en&ids=" + person,
+    signal,
+  );
+  const name = labels.entities?.[person]?.labels?.en?.value;
+  if (!name || !safe(name)) return [];
+  const title = property === "P35" ? "head of state" : "head of government";
+  const date = row.qualifiers.P580[0].datavalue.value.time.slice(1, 11);
+  return [
+    {
+      title: country.title + " · Wikidata " + title,
+      url: "https://www.wikidata.org/wiki/" + id + "#" + property,
+      text:
+        "Wikidata lists " +
+        name +
+        " as " +
+        title +
+        " of " +
+        country.title +
+        " in an entry beginning " +
+        date +
+        " with no recorded end date. Confirm with the government before relying on it.",
+      kind: "Office record",
+      date,
+      score: 50,
+    },
+  ];
+}
+
+// Resolve an explicitly named place only. Never request device location.
+const forecasts = new Map();
+async function forecast(words, signal) {
+  const city = words
+    .filter(
+      (w) =>
+        ![
+          "weather",
+          "temperature",
+          "outside",
+          "forecast",
+          "now",
+          "like",
+          "right",
+          "please",
+          "give",
+          "tell",
+          "mausam",
+        ].includes(w),
+    )
+    .map((w) => w[0].toUpperCase() + w.slice(1))
+    .join(" ");
+  if (!city || city.length > 65) return [];
+  const data = await json(
+    "https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&prop=coordinates%7Cinfo&inprop=url&redirects=1&titles=" +
+      esc(city),
+    signal,
+  );
+  const place = data?.query?.pages?.[0],
+    point = place?.coordinates?.[0];
+  if (
+    !point ||
+    place.ns !== 0 ||
+    !place.fullurl?.startsWith("https://en.wikipedia.org/wiki/") ||
+    !Number.isFinite(point.lat) ||
+    !Number.isFinite(point.lon) ||
+    Math.abs(point.lat) > 90 ||
+    Math.abs(point.lon) > 180
+  )
+    return [];
+  const lat = point.lat.toFixed(2),
+    lon = point.lon.toFixed(2);
+  const url =
+    "https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=" +
+    lat +
+    "&lon=" +
+    lon;
+  const now = Date.now();
+  let cache = forecasts.get(url);
+  if (!cache || cache.until < now) {
+    const result = await json(url, signal);
+    cache = { series: result.properties.timeseries, until: now + 3600000 };
+    if (forecasts.size >= 80) forecasts.delete(forecasts.keys().next().value);
+    forecasts.set(url, cache);
+  }
+  const nearest = cache.series.find(
+    (item) => Math.abs(Date.parse(item.time) - now) <= 3600000,
+  );
+  const degrees = nearest?.data?.instant?.details?.air_temperature;
+  if (!Number.isFinite(degrees)) return [];
+  const at =
+    new Date(nearest.time).toISOString().slice(0, 16).replace("T", " ") +
+    " UTC";
+  return [
+    {
+      title: "MET Norway · Locationforecast",
+      url,
+      text:
+        place.title +
+        " · " +
+        degrees +
+        " °C forecast for " +
+        at +
+        ". This is a model estimate. Data adapted from MET Norway under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).",
+      kind: "Forecast",
+      date: nearest.time,
+      score: 10,
+    },
+    {
+      title: place.title,
+      url: place.fullurl,
+      text:
+        "The forecast uses the mapped location of " +
+        place.title +
+        " (" +
+        lat +
+        ", " +
+        lon +
+        "). Check the place before relying on it.",
+      kind: "Location",
+      date: "",
+      score: 1,
+    },
+  ];
+}
+
 export async function research(
   question,
   key,
@@ -509,9 +678,55 @@ export async function research(
         question,
       );
   const jobs = [];
+  const timeSensitive =
+    current.test(question) &&
+    !/\b(research|historical|study|studies|papers|climate|science)\b/i.test(
+      question,
+    );
+  if (timeSensitive && /\b(weather|mausam)\b/i.test(question)) {
+    const sources = /\b(yesterday|tomorrow|week|next)\b/i.test(question)
+      ? []
+      : await collect([forecast(w, signal)]);
+    return {
+      sources,
+      checked: new Date().toISOString(),
+      reply: sources.length
+        ? sources.map((r, i) => r.text + " [" + (i + 1) + "]").join("\n\n")
+        : "I could not retrieve an hourly forecast for that place and time. Use “weather in London” with one city name for the current hour.",
+    };
+  }
+  if (
+    /\b(india|indian)\b/i.test(question) &&
+    /\b(prime minister|pm)\b/i.test(question)
+  )
+    jobs.push(
+      article(
+        "https://www.pmindia.gov.in/en/pms-profile/",
+        ["prime", "minister", "india"],
+        signal,
+        "Official",
+      ),
+    );
+  if (
+    /\b(united states|us|usa|america|american)\b/i.test(question) &&
+    /\bpresident\b/i.test(question)
+  )
+    jobs.push(
+      article(
+        "https://www.whitehouse.gov/administration/",
+        ["president", "administration"],
+        signal,
+        "Official",
+      ),
+    );
+  if (timeSensitive) jobs.push(office(question, signal));
   if (w.length) {
     jobs.push(
-      wiki(w, signal, !news && !/\b(version|pypi|npm)\b/i.test(question)),
+      wiki(
+        w,
+        signal,
+        !timeSensitive && !news && !/\b(version|pypi|npm)\b/i.test(question),
+      ),
     );
     if (/\b(version|latest|release|stable|npm|pypi)\b/i.test(question)) {
       jobs.push(versions(question, w, signal));
@@ -564,7 +779,7 @@ export async function research(
       );
     }
     if (
-      !news ||
+      (!news && !timeSensitive) ||
       /\b(research|papers|evidence|studies|science)\b/i.test(question)
     )
       jobs.push(crossref(w, signal), papers(w, signal));
@@ -583,6 +798,20 @@ export async function research(
         ),
       );
   let results = await collect(jobs);
+  if (
+    timeSensitive &&
+    /\b(stock quote|live score|market price|exchange rate|ticket availability)\b/i.test(
+      question,
+    )
+  )
+    results = results.filter((r) => r.kind === "Page" || r.kind === "Official");
+  if (results.some((r) => r.kind === "Office record"))
+    results = results.filter(
+      (r) =>
+        r.kind === "Office record" ||
+        r.kind === "Official" ||
+        (r.kind === "Reference" && match(r.title, w) === w.length),
+    );
   if (results.some((r) => r.version))
     results = results.filter((r) => r.version);
   else if (
