@@ -100,7 +100,7 @@ jobs:
       - name: Install and test offline generation, stop and encrypted notebook
         run: bash app/checks/android/emulator.sh
       - name: Publish the verified public preview
-        if: github.repository == 'syedayaan110/OPTIMUS' && github.ref == 'refs/heads/preview/intelligence' && startsWith(github.event.head_commit.message, 'Publish OPTIMUS 0.6 preview')
+        if: github.repository == 'syedayaan110/OPTIMUS' && github.ref == 'refs/heads/preview/intelligence' && startsWith(github.event.head_commit.message, 'Publish Android 0.6 preview')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

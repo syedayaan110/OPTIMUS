@@ -69,7 +69,12 @@ public class ModelProbe extends Instrumentation {
         data.putString("stage",value);
         sendStatus(1,data);
     }
-    @Override public void onCreate(Bundle args){super.onCreate(args);start();}
+    private boolean online=false;
+    @Override public void onCreate(Bundle args){
+        super.onCreate(args);
+        online=args!=null&&"yes".equals(args.getString("online"));
+        start();
+    }
     @Override public void onStart(){
         Bundle out=new Bundle();
         try{
@@ -80,6 +85,20 @@ public class ModelProbe extends Instrumentation {
             activity=startActivitySync(intent);
             waitForIdleSync();
             await("How can I help[?]",10000);
+            if(online){
+                // A public release must also be able to reach the shared service.
+                java.lang.reflect.Method request=activity.getClassLoader().loadClass("in.ayaan.optimus.Assistant")
+                    .getDeclaredMethod("request",String.class,String.class,String.class);
+                request.setAccessible(true);
+                org.json.JSONObject reply=(org.json.JSONObject)request.invoke(null,"https://optimus-chat.vercel.app/api/research",
+                    "{\"question\":\"latest Python version\"}",null);
+                if(!reply.getString("reply").contains("[1]")||reply.getJSONArray("sources").length()<1)
+                    throw new AssertionError("No live Python release evidence");
+                step("Live research endpoint returned cited evidence");
+                out.putString("result","ANDROID_RESEARCH_PASS");
+                finish(Activity.RESULT_OK,out);
+                return;
+            }
             await("Research",5000);
             java.lang.reflect.Method route=activity.getClassLoader().loadClass("in.ayaan.optimus.Chat").getDeclaredMethod("online",String.class);
             route.setAccessible(true);
@@ -128,18 +147,10 @@ public class ModelProbe extends Instrumentation {
             await("Ask OPTIMUS",5000);
             click("Today");
             await("Review",5000);
-            // A public release must also be able to reach the shared service.
-            java.lang.reflect.Method request=activity.getClassLoader().loadClass("in.ayaan.optimus.Assistant")
-                .getDeclaredMethod("request",String.class,String.class,String.class);
-            request.setAccessible(true);
-            org.json.JSONObject reply=(org.json.JSONObject)request.invoke(null,"https://optimus-chat.vercel.app/api/research",
-                "{\"question\":\"latest Python version\"}",null);
-            if(!reply.getString("reply").contains("[1]")||reply.getJSONArray("sources").length()<1)
-                throw new AssertionError("No live Python release evidence");
-            step("Live research endpoint returned cited evidence");
             out.putString("result","ANDROID_FULL_PASS");
             finish(Activity.RESULT_OK,out);
         }catch(Throwable e){
+            if(e.getCause()!=null)e=e.getCause();
             out.putString("failure",e instanceof AssertionError ? e.getMessage():e.getClass().getName());
             finish(Activity.RESULT_CANCELED,out);
         }
