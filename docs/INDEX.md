@@ -11,8 +11,9 @@
 | Install the Windows desktop preview | [4B and Mini downloads, setup and verification](WINDOWS_APP.md) |
 | Run Python edition | [Windows setup](../README.md#quick-start-on-windows) |
 | Try rollback and undo | [Reviewer guide](reviewer-guide.md) · [Demo source](../scripts/demo.py) |
-| Run Chat 2.0 | [Web guide](../web/README.md) |
-| Install Android preview | [Release and checksums](https://github.com/syedayaan110/OPTIMUS/releases/tag/android-v0.5.0-preview1) |
+| Inspect routing, search, file handling and test evidence | [Intelligence audit](INTELLIGENCE.md) |
+| Run Chat 2.1 | [Web guide](../web/README.md) |
+| Install Android preview | [Android install and verification](ANDROID_APP.md) |
 | Review system design | [Architecture](architecture.md) |
 | Review privacy and safety | [Threat model](threat-model.md) |
 | Inspect tests | [Test directory](../tests/) · [CI](https://github.com/syedayaan110/OPTIMUS/actions/workflows/ci.yml) |
