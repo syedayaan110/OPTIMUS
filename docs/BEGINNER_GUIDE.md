@@ -4,7 +4,7 @@
 
 ## 1. What does it do?
 
-Imagine a notebook that understands commands such as "task Review Python" and "expense 45 tea". OPTIMUS is an experimental personal assistant that can store these records locally, combine commands and undo a previous successful change. The separate Chat 2.0 interface adds conversational model access. It is not a finished universal assistant.
+Imagine a notebook that understands commands such as "task Review Python" and "expense 45 tea". OPTIMUS is an experimental personal assistant that can store these records locally, combine commands and undo a previous successful change. The separate Chat 2.1 interface adds conversational model access. It is not a finished universal assistant.
 
 | Term | Simple meaning |
 | --- | --- |
@@ -23,15 +23,15 @@ Imagine a notebook that understands commands such as "task Review Python" and "e
 | Install a Windows app with a built-in offline model | [Windows 4B and Mini](WINDOWS_APP.md) |
 | Try commands without installing software | [Historical notebook demo](https://optimus-ayaan.vercel.app/) |
 | Try actual local task storage and undo | [Offline Python walkthrough](#4-run-the-local-python-edition) |
-| Chat with a language model | [Chat 2.0 walkthrough](#6-chat-20) |
-| Inspect Android experiments | [Android release](https://github.com/syedayaan110/OPTIMUS/releases/tag/android-v0.5.0-preview1) |
+| Chat with a language model | [Chat 2.1 walkthrough](#6-chat-21) |
+| Inspect Android experiments | [Android release](https://github.com/syedayaan110/OPTIMUS/releases/tag/android-v0.6.0-preview1) |
 | Review future development | [Draft workspace PR](https://github.com/syedayaan110/OPTIMUS/pull/4) |
 
 These are different editions. A feature shown in one is not automatically available in the others.
 
 ### Get the Windows app without a terminal
 
-Choose **one** Windows download · [4B · 1.93 GB](https://github.com/syedayaan110/OPTIMUS/releases/download/windows-v0.5.0-preview1/OPTIMUS-AI-0.5-Windows-4B-x64.exe) · [Mini · 535 MB](https://github.com/syedayaan110/OPTIMUS/releases/download/windows-v0.5.0-preview1/OPTIMUS-AI-0.5-Windows-Mini-x64.exe). Open the installer, select **Install**, then open **OPTIMUS AI** from Start. If Windows blocks this unsigned preview, keep its protection enabled. See [the illustrated guide](WINDOWS_APP.md) for signatures, checksums and prerequisites.
+Choose **one** Windows download · [4B · 1.93 GB](https://github.com/syedayaan110/OPTIMUS/releases/download/windows-v0.6.0-preview1/OPTIMUS-AI-0.6-Windows-4B-x64.exe) · [Mini · 535 MB](https://github.com/syedayaan110/OPTIMUS/releases/download/windows-v0.6.0-preview1/OPTIMUS-AI-0.6-Windows-Mini-x64.exe). Open the installer, select **Install**, then open **OPTIMUS AI** from Start. If Windows blocks this unsigned preview, keep its protection enabled. See [the illustrated guide](WINDOWS_APP.md) for signatures, checksums and prerequisites.
 
 Type a short question and press **Enter**. Open **Private notebook** to save tasks. The PowerShell walkthrough in section 4 covers the separate Python version and is unnecessary for the installed Windows app.
 
@@ -126,7 +126,9 @@ Read in this order:
 6. [Router](../optimus/router.py): optional model routing.
 7. [Architecture](architecture.md) and [threat model](threat-model.md): deeper design and limitations.
 
-## 6. Chat 2.0
+## 6. Chat 2.1
+
+Open [OPTIMUS](https://optimus-chat.vercel.app). Try **17 times 9**, then **Research sleep deprivation and memory**. Open a citation and check the actual passage. To try a document, select **＋ File**, choose a small text file and ask a specific question. The [validation record](INTELLIGENCE.md) explains which tests used a real provider.
 
 The chat interface is separate from the command assistant; ordinary chat does not control your desktop. See [web instructions](../web/README.md).
 
@@ -134,10 +136,11 @@ The chat interface is separate from the command assistant; ordinary chat does no
 - Local PC mode: requires Node.js 22, Ollama and a model your hardware can handle.
 - Cloud mode: requires your own Vercel AI Gateway key on the hosted deployment; requests may incur charges. Do not share keys.
 
-For local PC mode, install Node.js 22 and [Ollama](https://ollama.com/download), start Ollama and run from the repository root:
+For local PC mode, install Node.js 22 and [Ollama](https://ollama.com/download), start Ollama and open PowerShell in the repository root. If Qwen3 0.6B is missing, run `ollama pull qwen3:0.6b` once.
 
 ~~~powershell
-ollama pull qwen3:4b
+ollama list
+$env:OPTIMUS_FAST_MODEL = "qwen3:0.6b"
 node web/local.mjs
 ~~~
 
@@ -145,7 +148,9 @@ Open http://127.0.0.1:8787, select Local PC (Ollama) in settings, and send a sim
 
 ## 7. Android preview
 
-The [release](https://github.com/syedayaan110/OPTIMUS/releases/tag/android-v0.5.0-preview1) includes an approximately 1.94 GB experimental APK and checksum file. Read the release notes before installing, verify the downloaded checksum, and use a test device. Do not bypass device security protections. Physical-device performance and compatibility remain unverified.
+Read the [Android installation guide](ANDROID_APP.md) before downloading. Keep the previous installation until you have confirmed your backup and the new app. Native chat transfer moves the last complete exchange. It leaves the encrypted notebook separate.
+
+The [release](https://github.com/syedayaan110/OPTIMUS/releases/tag/android-v0.6.0-preview1) includes an approximately 1.94 GB experimental APK and checksum file. Read the release notes before installing, verify the downloaded checksum, and use a test device. Do not bypass device security protections. Physical-device performance and compatibility remain unverified.
 
 ## 8. Test and troubleshoot
 

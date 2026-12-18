@@ -51,6 +51,6 @@ If the model is missing, run `ollama pull qwen3:0.6b` once. Open [the local app]
 
 ## Verification and deployment
 
-From `web`, run `npm test`, `node --check public/app.js` and `node --check local.mjs`. For UI tests start the launcher, then run `python browser_test.py` with Python Playwright and Chromium installed. The UI tests intercept provider requests and use synthetic data. To check live sources, repeat the first three prompts above. The full validation record lists which tests used a real provider.
+From `web`, run `npm test`, `node --check public/app.js` and `node --check local.mjs`. For UI tests start the launcher, then run `python browser_test.py` with Python Playwright and Chromium installed. The UI tests intercept provider requests and use synthetic data. Run `node smoke.mjs` for the seven fixed public research checks, then repeat the first three prompts above. The full validation record lists which tests used a real provider.
 
 The Vercel project uses the `web` directory as root, `public` as output and the two Node functions in `api/`. Include `retrieval.js` and `public/intelligence.js` with the functions. Deploy a protected preview, check sources, tests, file privacy and layout, then publish the same files to production. The Vercel project is managed separately from the GitHub merge. No server credential is necessary.
