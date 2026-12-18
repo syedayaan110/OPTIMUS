@@ -12,7 +12,7 @@ assert 1_886_997_792 < apk.stat().st_size < 2**31
 subprocess.run([bt / "apksigner", "verify", "--verbose", "--print-certs", apk],check=True)
 subprocess.run([bt / "zipalign", "-c", "4", apk],check=True)
 info = subprocess.check_output([bt / "aapt","dump","badging",apk],text=True)
-for item in ("name='in.ayaan.optimus.full05'", "versionName='0.5.0-preview1'",
+for item in ("name='in.ayaan.optimus.full06'", "versionName='0.6.0-preview1'",
              "name='in.ayaan.optimus.Main'", "sdkVersion:'28'", "targetSdkVersion:'35'"):
     assert item in info,item
 permissions={line.split("android.permission.")[1].split("'")[0] for line in info.splitlines() if line.startswith("uses-permission")}

@@ -18,7 +18,7 @@ def check_pe(path):
 run(tools/"apksigner","verify","--verbose",apk)
 run(tools/"zipalign","-c","4",apk)
 manifest=run(tools/"aapt","dump","badging",apk)
-assert "name='in.ayaan.optimus.full05'" in manifest and "name='in.ayaan.optimus.Main'" in manifest
+assert "name='in.ayaan.optimus.full06'" in manifest and "name='in.ayaan.optimus.Main'" in manifest
 assert "sdkVersion:'28'" in manifest and "targetSdkVersion:'35'" in manifest
 assert {x for x in manifest.splitlines() if x.startswith('uses-permission')} == {
     "uses-permission: name='android.permission.INTERNET'",
@@ -26,7 +26,7 @@ assert {x for x in manifest.splitlines() if x.startswith('uses-permission')} == 
     "uses-permission: name='android.permission.FOREGROUND_SERVICE'",
     "uses-permission: name='android.permission.FOREGROUND_SERVICE_MICROPHONE'",
     "uses-permission: name='android.permission.POST_NOTIFICATIONS'"}
-assert "versionName='0.5.0-preview1'" in manifest
+assert "versionName='0.6.0-preview1'" in manifest
 check_pe(setup)
 with tempfile.TemporaryDirectory() as out, zipfile.ZipFile(apk) as z:
     run(os.getenv("SEVEN_ZIP","7z"),'x',str(setup),'-o'+out)

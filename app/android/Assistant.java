@@ -124,7 +124,7 @@ final class Assistant {
             if(query!=null){
                 c.setDoOutput(true);c.setRequestMethod("POST");
                 c.setRequestProperty("Content-Type","application/json");
-                c.setRequestProperty("Authorization","Bearer "+token);
+                if(token!=null)c.setRequestProperty("Authorization","Bearer "+token);
                 try(OutputStream out=c.getOutputStream()){out.write(query.getBytes(UTF_8));}
             }
             if(c.getResponseCode()!=200)throw new IOException("Source unavailable.");

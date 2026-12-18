@@ -47,5 +47,5 @@ adb install --no-incremental --streaming app/dist/OPTIMUS.apk
 adb install --no-incremental app/dist/OptimusCheck.apk
 adb shell svc wifi disable
 adb shell svc data disable
-timeout 490 adb shell am instrument -w in.ayaan.optimus.full05.checks/in.ayaan.optimus.ModelProbe | tee "$RUNNER_TEMP/probe.log"
+timeout 490 adb shell am instrument -w in.ayaan.optimus.full06.checks/in.ayaan.optimus.ModelProbe | tee "$RUNNER_TEMP/probe.log"
 grep -q 'result=ANDROID_FULL_PASS' "$RUNNER_TEMP/probe.log"

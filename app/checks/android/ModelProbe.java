@@ -76,11 +76,16 @@ public class ModelProbe extends Instrumentation {
             if(!android.os.Build.FINGERPRINT.contains("generic")&&!android.os.Build.MODEL.contains("sdk")&&!android.os.Build.PRODUCT.contains("sdk"))
                 throw new AssertionError("Use a disposable emulator only");
             Intent intent=new Intent(Intent.ACTION_MAIN).setClassName(
-                "in.ayaan.optimus.full05","in.ayaan.optimus.Main").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                "in.ayaan.optimus.full06","in.ayaan.optimus.Main").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             activity=startActivitySync(intent);
             waitForIdleSync();
             await("How can I help[?]",10000);
-            step("Launcher opened");
+            await("Research",5000);
+            java.lang.reflect.Method route=activity.getClassLoader().loadClass("in.ayaan.optimus.Chat").getDeclaredMethod("online",String.class);
+            route.setAccessible(true);
+            if(!(Boolean)route.invoke(null,"latest Python release")||(Boolean)route.invoke(null,"what is Python?")||(Boolean)route.invoke(null,"offline current news"))
+                throw new AssertionError("Research routing");
+            step("Launcher and research route verified");
             fill("What is 2 + 2? Reply with just the digit.");
             long start=SystemClock.elapsedRealtime();
             click("Send");

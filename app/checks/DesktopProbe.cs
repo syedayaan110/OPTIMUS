@@ -27,6 +27,10 @@ class DesktopProbe {
         string name=await Js("$('modelName').textContent");
         if(!name.Contains(model))throw new Exception("Unexpected model "+name);
         Console.WriteLine("Native desktop launched, model "+name);
+        await Js("$('chatInput').value='latest Python version';$('chatSend').click()");
+        await Wait("$('reviewSearch').open && $('topic').textContent==='latest Python version'",5);
+        await Js("$('cancelSearch').click()");
+        await Wait("!$('reviewSearch').open && !$('turns').children.length",5);
         var timer=Stopwatch.StartNew();
         await Js("$('chatInput').value='What is 2 + 2? Reply with just the digit.';$('chatSend').click()");
         await Wait("!$('chatSend').disabled",260);

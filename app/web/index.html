@@ -26,15 +26,18 @@
 <button data-example="Draft a short formal email asking my professor to confirm the exam date."><b>03</b>Draft an email</button>
 </div></div>
 <div id="turns" role="log" aria-label="Messages" aria-live="off"></div>
+<dialog id="reviewSearch"><h3>Check public sources?</h3>
+<p>Send only this question to OPTIMUS and public search services. Keep personal details out.</p>
+<p id="topic"></p><div class="row"><button id="cancelSearch">Cancel</button><button id="localSearch">Stay offline</button><button id="runSearch" class="primary">Search</button></div></dialog>
 <form id="chatForm">
 <textarea aria-label="Message OPTIMUS" id="chatInput" rows="2" maxlength="500" placeholder="Message OPTIMUS…" dir="auto" spellcheck="false"></textarea>
 <div class="row chatControls">
 <div class="row"><button type="button" id="chatMic">Dictate</button><select aria-label="Voice language" id="chatLang"><option>en-IN</option><option>hi-IN</option><option>ur-PK</option><option>en-US</option></select>
 <button type="button" id="chatRead" disabled>Read aloud</button></div>
-<div class="row"><button type="button" id="chatStop" disabled>Stop</button><button class="primary" id="chatSend">Send ↑</button></div>
+<div class="row"><button type="button" id="chatResearch">Research</button><button type="button" id="chatStop" disabled>Stop</button><button class="primary" id="chatSend">Send ↑</button></div>
 </div></form>
 <div class="chatFoot"><span role="status" id="chatStatus"></span><span>Shift + Enter for a new line</span></div>
-<p class="fine">Replies may be inaccurate. Chat uses one previous exchange and clears when you open the notebook.</p>
+<p class="fine">Replies may be inaccurate. Chat uses two short exchanges and clears on opening the notebook. Research sends a reviewed topic online.</p>
 </section>
 <section id="gate">
 <div class="orb" aria-hidden="true"><i></i><i></i><i></i><i></i></div>

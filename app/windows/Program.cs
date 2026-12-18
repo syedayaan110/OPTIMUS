@@ -56,7 +56,17 @@ namespace Optimus {
                 core.Settings.AreBrowserAcceleratorKeysEnabled = false;
                 core.SetVirtualHostNameToFolderMapping("optimus.invalid", root, CoreWebView2HostResourceAccessKind.Deny);
                 core.NavigationStarting += (s,e) => { e.Cancel = e.Uri != Home; };
-                core.NewWindowRequested += (s,e) => { e.Handled = true; };
+                core.NewWindowRequested += (s,e) => {
+                    e.Handled = true;
+                    Uri uri;
+                    if (!e.IsUserInitiated || !Uri.TryCreate(e.Uri,UriKind.Absolute,out uri) ||
+                        uri.Scheme!="https" || !uri.IsDefaultPort || uri.UserInfo!="" ||
+                        uri.HostNameType!=UriHostNameType.Dns || uri.Host=="optimus.invalid") return;
+                    if(MessageBox.Show("Open this source in your browser?\\n"+uri.AbsoluteUri,
+                        "OPTIMUS",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
+                    try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(uri.AbsoluteUri){UseShellExecute=true}); }
+                    catch { MessageBox.Show("Could not open your browser."); }
+                };
                 core.PermissionRequested += (s,e) => { e.State = CoreWebView2PermissionState.Deny; };
                 core.DownloadStarting += (s,e) => { e.Cancel = true; };
                 core.WebMessageReceived += Receive;

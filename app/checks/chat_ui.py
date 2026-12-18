@@ -39,6 +39,15 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT/'web')
         page.click('#chatStop')
         page.evaluate("send({id:activeRequest-1,op:'bundled',text:'Late result'})")
         assert page.locator('.answer').last.inner_text()=='Stopped.'
+        page.fill('#chatInput','latest Python version')
+        page.click('#chatSend')
+        assert page.is_visible('#reviewSearch') and page.evaluate("wire.messages.at(-1).op!=='lookup'")
+        page.click('#runSearch')
+        assert page.evaluate("wire.messages.at(-1).op==='lookup' && wire.messages.at(-1).text==='latest Python version'")
+        page.evaluate("""send({id:activeRequest,op:'lookup',payload:JSON.stringify({reply:'Evidence [1]',sources:[
+            {title:'Python',url:'https://www.python.org/downloads/'},{title:'bad',url:'javascript:bad'}]})})""")
+        assert page.locator('.source').count()==1
+        assert page.get_attribute('.source','href')=='https://www.python.org/downloads/'
         page.click('#goNotebook')
         assert page.is_visible('#gate')
         assert not page.inner_text('#turns')

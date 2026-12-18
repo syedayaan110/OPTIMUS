@@ -51,7 +51,7 @@ public final class Main extends Activity {
     private static java.lang.ref.WeakReference<Main> front=new java.lang.ref.WeakReference<>(null);
     private static boolean pendingWake;
     private long currentJob;
-    private String prior="";
+    private String prior="",olderTurn="";
     static void woke(){
         Main m=front.get();
         if(m==null||!m.visible||m.book==null||!m.hasWindowFocus()||m.busy||m.dialog!=null&&m.dialog.isShowing()){
@@ -108,7 +108,23 @@ public final class Main extends Activity {
         input.setMinLines(2);input.setMaxLines(6);
         input.setContentDescription("Message OPTIMUS");
         LinearLayout controls=row(body);
-        button(controls,"Send",()->{
+        button(controls,"Send",()->submitChat(input,turns,false),true);
+        button(controls,"Research",()->submitChat(input,turns,true),false);
+        button(controls,"Stop",()->{silence();endWake();notice("Stopped.");},false);
+        quickAudio(input);
+    }
+    private void submitChat(EditText input,LinearLayout turns,boolean force){
+        if(currentJob!=0){notice("Wait for the answer or tap Stop.");return;}
+        String q=input.getText().toString().trim();
+        try{Assistant.check(q);}catch(IllegalArgumentException e){notice(e.getMessage());return;}
+        if(!force&&!Chat.online(q)){postChat(input,turns,false);return;}
+        dialog=new AlertDialog.Builder(this).setTitle("Check public sources?")
+            .setMessage("Send only this question to OPTIMUS and public search services. Keep personal details out.\\n\\n"+q)
+            .setNegativeButton("Cancel",null)
+            .setNeutralButton("Stay offline",(d,w)->postChat(input,turns,false))
+            .setPositiveButton("Search",(d,w)->postChat(input,turns,true)).show();
+    }
+    private void postChat(EditText input,LinearLayout turns,boolean lookup){
             if(currentJob!=0){notice("Wait for the answer or tap Stop.");return;}
             String question=input.getText().toString().trim();
             try{Assistant.check(question);}catch(IllegalArgumentException e){notice(e.getMessage());return;}
@@ -122,13 +138,46 @@ public final class Main extends Activity {
             label(card,"OPTIMUS",11,GREEN);
             TextView result=label(card,"",16,Color.WHITE);
             result.setTextIsSelectable(true);
-            generate(input,result);
+            if(lookup)lookup(question,result);else generate(input,result);
             input.setText("");input.clearFocus();
             android.view.inputmethod.InputMethodManager keyboard=getSystemService(android.view.inputmethod.InputMethodManager.class);
             if(keyboard!=null)keyboard.hideSoftInputFromWindow(input.getWindowToken(),0);
             result.post(()->scroll.fullScroll(View.FOCUS_DOWN));
-        },true);
-        button(controls,"Stop",()->{silence();endWake();notice("Stopped.");},false);
+    }
+    private void lookup(String question,TextView result){
+        silence();
+        int version=requestId;
+        generating=result;lastReply="";
+        result.setText("Reading public sources…");
+        network=requester.submit(()->{
+            try{
+                JSONObject response=Assistant.request("https://optimus-chat.vercel.app/api/research",
+                    new JSONObject().put("question",question).toString(),null);
+                String answer=response.getString("reply");
+                JSONArray sources=response.getJSONArray("sources");
+                android.text.SpannableStringBuilder text=new android.text.SpannableStringBuilder(answer);
+                for(int i=0;i<Math.min(sources.length(),6);i++){
+                    JSONObject item=sources.getJSONObject(i);
+                    java.net.URI url=new java.net.URI(item.getString("url"));
+                    if(!"https".equals(url.getScheme())||url.getHost()==null||url.getUserInfo()!=null||url.getPort()!=-1)continue;
+                    text.append("\n\n");
+                    int pos=text.length();
+                    text.append("["+(i+1)+"] "+item.getString("title")+" · "+url.getHost());
+                    text.setSpan(new android.text.style.URLSpan(url.toASCIIString()),pos,text.length(),android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                }
+                runOnUiThread(()->{
+                    if(requestId!=version)return;
+                    generating=null;lastReply=answer;
+                    result.setText(text);result.setLinkTextColor(GREEN);
+                    result.setMovementMethod(android.text.method.LinkMovementMethod.getInstance());
+                });
+            }catch(Exception e){runOnUiThread(()->{
+                if(requestId!=version)return;
+                generating=null;result.setText("I could not verify this online. Check your connection or try a shorter public topic.");
+            });}
+        });
+    }
+    private void quickAudio(EditText input){
         LinearLayout audio=row(body);
         button(audio,"Dictate",()->listen(input),false);
         Button lang=button(audio,language,()->{},false);
@@ -137,8 +186,8 @@ public final class Main extends Activity {
             lang.setText(language);
         });
         button(audio,"Read aloud",()->speak(lastReply),false);
-        label(body,"No API key or account. First reply unpacks 1.89 GB. Keep this screen open. Answers may be wrong. One previous exchange is used for context.",13,MUTED);
-        label(body,"0.5  ·  ANDROID PREVIEW",11,GREEN);
+        label(body,"No API key or account. First reply unpacks 1.89 GB. Keep this screen open. Answers may be wrong. Two short local exchanges are used for context. Research asks before sending your question online.",13,MUTED);
+        label(body,"0.6  ·  ANDROID PREVIEW",11,GREEN);
     }
     private void generate(EditText input,TextView result){
         String question=input.getText().toString().trim();
@@ -153,7 +202,7 @@ public final class Main extends Activity {
         int version=requestId;
         long job=sequence.incrementAndGet();
         currentJob=job;generating=result;lastReply="";
-        String prompt=Chat.prompt(question,prior);
+        String prompt=Chat.prompt(question,olderTurn+prior);
         int limit=deep?160:80;
         result.setText("Preparing the offline model… Tap Stop to cancel.");
         network=inference.submit(()->{
@@ -175,7 +224,7 @@ public final class Main extends Activity {
                 runOnUiThread(()->{
                     if(requestId!=version)return;
                     currentJob=0;generating=null;
-                    prior=Chat.turn(question,answer);
+                    olderTurn=prior;prior=Chat.turn(question,answer);
                     lastReply=answer;
                     result.setText(answer);
                     result.announceForAccessibility("Answer ready.");
@@ -281,7 +330,7 @@ public final class Main extends Activity {
         button(audio,"Read aloud",()->speak(result.getText().toString()),false);
         button(audio,"AI server",()->reviewRequest(input,result,true),false);
         body.addView(result);
-        label(body,"Offline chat uses Qwen3-4B and one previous exchange. Ask locally searches your entries. Public research collects source excerpts and paper links.",13,MUTED);
+        label(body,"Offline chat uses Qwen3-4B and two short exchanges. Ask locally searches your entries. Public research collects source excerpts and paper links.",13,MUTED);
     }
     private void reviewRequest(EditText input,TextView result,boolean server){
         final String q=input.getText().toString().trim();
@@ -355,7 +404,7 @@ public final class Main extends Activity {
         return row;
     }
     private void page(){
-        silence();wakeInput=null;prior="";lastReply="";scroll.removeAllViews();
+        silence();wakeInput=null;olderTurn=prior="";lastReply="";scroll.removeAllViews();
         body=layout(false);
         body.setGravity(Gravity.TOP);
         body.setPadding(dp(18),dp(18),dp(18),dp(32));

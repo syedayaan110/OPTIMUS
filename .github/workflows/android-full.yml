@@ -1,7 +1,7 @@
 name: Android full preview
 on:
   push:
-    branches: [preview/android-4b]
+    branches: [preview/intelligence]
     paths:
       - 'app/android/**'
       - 'app/checks/android/**'
@@ -91,7 +91,7 @@ jobs:
           export SIGN_PASS="$(openssl rand -hex 32)"
           echo "::add-mask::$SIGN_PASS"
           trap 'rm -f "$SIGN_KEY"' EXIT
-          keytool -genkeypair -keystore "$SIGN_KEY" -storetype PKCS12 -storepass:env SIGN_PASS -alias preview -keyalg RSA -keysize 3072 -validity 10000 -dname "CN=OPTIMUS Android Preview 0.5"
+          keytool -genkeypair -keystore "$SIGN_KEY" -storetype PKCS12 -storepass:env SIGN_PASS -alias preview -keyalg RSA -keysize 3072 -validity 10000 -dname "CN=OPTIMUS Android Preview 0.6"
           bash app/android/build.sh
           bash app/checks/android/build.sh
           python app/checks/android/verify.py
@@ -100,14 +100,14 @@ jobs:
       - name: Install and test offline generation, stop and encrypted notebook
         run: bash app/checks/android/emulator.sh
       - name: Publish the verified public preview
-        if: github.repository == 'syedayaan110/OPTIMUS' && github.ref == 'refs/heads/preview/android-4b' && startsWith(github.event.head_commit.message, 'Publish Android preview 0.5')
+        if: github.repository == 'syedayaan110/OPTIMUS' && github.ref == 'refs/heads/preview/intelligence' && startsWith(github.event.head_commit.message, 'Publish OPTIMUS 0.6 preview')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
           cd app/dist
-          mv OPTIMUS.apk OPTIMUS-AI-0.5-Android.apk
-          sha256sum OPTIMUS-AI-0.5-Android.apk | tee SHA256SUMS.txt
-          gh release create android-v0.5.0-preview1 OPTIMUS-AI-0.5-Android.apk SHA256SUMS.txt \
+          mv OPTIMUS.apk OPTIMUS-AI-0.6-Android.apk
+          sha256sum OPTIMUS-AI-0.6-Android.apk | tee SHA256SUMS.txt
+          gh release create android-v0.6.0-preview1 OPTIMUS-AI-0.6-Android.apk SHA256SUMS.txt \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
-            --title 'OPTIMUS AI for Android · 0.5 preview' --notes-file ../android/RELEASE.md
+            --title 'OPTIMUS AI for Android · 0.6 preview' --notes-file ../android/RELEASE.md

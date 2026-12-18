@@ -71,7 +71,7 @@ def build():
         print("Preparing",edition,flush=True)
         command(sys.executable,"windows/prepare_model.py",CACHE,edition)
         command(compiler,"/Qp","/DEdition="+edition,"windows/installer.iss")
-        exe=OUT/("OPTIMUS-AI-0.5-Windows-"+edition+"-x64.exe")
+        exe=OUT/("OPTIMUS-AI-0.6-Windows-"+edition+"-x64.exe")
         if not (400_000_000 < exe.stat().st_size < 2**31):
             raise ValueError("Unexpected installer size")
         print(exe.name,exe.stat().st_size,flush=True)

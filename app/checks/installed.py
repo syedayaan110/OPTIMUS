@@ -19,7 +19,7 @@ def run(*args,cwd=ROOT,timeout=150):
     subprocess.run([str(a) for a in args],check=True,cwd=cwd,timeout=timeout)
 
 def verify(edition,model,expected):
-    setup=OUT/("OPTIMUS-AI-0.5-Windows-"+edition+"-x64.exe")
+    setup=OUT/("OPTIMUS-AI-0.6-Windows-"+edition+"-x64.exe")
     if APP.exists():
         raise RuntimeError("Expected a clean test installation")
     os.environ["WEBVIEW2_USER_DATA_FOLDER"]=str(Path(os.environ["RUNNER_TEMP"])/("TestProfile"+edition))

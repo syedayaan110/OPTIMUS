@@ -2,6 +2,11 @@ package in.ayaan.optimus;
 
 /** Qwen3 non-thinking template. The model receives no vault data or tools. */
 final class Chat {
+    static boolean online(String q){
+        String s=q.toLowerCase(java.util.Locale.ROOT);
+        return s.matches("(?s).*(\\b(latest|current|currently|recent|today|right now|live news|abhi|aaj|who won|price|weather|verify|research|search online|web search|sources|official docs|fact[- ]?check)\\b|تازہ|آج).*")
+            && !s.matches("(?s).*\\b(offline|no web|do not search|don't search|draft|write)\\b.*");
+    }
     static String plain(String value){
         return value.replace("<|","< |").replace("|>","| >");
     }

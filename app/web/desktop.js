@@ -1,7 +1,7 @@
 'use strict';
 // The installed host reports its model. Browsers retain the standalone notebook.
 if(bridge){
-  let current=null, previousTurn='', lastAnswer='';
+  let current=null, previousTurn='', older='', lastAnswer='';
   const status=text=>{$('chatStatus').textContent=text;};
   const ready=()=>{
     current=null;
@@ -16,7 +16,7 @@ if(bridge){
   };
   window.resetDesktopChat=()=>{
     stop();
-    previousTurn=lastAnswer='';
+    older=previousTurn=lastAnswer='';
     clear($('turns'));
     $('chatInput').value='';
     show('welcome');
@@ -67,11 +67,23 @@ if(bridge){
       $('chatForm').requestSubmit();
     }
   };
-  $('chatForm').onsubmit=e=>{
-    e.preventDefault();
+  const online=q=>/\b(latest|currently|recent|current|live news|today|right now|aaj|abhi|fact[- ]?check|verify|research|web search|search online|sources|official docs|price|weather|who won)\b|تازہ|آج/i.test(q)&&!/\b(offline|no web|do not search|don't search|draft|write)\b/i.test(q);
+  const request=force=>{
     if(current)return;
     const q=$('chatInput').value.trim();
     try{Assistant.check(q);}catch(err){status(err.message);return;}
+    if(!force&&!online(q))return ask(q,false);
+    $('topic').textContent=q;
+    $('reviewSearch').showModal();
+    $('cancelSearch').onclick=()=>$('reviewSearch').close();
+    for(const id of ['localSearch','runSearch'])$(id).onclick=()=>{
+      $('reviewSearch').close();ask(q,id==='runSearch');
+    };
+  };
+  $('chatResearch').onclick=()=>request(true);
+  $('chatForm').onsubmit=e=>{e.preventDefault();request(false);};
+  const ask=(q,lookup)=>{
+    if(current)return;
     show('welcome',false);
     const list=$('turns');
     const turn=element('article',list,'','turn');
@@ -82,8 +94,14 @@ if(bridge){
     if(list.children.length>6)list.firstElementChild.remove();
     $('chatInput').value='';
     lastAnswer='';
-    status('Generating on this laptop…');
-    start('bundled',{text:previousTurn?previousTurn+' User '+q:q,deep:true},output,q);
+    if(lookup){
+      status('Checking public sources…');
+      output.textContent='Reading sources…';
+      start('lookup',{text:q},output,q);
+    }else{
+      status('Generating on this laptop…');
+      start('bundled',{text:previousTurn?older+previousTurn+' User '+q:q,deep:true},output,q);
+    }
     $('chatInput').focus();
     list.scrollTop=list.scrollHeight;
   };
@@ -101,6 +119,21 @@ if(bridge){
       status(output?'No complete answer.':m.error);
       ready();return;
     }
+    if(m.op==='lookup'&&output){
+      try{
+        const data=JSON.parse(m.payload);
+        if(!Array.isArray(data.sources)||!data.reply)throw Error();
+        output.textContent=lastAnswer=data.reply;
+        for(const [i,item] of data.sources.slice(0,6).entries()){
+          const url=new URL(item.url);
+          if(url.protocol!=='https:'||url.username||url.password||url.port)continue;
+          const link=element('a',output.parentNode,'['+(i+1)+'] '+item.title+' · '+url.hostname,'source');
+          link.href=url.href; link.target='_blank'; link.rel='noopener noreferrer';
+        }
+        status(data.sources.length?'Evidence excerpts · verify the linked sources':'No relevant evidence found.');
+      }catch{status('No verified response.');output.textContent='Could not read the sources.';}
+      ready();return;
+    }
     if(output){
       const list=$('turns'),nearEnd=list.scrollTop+list.clientHeight>=list.scrollHeight-60;
       const answer=m.op==='partial'?m.text:m.text.slice(m.text.indexOf('\n')+1);
@@ -108,7 +141,8 @@ if(bridge){
       if(nearEnd)list.scrollTop=list.scrollHeight;
       if(m.op==='partial')return;
       lastAnswer=answer;
-      previousTurn=('User '+question.slice(0,220)+' Assistant '+answer.slice(0,380));
+      older=previousTurn?previousTurn+' ':'';
+      previousTurn=('User '+question.slice(0,120)+' Assistant '+answer.slice(0,180));
       status('Ready for a follow-up');
     }else if(m.op==='dictate'){
       $('chatInput').value=m.text.slice(0,500);

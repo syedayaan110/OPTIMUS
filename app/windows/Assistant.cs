@@ -113,6 +113,11 @@ namespace Optimus {
         }
         private static object Answer(Request r,CancellationToken ct){
             var json=new JavaScriptSerializer();
+            if(r.op=="lookup"){
+                var body=json.Serialize(new{question=r.text});
+                var payload=Fetch("https://optimus-chat.vercel.app/api/research",body,null,ct);
+                return new{id=r.id,op=r.op,payload};
+            }
             if(r.op=="research"){
                 var q=Uri.EscapeDataString(r.text);
                 string wiki="{}",cross="{}";
