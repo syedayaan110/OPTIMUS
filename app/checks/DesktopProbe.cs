@@ -35,7 +35,7 @@ class DesktopProbe {
         await Js("$('chatInput').value='What is 2 + 2? Reply with just the digit.';$('chatSend').click()");
         await Wait("!$('chatSend').disabled",260);
         string result=await Js("document.querySelector('.answer')?.textContent.trim()");
-        if(result!="\"4\"" && result!="\"4.\"") throw new Exception("Arithmetic reply failed, length "+result.Length);
+        if(result!="\"4\"" && result!="\"4.\"") throw new Exception("Arithmetic test returned "+result);
         Console.WriteLine("Verified local answer 4 in "+timer.ElapsedMilliseconds+" ms");
         await Js("$('chatInput').value='Write a story about the ocean.';$('chatSend').click()");
         await Task.Delay(350);

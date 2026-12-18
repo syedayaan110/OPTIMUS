@@ -42,12 +42,16 @@ namespace Optimus {
         }
         private static string Generate(string query,bool deep,CancellationToken cancel,Action<string> update=null){
             // No prompt, token or notebook in process arguments or temporary files.
+            // If explicitly requested, constrain the output alphabet, never the answer.
+            var numeric=Regex.IsMatch(query,@"(?i)\b(?:just|only)(?: the| a)? (?:digit|number|integer)s?[.!? ]*$")
+                && Regex.IsMatch(query,@"\d\s*[-+*/×÷]\s*\d");
             var options=new ProcessStartInfo{
                 FileName=Path.Combine(ModelDir,"llama-completion.exe"),
                 WorkingDirectory=ModelDir,
                 Arguments="-m qwen.gguf -c 2048 -n "+(deep?"320":"128")+
                   " -t 2 -tb 2 --no-warmup --offline --simple-io --no-display-prompt -st -cnv --no-escape --color off "+
                   (ModelName()=="Qwen3 4B"?"--jinja --chat-template-file chat.jinja ":"")+
+                  (numeric?"--grammar \"root ::= [-]? [0-9]+ ([.] [0-9]+)?\" ":"")+
                   "--seed 2026 --temp 0.2 --repeat-penalty 1.1 -sys \"You are OPTIMUS. Answer directly and briefly in the language requested. Admit uncertainty. You cannot browse, change files or perform actions.\"",
                 UseShellExecute=false,CreateNoWindow=true,
                 RedirectStandardInput=true,RedirectStandardOutput=true,RedirectStandardError=true,
