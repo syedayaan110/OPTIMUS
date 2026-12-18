@@ -1,1 +1,223 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#111418"><title>OPTIMUS | Personal intelligence</title><link rel="stylesheet" href="/style.css"><link rel="manifest" href="/manifest.json"><script type="module" src="/app.js"></script></head><body><aside id="sidebar"><div class="brand"><span class="logo">◈</span> OPTIMUS <small>2.0</small></div><button id="new" class="new">＋ New chat</button><p class="eyebrow">CONVERSATIONS</p><nav id="history"></nav><div class="sidebottom"><button id="settings">⚙ Model settings</button><button id="export">↓ Export chat</button><button id="delete">⌫ Delete current chat</button><a href="https://github.com/syedayaan110/OPTIMUS" target="_blank" rel="noopener">↗ Source code</a><small>Built by Ayaan Hasan</small></div></aside><main><header><button id="menu" aria-label="Toggle sidebar">☰</button><div><b>OPTIMUS</b><span class="subtitle">Personal intelligence</span></div><button id="mode" title="Model settings">◉ Choose engine</button></header><div id="scroll"><section id="welcome"><div class="orb">◈</div><p class="eyebrow">YOUR INTELLIGENCE WORKSPACE</p><h1>What can I help with?</h1><p>Think, learn, write and build. One conversation at a time.</p><div class="suggestions"><button data-prompt="Explain Python functions to a beginner with examples.">⌘ <b>Learn to code</b><span>Understand difficult concepts</span></button><button data-prompt="Make a realistic study plan for my next seven days.">◷ <b>Plan my week</b><span>Turn goals into a schedule</span></button><button data-prompt="Help me brainstorm an AI project for my portfolio.">✦ <b>Build something</b><span>Explore ideas and projects</span></button><button data-prompt="Explain how a large language model works.">◎ <b>Explore a topic</b><span>Ask anything</span></button></div></section><section id="messages" aria-live="polite"></section></div><footer><div id="status" role="status">Select an engine to begin.</div><form id="composer"><textarea id="input" rows="2" maxlength="12000" placeholder="Message OPTIMUS…" aria-label="Message OPTIMUS"></textarea><div class="composebottom"><span>Enter to send · Shift+Enter for a new line</span><button type="button" id="stop" hidden>Stop</button><button type="submit" id="send" aria-label="Send message">↑</button></div></form><small>AI can make mistakes. Verify important information. Chats stay in this browser unless sent to your selected cloud provider.</small></footer></main><dialog id="dialog"><form method="dialog"><button class="close" aria-label="Close settings">×</button></form><h2>Intelligence engine</h2><p>Choose where your messages are processed.</p><label for="engine">Engine</label><select id="engine"><option value="browser">Local browser · Qwen3 4B (WebGPU)</option><option value="cloud">Cloud · Gemini Flash Lite via AI Gateway</option><option value="ollama">Local PC · Ollama (localhost app only)</option></select><div id="browserinfo"><p>Free inference on compatible GPUs. First use downloads several GB of model files. No cloud key required.</p><button id="load">Load 4B model</button></div><div id="cloudinfo" hidden><label for="key">Your Vercel AI Gateway API key</label><input id="key" type="password" autocomplete="off" placeholder="Enter your own key"><p>Key stays in page memory and is sent to the app’s HTTPS server and then Vercel AI Gateway for inference. Do not enter a key on untrusted copies of this site. Usage is billed against your provider account; free credits and limits may apply. <a href="https://vercel.com/docs/ai-gateway/authentication-and-byok" target="_blank" rel="noopener">Get a key</a>.</p></div><div id="ollamainfo" hidden><p>Run the supplied local launcher and install Qwen3 4B first. This mode does not work on Vercel.</p></div><button id="save">Apply settings</button><p class="fine">No device actions or live web search are enabled in this chat release.</p></dialog></body></html>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="theme-color" content="#111418" />
+    <title>OPTIMUS | Personal intelligence</title>
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="manifest" href="/manifest.json" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <aside id="sidebar">
+      <div class="brand">
+        <span class="logo">◈</span> OPTIMUS <small>2.1</small>
+      </div>
+      <button id="new" class="new">＋ New chat</button>
+      <p class="eyebrow">CONVERSATIONS</p>
+      <nav id="history"></nav>
+      <div class="sidebottom">
+        <button id="settings">⚙ Model settings</button
+        ><button id="export">↓ Export chat</button
+        ><button id="handoff">⇄ Transfer chat</button
+        ><button id="delete">⌫ Delete current chat</button
+        ><a
+          href="https://github.com/syedayaan110/OPTIMUS"
+          target="_blank"
+          rel="noopener"
+          >↗ Source code</a
+        ><small>Built by Ayaan Hasan</small>
+      </div>
+    </aside>
+    <main>
+      <header>
+        <button id="menu" aria-label="Toggle sidebar">☰</button>
+        <div>
+          <b>OPTIMUS</b><span class="subtitle">Personal intelligence</span>
+        </div>
+        <button id="mode" title="Model settings">◉ Choose engine</button>
+      </header>
+      <div id="scroll">
+        <section id="welcome">
+          <div class="orb">◈</div>
+          <p class="eyebrow">YOUR INTELLIGENCE WORKSPACE</p>
+          <h1>What can I help with?</h1>
+          <p>Think, learn, write and build. One conversation at a time.</p>
+          <div class="suggestions">
+            <button
+              data-prompt="Explain Python functions to a beginner with examples."
+            >
+              ⌘ <b>Learn to code</b
+              ><span>Understand difficult concepts</span></button
+            ><button
+              data-prompt="Make a realistic study plan for my next seven days."
+            >
+              ◷ <b>Plan my week</b
+              ><span>Turn goals into a schedule</span></button
+            ><button
+              data-prompt="Help me brainstorm an AI project for my portfolio."
+            >
+              ✦ <b>Build something</b
+              ><span>Explore ideas and projects</span></button
+            ><button data-prompt="Explain how a large language model works.">
+              ◎ <b>Explore a topic</b><span>Ask anything</span>
+            </button>
+          </div>
+        </section>
+        <section id="messages" aria-live="polite"></section>
+      </div>
+      <footer>
+        <div id="status" role="status">Select an engine to begin.</div>
+        <form id="composer">
+          <textarea
+            id="input"
+            rows="2"
+            maxlength="12000"
+            placeholder="Message OPTIMUS…"
+            aria-label="Message OPTIMUS"
+          ></textarea>
+          <div class="composebottom">
+            <select aria-label="Answer mode" id="strategy">
+              <option value="auto">Auto</option>
+              <option value="think">Think</option>
+              <option value="research">Research</option>
+              <option value="offline">No web</option>
+            </select>
+            <input
+              hidden
+              id="file"
+              type="file"
+              accept=".txt,.md,.csv,.json,.py,.js,.ts,.java,.log,.html,.css,.xml"
+            />
+            <button
+              id="attach"
+              type="button"
+              title="Read text, Markdown, CSV or code locally"
+            >
+              ＋ File
+            </button>
+            <span id="hint">Shift+Enter for a new line</span
+            ><button type="button" id="stop" hidden>Stop</button
+            ><button type="submit" id="send" aria-label="Send message">
+              ↑
+            </button>
+          </div>
+        </form>
+        <small
+          >Verify important answers. History stays in this browser. Review
+          public searches before sending.</small
+        >
+      </footer>
+    </main>
+    <dialog id="dialog">
+      <form method="dialog">
+        <button class="close" aria-label="Close settings">×</button>
+      </form>
+      <h2>Intelligence engine</h2>
+      <p>Choose where your messages are processed.</p>
+      <label for="engine">Engine</label
+      ><select id="engine">
+        <option value="browser">Local browser · Qwen3 4B (WebGPU)</option>
+        <option value="cloud">Cloud · Gemini Flash Lite via AI Gateway</option>
+        <option value="ollama">Local PC · Ollama (localhost app only)</option>
+      </select>
+      <div id="browserinfo">
+        <p>
+          Free inference on compatible GPUs. First use downloads several GB of
+          model files. No cloud key required.
+        </p>
+        <button id="load">Load 4B model</button>
+      </div>
+      <div id="cloudinfo" hidden>
+        <label
+          ><input type="checkbox" id="adaptive" /> Use Gemini 2.5 Flash for
+          harder tasks</label
+        >
+        <p>
+          May cost more than Flash Lite. The model can fall back to Lite if
+          Flash is unavailable.
+        </p>
+        <label for="key">Your Vercel AI Gateway API key</label
+        ><input
+          id="key"
+          type="password"
+          autocomplete="off"
+          placeholder="Enter your own key"
+        />
+        <p>
+          Key stays in page memory and is sent to the app’s HTTPS server and
+          then Vercel AI Gateway for inference. Do not enter a key on untrusted
+          copies of this site. Usage is billed against your provider account;
+          free credits and limits may apply.
+          <a
+            href="https://vercel.com/docs/ai-gateway/authentication-and-byok"
+            target="_blank"
+            rel="noopener"
+            >Get a key</a
+          >.
+        </p>
+      </div>
+      <div id="ollamainfo" hidden>
+        <p>
+          Run the local launcher with Ollama. OPTIMUS also checks for Qwen3 1.7B
+          and 0.6B. This mode does not work on Vercel.
+        </p>
+      </div>
+      <details>
+        <summary>Optional · broader web search</summary>
+        <label for="brave">Your Brave Search API key</label>
+        <input id="brave" type="password" autocomplete="off" />
+        <p>
+          Kept in memory. On approved searches the server also queries Brave
+          with your key. Your plan's limits and charges apply. Only sites on the
+          reading list can be opened.
+        </p>
+      </details>
+      <button id="save">Apply settings</button>
+      <p class="fine">
+        No device actions. Search uses public references, news, papers and
+        official documentation. Attached files never become search queries.
+      </p>
+    </dialog>
+    <dialog id="review">
+      <h2>Check public sources?</h2>
+      <p>
+        Only the text below will be sent to OPTIMUS and public search services.
+        Review the wording before continuing.
+      </p>
+      <textarea
+        rows="4"
+        id="searchText"
+        maxlength="500"
+        aria-label="Public query"
+      ></textarea>
+      <p id="notice"></p>
+      <form method="dialog">
+        <button value="cancel">Cancel</button>
+        <button value="direct">Skip web</button>
+        <button id="lookup" value="search">Search</button>
+      </form>
+    </dialog>
+    <dialog id="transfer">
+      <form method="dialog">
+        <button class="close" aria-label="Close transfer">×</button>
+      </form>
+      <h2>Transfer chat</h2>
+      <p>
+        Save an encrypted copy, move it to another device and import it there.
+        Use the same passphrase on both. The receiving browser keeps a local
+        history. Attachments, keys and file answers are excluded.
+      </p>
+      <label for="pass">Transfer passphrase · 12+ characters</label
+      ><input type="password" id="pass" autocomplete="off" maxlength="180" />
+      <p>
+        <button id="protect">Save encrypted copy</button>
+        <button id="restore">Import copy</button>
+      </p>
+      <input type="file" id="receive" accept=".optimus" hidden />
+      <p role="status" id="result"></p>
+    </dialog>
+  </body>
+</html>

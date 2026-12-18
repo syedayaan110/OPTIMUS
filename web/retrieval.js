@@ -1,0 +1,622 @@
+import {
+  terms,
+  match,
+  secret,
+  injection,
+  current,
+} from "./public/intelligence.js";
+
+const agent = "OptimusResearch/2.1 (https://github.com/syedayaan110/OPTIMUS)";
+const hosts = new Set([
+  "endoflife.date",
+  "europepmc.org",
+  "doi.org",
+  "en.wikipedia.org",
+  "www.ebi.ac.uk",
+  "api.crossref.org",
+  "docs.python.org",
+  "www.python.org",
+  "pypi.org",
+  "registry.npmjs.org",
+  "developer.mozilla.org",
+  "nodejs.org",
+  "feeds.bbci.co.uk",
+  "www.bbc.com",
+  "www.bbc.co.uk",
+  "www.theguardian.com",
+  "www.nasa.gov",
+  "api.search.brave.com",
+  "www.who.int",
+  "www.nature.com",
+  "www.un.org",
+  "react.dev",
+  "www.rbi.org.in",
+  "openai.com",
+  "www.anthropic.com",
+  "www.isro.gov.in",
+  "science.nasa.gov",
+  "www.pib.gov.in",
+  "www.espncricinfo.com",
+  "www.mea.gov.in",
+  "www.pmindia.gov.in",
+  "www.whitehouse.gov",
+  "www.cdc.gov",
+  "www.gov.uk",
+  "vercel.com",
+  "developer.android.com",
+  "learn.microsoft.com",
+  "www.aljazeera.com",
+  "www.thehindu.com",
+  "indianexpress.com",
+  "techcrunch.com",
+  "www.theverge.com",
+  "apnews.com",
+  "www.reuters.com",
+]);
+export function trusted(raw) {
+  try {
+    const u = new URL(raw);
+    if (
+      u.protocol === "https:" &&
+      !u.username &&
+      !u.password &&
+      !u.port &&
+      hosts.has(u.hostname)
+    )
+      return u;
+  } catch {}
+}
+async function read(url, signal, headers = {}) {
+  if (!trusted(url)) throw Error("Not a source");
+  const res = await fetch(url, {
+    signal: AbortSignal.any([signal, AbortSignal.timeout(5400)]),
+    redirect: "error",
+    headers: {
+      "User-Agent": agent,
+      Accept:
+        "text/html,application/json,application/rss+xml,application/xml;q=0.9,*/*;q=0.7",
+      ...headers,
+    },
+  });
+  if (!res.ok || !res.body) throw Error("Unavailable");
+  const reader = res.body.getReader(),
+    decoder = new TextDecoder();
+  let size = 0,
+    raw = "";
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > 1500000) throw Error("Large response");
+      raw += decoder.decode(value, { stream: true });
+    }
+    return raw + decoder.decode();
+  } finally {
+    await reader.cancel().catch(() => {});
+  }
+}
+const json = async (...args) => JSON.parse(await read(...args));
+function clean(s = "") {
+  return String(s)
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
+    .replace(/<[^>]{0,900}>/g, " ")
+    .replace(/&#8212;|&mdash;/g, "—")
+    .replace(/&ndash;/g, "–")
+    .replace(
+      /&(amp|nbsp|quot|apos|lt|gt|#39|#8217|#8211);/g,
+      (_, k) =>
+        ({
+          amp: "&",
+          nbsp: " ",
+          quot: '"',
+          apos: "'",
+          lt: "<",
+          gt: ">",
+          "#39": "'",
+          "#8217": "’",
+          "#8211": "–",
+        })[k],
+    )
+    .replace(/\s+/g, " ")
+    .trim();
+}
+const safe = (s) => !secret.test(s) && !injection.test(s);
+const collect = async (group) =>
+  (await Promise.allSettled(group)).flatMap((r) =>
+    r.status === "fulfilled" ? r.value : [],
+  );
+const esc = encodeURIComponent;
+const select = (txt, w) =>
+  txt
+    .split(/(?<=[.!?])\s+|\n+/u)
+    .map(clean)
+    .filter(
+      (t) =>
+        t.length >= 22 &&
+        safe(t) &&
+        !/(video can not be played|video cannot be played|enable javascript|cookie policy|sign up for|subscribe to|all rights reserved)/i.test(
+          t,
+        ),
+    )
+    .sort((a, b) => match(b, w) - match(a, w))
+    .slice(0, 3)
+    .join(" ")
+    .slice(0, 840);
+function source(title, url, text, kind, words, date = "", extra = {}) {
+  const passage = select(text, words);
+  title = clean(title).slice(0, 180);
+  const overlap = match(title + " " + passage, words);
+  const exact = terms(title).join(" ") === words.join(" ");
+  const score =
+    (exact ? 5 : 0) +
+    match(title, words) * 2 +
+    overlap +
+    (kind === "Official" ? 6 : 0);
+  if (
+    !passage ||
+    !title ||
+    !safe(title) ||
+    !safe(passage) ||
+    !trusted(url) ||
+    (kind !== "Official" &&
+      overlap < Math.min(3, Math.ceil(words.length * 0.65)))
+  )
+    return [];
+  return [{ title, url, text: passage, kind, date, score, ...extra }];
+}
+async function article(url, w, signal, kind = "Page", date = "") {
+  const html = (await read(url, signal)).replace(
+    /<(script|style|nav|footer|header|aside|form)\b[^>]*>[\s\S]*?<\/\1>/gi,
+    " ",
+  );
+  const name = clean(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]);
+  const paragraphs = Array.from(
+    html.matchAll(/<p\b[^>]*>([\s\S]{1,6000}?)<\/p>/gi),
+    (m) => clean(m[1]),
+  );
+  return source(name, url, paragraphs.join("\n"), kind, w, date);
+}
+async function wiki(w, signal, expand) {
+  const url =
+    "https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&generator=search&gsrlimit=4&prop=extracts%7Cinfo%7Cextlinks&ellimit=60&exintro=1&explaintext=1&exchars=1800&inprop=url&gsrsearch=" +
+    esc(w.join(" "));
+  const data = await json(url, signal);
+  const pages = (data.query?.pages || []).filter(
+    (p) =>
+      p.ns === 0 &&
+      p.extract &&
+      p.fullurl?.startsWith("https://en.wikipedia.org/wiki/"),
+  );
+  const refs = pages.flatMap((p) =>
+    source(p.title, p.fullurl, p.extract, "Reference", w),
+  );
+  if (!expand) return refs;
+  const urls = new Set();
+  for (const page of pages) {
+    if (!refs.some((r) => r.url === page.fullurl)) continue;
+    for (const { url } of page.extlinks || []) {
+      const u = trusted(url);
+      if (
+        !u ||
+        u.search ||
+        u.hash ||
+        u.pathname.length < 5 ||
+        /\.(pdf|jpg|png|zip|mp4)$/i.test(u.pathname) ||
+        u.hostname.startsWith("api.")
+      )
+        continue;
+      if (match(u.pathname, w) > 0) urls.add(u.href);
+    }
+  }
+  const more = await collect(
+    [...urls].slice(0, 2).map((url) => article(url, w, signal)),
+  );
+  return [...refs, ...more];
+}
+async function papers(w, signal) {
+  const results = await json(
+    "https://www.ebi.ac.uk/europepmc/webservices/rest/search?resultType=core&format=json&pageSize=5&query=" +
+      esc(w.join(" ") + " AND HAS_ABSTRACT:y"),
+    signal,
+  );
+  return (results.resultList?.result || [])
+    .filter(
+      (p) =>
+        p.abstractText &&
+        /^[a-z0-9]+$/i.test(p.id) &&
+        /^[A-Z]+$/.test(p.source),
+    )
+    .flatMap((p) =>
+      source(
+        p.title,
+        "https://europepmc.org/article/" + p.source + "/" + p.id,
+        clean(p.abstractText),
+        "Abstract",
+        w,
+        p.firstPublicationDate,
+      ),
+    );
+}
+async function crossref(w, signal) {
+  const result = await json(
+    "https://api.crossref.org/works?rows=5&filter=has-abstract:true&select=title,DOI,abstract,published&query.title=" +
+      esc(w.join(" ")),
+    signal,
+  );
+  return (result.message?.items || [])
+    .filter((p) => p.abstract && /^10\.\d{4,9}\/[^\s?#]+$/.test(p.DOI))
+    .flatMap((p) =>
+      source(
+        p.title?.[0],
+        "https://doi.org/" + p.DOI,
+        clean(p.abstract),
+        "Abstract",
+        w,
+        p.published?.["date-parts"]?.[0]?.join("-"),
+      ),
+    );
+}
+async function headlines(url, w, signal) {
+  const feed = await read(url, signal);
+  const items = feed
+    .split(/<item\b/)
+    .slice(1, 70)
+    .map((item) => {
+      const href = clean(item.match(/<link>([\s\S]*?)<\/link>/)?.[1]);
+      const title = clean(item.match(/<title>([\s\S]*?)<\/title>/)?.[1]);
+      const d = Date.parse(
+        clean(item.match(/<pubDate>([\s\S]*?)<\/pubDate>/)?.[1]),
+      );
+      return { href, title, d, score: match(title, w) };
+    })
+    .filter(
+      (x) =>
+        trusted(x.href) &&
+        x.d <= Date.now() + 600000 &&
+        x.d > Date.now() - 7 * 86400000 &&
+        (!w.length || x.score),
+    )
+    .sort((a, b) => b.score - a.score || b.d - a.d);
+  return collect(
+    items
+      .slice(0, 2)
+      .map((x) =>
+        article(
+          x.href,
+          w,
+          signal,
+          "News",
+          new Date(x.d).toISOString().slice(0, 10),
+        ),
+      ),
+  );
+}
+async function broad(q, w, signal, key) {
+  const data = await json(
+    "https://api.search.brave.com/res/v1/web/search?count=12&q=" + esc(q),
+    signal,
+    { "X-Subscription-Token": key, Accept: "application/json" },
+  );
+  return collect(
+    (data.web?.results || [])
+      .filter((r) => trusted(r.url) && !r.url.includes("?"))
+      .slice(0, 3)
+      .map((r) => article(r.url, w, signal)),
+  );
+}
+async function lifecycle(q, w, signal) {
+  const python = /\bpython\b/i.test(q),
+    slug = python ? "python" : "nodejs",
+    subject = python ? "Python" : "Node.js";
+  const url = "https://endoflife.date/api/" + slug + ".json";
+  const series = await json(url, signal);
+  const row = series.find(
+    (x) =>
+      /^\d+\.\d+\.\d+$/.test(x.latest) &&
+      Date.parse(x.latestReleaseDate) <= Date.now(),
+  );
+  if (!row) return [];
+  const version = (python ? "" : "v") + row.latest;
+  const text =
+    "The endoflife.date release tracker lists " +
+    subject +
+    " " +
+    version +
+    " for the newest release series, dated " +
+    row.latestReleaseDate +
+    ".";
+  return source(
+    subject + " release tracker",
+    url,
+    text,
+    "Release tracker",
+    w,
+    row.latestReleaseDate,
+    { subject, version },
+  );
+}
+async function versions(q, w, signal) {
+  const pkg = q.match(/\b(npm|pypi)(?: package)?\s+([a-z0-9][\w.-]{0,79})\b/i);
+  if (
+    pkg &&
+    !/^(latest|version|release|stable|registry|package)$/i.test(pkg[2])
+  ) {
+    const name = pkg[2].toLowerCase(),
+      npm = pkg[1].toLowerCase() === "npm";
+    const url = npm
+      ? "https://registry.npmjs.org/" + name + "/latest"
+      : "https://pypi.org/pypi/" + name + "/json";
+    const raw = await json(url, signal),
+      p = npm ? raw : raw.info;
+    if (!p || !/^[\w.+-]{1,60}$/.test(p.version)) return [];
+    const text =
+      (npm ? "npm" : "PyPI") +
+      " lists " +
+      p.name +
+      " version " +
+      p.version +
+      ". " +
+      clean(npm ? p.description : p.summary);
+    return source(
+      name + " · " + (npm ? "npm" : "PyPI"),
+      url,
+      text,
+      "Official",
+      w,
+      "",
+      { subject: name, version: p.version },
+    );
+  }
+  if (/\bpython\b/i.test(q)) {
+    const url = "https://www.python.org/downloads/";
+    const html = clean(await read(url, signal)),
+      v = html.match(
+        /(?:latest python 3 release\s*[-–]?\s*python|download python|latest version:\s*python)\s+(\d+\.\d+\.\d+)/i,
+      )?.[1];
+    if (v)
+      return source(
+        "Python downloads",
+        url,
+        "Python.org lists Python " + v + " as the latest release.",
+        "Official",
+        w,
+        "",
+        { subject: "Python", version: v },
+      );
+  }
+  if (/\bnode\.?js\b/i.test(q)) {
+    const url = "https://nodejs.org/dist/index.json",
+      releases = await json(url, signal);
+    const stable = releases.filter((r) => /^v\d+\.\d+\.\d+$/.test(r.version));
+    const current = stable[0],
+      lts = stable.find((r) => r.lts);
+    return source(
+      "Node.js releases",
+      url,
+      "Node.js lists " +
+        current.version +
+        " as the newest release and " +
+        lts.version +
+        " as the newest LTS release.",
+      "Official",
+      w,
+      current.date,
+      { subject: "Node.js", version: current.version },
+    );
+  }
+  return [];
+}
+export function summarize(sources, question) {
+  if (!sources.length)
+    return "I could not verify that from the available sources. Try a more specific subject or an official reference. I won’t guess.";
+  const dated = sources.some((s) => s.kind === "News" || s.version);
+  const distinct = new Set(
+    sources.map((s) => new URL(s.url).hostname.replace(/^www\./, "")),
+  );
+  const warning = [];
+  if (current.test(question) && !dated)
+    warning.push(
+      "I could not verify the current status. These are background sources.",
+    );
+  if (distinct.size === 1)
+    warning.push(
+      "Only one source domain responded with relevant evidence. Independent confirmation is missing.",
+    );
+  const claim = question.match(/\b(v?\d+\.\d+\.\d+)\b/)?.[1];
+  if (
+    claim &&
+    sources[0].version &&
+    /\b(?:latest|newest|current)\b/i.test(question)
+  ) {
+    const norm = (v) => v.replace(/^v/, "");
+    warning.unshift(
+      norm(claim) === norm(sources[0].version)
+        ? "The release number matches the published version [1]."
+        : "The proposed version differs from the published version [1].",
+    );
+  } else if (/\b(?:verify|true|fact[ -]?check)\b/i.test(question))
+    warning.push(
+      "The claim remains unverified. Compare the evidence before relying on it.",
+    );
+  for (const a of sources)
+    for (const b of sources.slice(sources.indexOf(a) + 1)) {
+      if (a.subject && a.subject === b.subject) {
+        if (a.version !== b.version)
+          warning.push(
+            "Conflicting versions for " +
+              a.subject +
+              " — check the release dates.",
+          );
+        else if (new URL(a.url).hostname !== new URL(b.url).hostname)
+          warning.push(
+            "Both release listings agree on " +
+              a.subject +
+              " " +
+              a.version +
+              ".",
+          );
+      }
+    }
+  return [
+    ...new Set(warning),
+    ...sources
+      .slice(0, 4)
+      .map(
+        (s, i) =>
+          (s.kind === "News" ? s.title + "\n" : "") +
+          s.text.slice(0, 340) +
+          (s.text.length > 340 ? "…" : "") +
+          " [" +
+          (i + 1) +
+          "]",
+      ),
+  ].join("\n\n");
+}
+export async function research(
+  question,
+  key,
+  signal = AbortSignal.timeout(12500),
+) {
+  const w = terms(question).filter(
+      (t) =>
+        ![
+          "breaking",
+          "headlines",
+          "yesterday",
+          "recently",
+          "aaj",
+          "ki",
+          "abhi",
+          "kya",
+          "hai",
+          "ka",
+          "taaza",
+          "تازہ",
+          "خبریں",
+          "آج",
+          "what",
+          "please",
+          "true",
+          "effects",
+          "does",
+          "says",
+          "said",
+        ].includes(t),
+    ),
+    news =
+      /\b(news|headlines|breaking|today|latest|yesterday|recent|aaj|abhi)\b|تازہ|خبریں|آج/i.test(
+        question,
+      );
+  const jobs = [];
+  if (w.length) {
+    jobs.push(
+      wiki(w, signal, !news && !/\b(version|pypi|npm)\b/i.test(question)),
+    );
+    if (/\b(version|latest|release|stable|npm|pypi)\b/i.test(question)) {
+      jobs.push(versions(question, w, signal));
+      if (
+        /\b(python|node\.?js)\b/i.test(question) &&
+        !/\b(npm|pypi)\b/i.test(question)
+      )
+        jobs.push(lifecycle(question, w, signal));
+    }
+    if (/\bpython\b/i.test(question)) {
+      const topics = {
+        asyncio: "library/asyncio",
+        pathlib: "library/pathlib",
+        datetime: "library/datetime",
+        json: "library/json",
+        sqlite3: "library/sqlite3",
+        functions: "tutorial/controlflow",
+        lists: "tutorial/datastructures",
+        tuples: "tutorial/datastructures",
+        pip: "installing/index",
+      };
+      const page =
+        topics[w.find((k) => Object.hasOwn(topics, k))] || "tutorial/index";
+      jobs.push(
+        article(
+          "https://docs.python.org/3/" + page + ".html",
+          w,
+          signal,
+          "Official",
+        ),
+      );
+    }
+    if (/\b(javascript|mdn|css|html|fetch api|promise)\b/i.test(question)) {
+      const page = /fetch/i.test(question)
+        ? "API/Fetch_API/Using_Fetch"
+        : /promise/i.test(question)
+          ? "JavaScript/Reference/Global_Objects/Promise"
+          : /css/i.test(question)
+            ? "CSS"
+            : /html/i.test(question)
+              ? "HTML"
+              : "JavaScript";
+      jobs.push(
+        article(
+          "https://developer.mozilla.org/en-US/docs/Web/" + page,
+          w,
+          signal,
+          "Official",
+        ),
+      );
+    }
+    if (
+      !news ||
+      /\b(research|papers|evidence|studies|science)\b/i.test(question)
+    )
+      jobs.push(crossref(w, signal), papers(w, signal));
+    if (key) jobs.push(broad(question, w, signal, key));
+  }
+  if (news)
+    for (const url of [
+      "https://feeds.bbci.co.uk/news/world/rss.xml",
+      "https://www.theguardian.com/world/rss",
+    ])
+      jobs.push(
+        headlines(
+          url,
+          w.filter((x) => x !== "headlines" && x !== "breaking"),
+          signal,
+        ),
+      );
+  let results = await collect(jobs);
+  if (results.some((r) => r.version))
+    results = results.filter((r) => r.version);
+  else if (
+    /\b(python|javascript|pypi|npm|node\.?js|mdn)\b/i.test(question) &&
+    results.some((r) => r.kind === "Official")
+  )
+    results = results.filter(
+      (r) =>
+        r.kind === "Official" ||
+        r.kind === "Page" ||
+        /programming language/i.test(r.title),
+    );
+  if (news && results.some((r) => r.kind === "News"))
+    results = results.filter((r) => r.kind === "News" || r.kind === "Official");
+  const used = new Set(),
+    titles = new Set(),
+    domains = new Set(),
+    first = [],
+    later = [];
+  for (const s of results.sort(
+    (a, b) => Number(!!b.version) - Number(!!a.version) || b.score - a.score,
+  )) {
+    const name = s.version ? s.url : terms(s.title).join(" ");
+    if (used.has(s.url) || titles.has(name)) continue;
+    used.add(s.url);
+    titles.add(name);
+    const host = new URL(s.url).hostname;
+    (domains.has(host) ? later : first).push(s);
+    domains.add(host);
+  }
+  const sources = [...first, ...later].slice(0, 6).map(({ score, ...s }) => s);
+  return {
+    sources,
+    reply: summarize(sources, question),
+    checked: new Date().toISOString(),
+  };
+}
