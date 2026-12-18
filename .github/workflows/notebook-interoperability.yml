@@ -1,0 +1,39 @@
+name: Encrypted notebook interoperability
+on:
+  push:
+    branches: [preview/intelligence]
+    paths:
+      - '.github/workflows/notebook-interoperability.yml'
+      - 'app/android/*.java'
+      - 'app/web/*.js'
+      - 'app/windows/PeerHost.cs'
+      - 'app/checks/**'
+permissions:
+  contents: read
+jobs:
+  pairing:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Prepare isolated Java, C# and Node checks
+        run: |
+          set -eu
+          javac -version
+          sudo apt-get update -qq
+          sudo apt-get install --no-install-recommends -y mono-mcs mono-runtime
+          cd "$RUNNER_TEMP"
+          curl --fail --silent --show-error --retry 2 https://repo.maven.apache.org/maven2/org/json/json/20240303/json-20240303.jar -o json.jar
+          echo '3cf6cd6892e32e2b4c1c39e0f52f5248a2f5b37646fdfbb79a66b46b618414ed  json.jar' | sha256sum --check
+          echo "JSON_JAR=$RUNNER_TEMP/json.jar" >> "$GITHUB_ENV"
+      - name: Read and update a disposable encrypted backup in both directions
+        working-directory: app
+        run: sh checks/interop.sh
+      - name: Test phone and desktop sync over loopback
+        working-directory: app
+        run: bash checks/peer.sh
