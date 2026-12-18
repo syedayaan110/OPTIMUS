@@ -15,7 +15,7 @@
 <main>
 <section id="conversation" hidden aria-label="Offline conversation">
 <div class="chatbar"><div class="model"><strong id="modelName"></strong><span>Local CPU</span></div>
-<div class="row"><button id="resetChat">New chat</button><button id="goNotebook">Private notebook ↗</button></div></div>
+<div class="row"><button id="transferChat">Transfer chat</button><button id="resetChat">New chat</button><button id="goNotebook">Private notebook ↗</button></div></div>
 <div id="welcome">
 <div class="orb" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <h1>How can I help?</h1>
@@ -26,6 +26,14 @@
 <button data-example="Draft a short formal email asking my professor to confirm the exam date."><b>03</b>Draft an email</button>
 </div></div>
 <div id="turns" role="log" aria-label="Messages" aria-live="off"></div>
+<dialog id="moveChat">
+<h3>Transfer chat</h3>
+<p>Export the last exchange or open your own encrypted .optimus file. Import replaces the temporary screen with the last exchange. Your notebook stays separate.</p>
+<input type="password" id="movePassword" placeholder="Transfer passphrase · 12+ characters" autocomplete="off" maxlength="180">
+<input hidden id="moveFile" type="file" accept=".optimus">
+<p id="moveStatus" role="status"></p>
+<div class="row"><button id="moveClose">Cancel</button><button id="moveLoad">Import</button><button class="primary" id="moveSave">Export</button></div>
+</dialog>
 <dialog id="reviewSearch"><h3>Check public sources?</h3>
 <p>Send only this question to OPTIMUS and public search services. Keep personal details out.</p>
 <p id="topic"></p><div class="row"><button id="cancelSearch">Cancel</button><button id="localSearch">Stay offline</button><button id="runSearch" class="primary">Search</button></div></dialog>

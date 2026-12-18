@@ -1,7 +1,7 @@
 'use strict';
 // The installed host reports its model. Browsers retain the standalone notebook.
 if(bridge){
-  let current=null, previousTurn='', older='', lastAnswer='';
+  let current=null, previousTurn='', older='', lastQuestion='', lastAnswer='';
   const status=text=>{$('chatStatus').textContent=text;};
   const ready=()=>{
     current=null;
@@ -16,7 +16,7 @@ if(bridge){
   };
   window.resetDesktopChat=()=>{
     stop();
-    older=previousTurn=lastAnswer='';
+    older=previousTurn=lastQuestion=lastAnswer='';
     clear($('turns'));
     $('chatInput').value='';
     show('welcome');
@@ -42,6 +42,49 @@ if(bridge){
     $('chatStop').disabled=false;
     current={id:activeRequest+1,output,question};
     sendNative(op,data);
+  };
+  const move=$('moveChat');
+  $('transferChat').onclick=()=>{
+    if(current)return;
+    $('moveSave').disabled=!lastQuestion||!lastAnswer;
+    $('moveStatus').textContent='';
+    move.showModal();
+  };
+  move.onclose=()=>{$('moveFile').value=$('movePassword').value='';};
+  $('moveClose').onclick=()=>move.close();
+  $('moveSave').onclick=async()=>{
+    try{
+      const {pack}=await import('./handoff.js');
+      const blob=await pack([{role:'user',content:lastQuestion},{role:'assistant',content:lastAnswer}],$('movePassword').value);
+      if(!move.open||blob.size>110000)return;
+      let encoded='';
+      for(const byte of new Uint8Array(await blob.arrayBuffer()))encoded+=String.fromCharCode(byte);
+      if(!move.open)return;
+      bridge.postMessage('OPT1:'+btoa(encoded));
+      move.close();
+    }catch{$('moveStatus').textContent='Use a passphrase of 12–180 characters.';}
+  };
+  $('moveLoad').onclick=()=>$('moveFile').click();
+  $('moveFile').onchange=async()=>{
+    try{
+      const {unpack}=await import('./handoff.js');
+      const file=$('moveFile').files[0];
+      if(!file||file.size>1500032)throw Error();
+      const messages=await unpack(await file.arrayBuffer(),$('movePassword').value);
+      const index=messages.findLastIndex((m,i)=>m.role==='assistant'&&messages[i-1]?.role==='user');
+      if(index<1)throw Error();
+      if(!move.open)return;
+      move.close();view(true);
+      lastQuestion=messages[index-1].content;
+      lastAnswer=messages[index].content;
+      previousTurn='User '+lastQuestion.slice(0,120)+' Assistant '+lastAnswer.slice(0,180);
+      show('welcome',false);
+      const card=element('article',$('turns'),'','turn');
+      element('div',card,lastQuestion,'question');
+      element('small',card,'IMPORTED · last exchange');
+      element('div',card,lastAnswer,'answer');
+      ready();status('Imported into this temporary chat.');
+    }catch{$('moveFile').value='';$('moveStatus').textContent='Check the passphrase and chat file.';}
   };
   $('goNotebook').onclick=()=>view(false);
   $('goChat').onclick=()=>{if(!busy)view(true);};
@@ -123,7 +166,7 @@ if(bridge){
       try{
         const data=JSON.parse(m.payload);
         if(!Array.isArray(data.sources)||!data.reply)throw Error();
-        output.textContent=lastAnswer=data.reply;
+        lastQuestion=question;output.textContent=lastAnswer=data.reply;
         for(const [i,item] of data.sources.slice(0,6).entries()){
           const url=new URL(item.url);
           if(url.protocol!=='https:'||url.username||url.password||url.port)continue;
@@ -140,7 +183,7 @@ if(bridge){
       output.textContent=answer;
       if(nearEnd)list.scrollTop=list.scrollHeight;
       if(m.op==='partial')return;
-      lastAnswer=answer;
+      lastQuestion=question;lastAnswer=answer;
       older=previousTurn?previousTurn+' ':'';
       previousTurn=('User '+question.slice(0,120)+' Assistant '+answer.slice(0,180));
       status('Ready for a follow-up');

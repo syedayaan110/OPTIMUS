@@ -157,6 +157,21 @@ namespace Optimus {
             try{
                 string data=args.TryGetWebMessageAsString();
                 if(data.StartsWith("{\"v\":1,\"salt\":",StringComparison.Ordinal)){Export(sender,args);return;}
+                if(data.StartsWith("OPT1:",StringComparison.Ordinal)){
+                    if(data.Length>150000)return;
+                    var blob=Convert.FromBase64String(data.Substring(5));
+                    if(blob.Length<48||Encoding.ASCII.GetString(blob,0,4)!="OPT1")return;
+                    using(var dialog=new System.Windows.Forms.SaveFileDialog{
+                        FileName="OPTIMUS.optimus",DefaultExt="optimus",AddExtension=true,
+                        Filter="Encrypted chat (*.optimus)|*.optimus",OverwritePrompt=true
+                    }){
+                        if(dialog.ShowDialog(this)==System.Windows.Forms.DialogResult.OK&&
+                            Path.GetExtension(dialog.FileName).Equals(".optimus",StringComparison.OrdinalIgnoreCase)){
+                            File.WriteAllBytes(dialog.FileName,blob);
+                        }
+                    }
+                    return;
+                }
                 if(HandlePair(data)||data.Length>18000)return;
                 var r=new JavaScriptSerializer().Deserialize<Request>(data);
                 id=r.id;

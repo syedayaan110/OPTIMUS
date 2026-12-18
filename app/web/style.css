@@ -89,7 +89,9 @@ nav button.active{background:#123831;border-color:transparent}
 @media(max-height:680px){#welcome{padding:12px 0 18px}#welcome .orb{display:none}#welcome p{margin:6px 0 14px}}
 @media(max-width:490px){.suggestions{display:none}.chatControls .row{gap:4px}.chatControls button,.chatControls select{padding:7px}.chatFoot span:last-child{display:none}}
 
-#reviewSearch{background:#182334;color:white;border:1px solid #465365;border-radius:14px;width:min(420px,90vw);overflow-wrap:anywhere}
-#reviewSearch::backdrop{background:#050b10bd}
+#moveChat,#reviewSearch{background:#182334;color:white;border:1px solid #465365;border-radius:14px;width:min(420px,90vw);overflow-wrap:anywhere}
+#moveChat::backdrop,#reviewSearch::backdrop{background:#050b10bd}
 .turn .source{display:block;color:#70edc6;overflow-wrap:anywhere;padding:5px 0}
 .chatControls,.chatControls .row{flex-wrap:wrap}
+
+.chatbar .row{flex-wrap:wrap}

@@ -43,6 +43,12 @@ class DesktopProbe {
         await Wait("Array.from(document.querySelectorAll('.answer')).at(-1).textContent==='Stopped.'",5);
         await Task.Delay(1200);
         if(Process.GetProcessesByName("llama-completion").Length>0)throw new Exception("Inference still running");
+        await Js("$('chatInput').value='latest Python version';$('chatSend').click();$('runSearch').click()");
+        await Wait("!$('chatSend').disabled && document.querySelector('.source')?.href.startsWith('https://')",50);
+        await Js("$('transferChat').click()");
+        await Wait("$('moveChat').open && !$('moveSave').disabled",5);
+        await Js("$('moveClose').click()");
+        Console.WriteLine("Live research returned a link and transfer controls are available.");
         await Js("$('goNotebook').click()");
         await Wait("!$('gate').hidden && !$('turns').children.length",5);
         await Js("$('password').value=$('confirm').value='Disposable test only 2026';$('go').click()");

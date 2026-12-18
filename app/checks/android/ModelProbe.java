@@ -86,6 +86,20 @@ public class ModelProbe extends Instrumentation {
             if(!(Boolean)route.invoke(null,"latest Python release")||(Boolean)route.invoke(null,"what is Python?")||(Boolean)route.invoke(null,"offline current news"))
                 throw new AssertionError("Research routing");
             step("Launcher and research route verified");
+            await("Transfer chat",5000);
+            Class<?> transfer=activity.getClassLoader().loadClass("in.ayaan.optimus.Transfer");
+            java.lang.reflect.Method unpack=transfer.getDeclaredMethod("unpack",byte[].class,String.class);
+            unpack.setAccessible(true);
+            // Public fixture created by the browser implementation. No real messages or credentials.
+            byte[] exported=android.util.Base64.decode("T1BUMeGV7db6MB6I4WvYoKLUA/L3F6yWxpW7TPttXJDLOUq9QOJWMsY4PE42qIpgk9ymBUykJiMRb7KozC/2vDRrUXvNii6KXZKvkN/tESpPv/5PnILl5EWOp5KMNmLGvrxvlp3qI19eGck9c6cp+67ZrmHW8BhMeM2dVgQN6VO6GNwVak/jH2oL1g==",0);
+            String[] pair=(String[])unpack.invoke(null,exported,"Public fixture only");
+            if(!"Transfer verified.".equals(pair[1]))throw new AssertionError("Cross-platform chat transfer");
+            java.lang.reflect.Method pack=transfer.getDeclaredMethod("pack",String.class,String.class,String.class);
+            pack.setAccessible(true);
+            byte[] copy=(byte[])pack.invoke(null,pair[0],pair[1],"Public fixture only");
+            if(!"Question?".equals(((String[])unpack.invoke(null,copy,"Public fixture only"))[0]))
+                throw new AssertionError("Android transfer");
+            step("Imported OPT1 web fixture and checked Android round trip");
             fill("What is 2 + 2? Reply with just the digit.");
             long start=SystemClock.elapsedRealtime();
             click("Send");
@@ -114,6 +128,15 @@ public class ModelProbe extends Instrumentation {
             await("Ask OPTIMUS",5000);
             click("Today");
             await("Review",5000);
+            // A public release must also be able to reach the shared service.
+            java.lang.reflect.Method request=activity.getClassLoader().loadClass("in.ayaan.optimus.Assistant")
+                .getDeclaredMethod("request",String.class,String.class,String.class);
+            request.setAccessible(true);
+            org.json.JSONObject reply=(org.json.JSONObject)request.invoke(null,"https://optimus-chat.vercel.app/api/research",
+                "{\"question\":\"latest Python version\"}",null);
+            if(!reply.getString("reply").contains("[1]")||reply.getJSONArray("sources").length()<1)
+                throw new AssertionError("No live Python release evidence");
+            step("Live research endpoint returned cited evidence");
             out.putString("result","ANDROID_FULL_PASS");
             finish(Activity.RESULT_OK,out);
         }catch(Throwable e){

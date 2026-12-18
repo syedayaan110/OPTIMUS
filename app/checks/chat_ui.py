@@ -19,6 +19,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT/'web')
         window.chrome=window.chrome||{};window.chrome.webview=wire;
         wire.messages=[];window.send=data=>wire.dispatchEvent(new MessageEvent('message',{data}));
         wire.postMessage=raw=>{
+          if(raw.startsWith('OPT1:')){window.sealed=raw.slice(5);return;}
           const m=JSON.parse(raw);wire.messages.push(m);
           if(m.op==='desktopInfo')send({id:m.id,op:m.op,model:'Qwen3 4B'});
         };""")
@@ -48,6 +49,19 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT/'web')
             {title:'Python',url:'https://www.python.org/downloads/'},{title:'bad',url:'javascript:bad'}]})})""")
         assert page.locator('.source').count()==1
         assert page.get_attribute('.source','href')=='https://www.python.org/downloads/'
+        page.click('#transferChat')
+        page.fill('#movePassword','temporary test passphrase')
+        page.click('#moveSave')
+        page.wait_for_selector('#moveChat',state='hidden')
+        import base64
+        encrypted=base64.b64decode(page.evaluate('window.sealed'))
+        assert encrypted.startswith(b'OPT1') and b'Python' not in encrypted
+        page.click('#resetChat')
+        page.click('#transferChat')
+        page.fill('#movePassword','temporary test passphrase')
+        page.set_input_files('#moveFile',{'name':'Chat.optimus','mimeType':'application/octet-stream','buffer':encrypted})
+        page.wait_for_selector('.answer')
+        assert page.inner_text('.answer')=='Evidence [1]'
         page.click('#goNotebook')
         assert page.is_visible('#gate')
         assert not page.inner_text('#turns')

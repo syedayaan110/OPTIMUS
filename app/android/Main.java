@@ -92,8 +92,11 @@ public final class Main extends Activity {
             }).show();
     }
     private TextView generating;
-    private String lastReply="";
-    private void quickChat(){
+    private String lastReply="",lastQuestion="";
+    private byte[] pendingTransfer;
+    private static final int CHAT_OPEN=74,CHAT_SAVE=75;
+    private void quickChat(){openChat(null);}
+    private void openChat(String[] imported){
         page();
         heading("How can I help?");
         TextView chip=label(body,"QWEN3  4B    /    LOCAL CHAT",12,GREEN);
@@ -104,6 +107,13 @@ public final class Main extends Activity {
         button(line,"New chat",this::quickChat,false);
         LinearLayout turns=layout(false);
         body.addView(turns,new LinearLayout.LayoutParams(-1,-2));
+        if(imported!=null){
+            lastQuestion=imported[0];lastReply=imported[1];
+            prior=Chat.turn(lastQuestion,lastReply);
+            label(turns,"IMPORTED · last exchange",11,GREEN);
+            label(turns,lastQuestion,15,MUTED);
+            label(turns,lastReply,16,Color.WHITE).setTextIsSelectable(true);
+        }
         EditText input=field("Ask in English, Hinglish or Urdu",false);
         input.setMinLines(2);input.setMaxLines(6);
         input.setContentDescription("Message OPTIMUS");
@@ -112,6 +122,7 @@ public final class Main extends Activity {
         button(controls,"Research",()->submitChat(input,turns,true),false);
         button(controls,"Stop",()->{silence();endWake();notice("Stopped.");},false);
         quickAudio(input);
+        button(body,"Transfer chat",this::transfer,false);
     }
     private void submitChat(EditText input,LinearLayout turns,boolean force){
         if(currentJob!=0){notice("Wait for the answer or tap Stop.");return;}
@@ -167,7 +178,7 @@ public final class Main extends Activity {
                 }
                 runOnUiThread(()->{
                     if(requestId!=version)return;
-                    generating=null;lastReply=answer;
+                    generating=null;lastQuestion=question;lastReply=answer;
                     result.setText(text);result.setLinkTextColor(GREEN);
                     result.setMovementMethod(android.text.method.LinkMovementMethod.getInstance());
                 });
@@ -225,7 +236,7 @@ public final class Main extends Activity {
                     if(requestId!=version)return;
                     currentJob=0;generating=null;
                     olderTurn=prior;prior=Chat.turn(question,answer);
-                    lastReply=answer;
+                    lastQuestion=question;lastReply=answer;
                     result.setText(answer);
                     result.announceForAccessibility("Answer ready.");
                 });
@@ -404,7 +415,7 @@ public final class Main extends Activity {
         return row;
     }
     private void page(){
-        silence();wakeInput=null;olderTurn=prior="";lastReply="";scroll.removeAllViews();
+        silence();wakeInput=null;olderTurn=prior="";lastReply=lastQuestion="";scroll.removeAllViews();
         body=layout(false);
         body.setGravity(Gravity.TOP);
         body.setPadding(dp(18),dp(18),dp(18),dp(32));
@@ -738,15 +749,69 @@ public final class Main extends Activity {
         try{startActivityForResult(i,save?WRITE:READ);}
         catch(ActivityNotFoundException ex){notice("No file picker available.");}
     }
+    private void pickTransfer(boolean save){
+        Intent i=new Intent(save?Intent.ACTION_CREATE_DOCUMENT:Intent.ACTION_OPEN_DOCUMENT)
+            .addCategory(Intent.CATEGORY_OPENABLE).setType(save?"application/octet-stream":"*/*");
+        if(save)i.putExtra(Intent.EXTRA_TITLE,"OPTIMUS.optimus");
+        try{startActivityForResult(i,save?CHAT_SAVE:CHAT_OPEN);}
+        catch(ActivityNotFoundException e){pendingTransfer=null;notice("File picker unavailable.");}
+    }
+    private void transfer(){
+        if(currentJob!=0||generating!=null){notice("Wait for the answer or tap Stop.");return;}
+        dialog=new AlertDialog.Builder(this).setTitle("Transfer chat")
+            .setMessage("Export or resume the last exchange only. Open only a file you created. Choosing a file clears this temporary screen. Your notebook stays separate.")
+            .setNegativeButton("Cancel",null).setNeutralButton("Import",(d,w)->pickTransfer(false))
+            .setPositiveButton("Export",(d,w)->{
+                if(lastQuestion.isEmpty()||lastReply.isEmpty()){notice("Ask a question first.");return;}
+                transferSecret(null);
+            }).show();
+    }
+    private void transferSecret(byte[] data){
+        EditText pass=new EditText(this);
+        pass.setHint("Transfer passphrase · 12+ characters");
+        pass.setSaveEnabled(false);
+        pass.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
+        pass.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        dialog=new AlertDialog.Builder(this).setTitle(data==null?"Encrypt last exchange":"Resume last exchange")
+            .setView(pass).setNegativeButton("Cancel",null).setPositiveButton("Continue",(d,w)->{
+                String password=pass.getText().toString();pass.setText("");
+                if(password.length()<12||password.length()>180){notice("Use 12–180 characters.");return;}
+                int version=epoch;
+                String question=lastQuestion,answer=lastReply;
+                busy=true;
+                worker.execute(()->{
+                    try{
+                        byte[] encrypted=data==null?Transfer.pack(question,answer,password):null;
+                        String[] exchange=data==null?null:Transfer.unpack(data,password);
+                        runOnUiThread(()->{
+                            busy=false;
+                            if(epoch!=version||!visible)return;
+                            if(exchange!=null)openChat(exchange);
+                            else{pendingTransfer=encrypted;pickTransfer(true);}
+                        });
+                    }catch(Exception ex){runOnUiThread(()->{busy=false;notice("Check the passphrase and chat file.");});}
+                });
+            }).show();
+        dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+    }
     @Override protected void onActivityResult(int request,int result,Intent reply){
         super.onActivityResult(request,result,reply);
+        byte[] output=pendingTransfer;
+        pendingTransfer=null;
         if(result!=RESULT_OK||reply==null)return;
         Uri uri=reply.getData();
         if(uri==null||!"content".equals(uri.getScheme()))return;
         busy=true;
         worker.execute(()->{
             try {
-                if(request==WRITE){
+                if(request==CHAT_SAVE){
+                    if(output==null)throw new IOException();
+                    try(OutputStream out=getContentResolver().openOutputStream(uri,"wt")){out.write(output);}
+                    runOnUiThread(()->{busy=false;notice("Encrypted exchange saved.");});
+                }else if(request==CHAT_OPEN){
+                    byte[] data=Assistant.read(getContentResolver().openInputStream(uri),Transfer.LIMIT);
+                    runOnUiThread(()->{busy=false;if(!isFinishing()&&!isDestroyed())transferSecret(data);});
+                }else if(request==WRITE){
                     try(OutputStream out=getContentResolver().openOutputStream(uri,"wt")){out.write(file.readFully());}
                     runOnUiThread(()->{busy=false;notice("Encrypted backup saved.");});
                 } else {

@@ -15,3 +15,5 @@ Chat is temporary and uses two short local exchanges. Verify answers. Voice need
 These are public test builds. CI exercises both installers on Windows Server 2025 including an offline calculation, cancellation, an encrypted notebook and removal. Real laptop performance and voice quality need testing.
 
 **Research** asks before sharing a topic with the OPTIMUS web service and its public sources. Try “latest Python version”. Check the links before relying on an answer. The offline model does not browse or receive the source text. Use the [web workspace](https://optimus-chat.vercel.app/) for documents and model-assisted comparisons.
+
+**Transfer chat** encrypts the last completed exchange into an .optimus file. Use a unique passphrase of at least 12 characters. Move the file privately, then import it with that passphrase in the web workspace or another 0.6 app. Import only your own files. Native imports resume the last exchange in temporary chat. This manual transfer is separate from notebook pairing.
