@@ -1,5 +1,10 @@
+import { providers, suggestProvider, validModel } from "./providers.js";
+import { intent, planTasks, workspace } from "./assistant.js";
+import { icon, mountIcons } from "./icons.js";
+import { initializeOrb } from "./orb.js";
 import {
   arithmetic,
+  reviewPrompt,
   route,
   secret,
   context,
@@ -63,29 +68,34 @@ function current() {
 function newChat() {
   if (busy) return;
   active = null;
+  document.body.classList.remove("mobile-open");
+  personal.stop();
+  status("");
   detach();
   render();
   $("input").focus();
 }
 function render() {
   const c = current();
+  document.querySelector("main").classList.toggle("home", !c?.messages.length);
   $("welcome").hidden = !!c?.messages.length;
   $("messages").replaceChildren();
   for (const m of c?.messages || []) addMessage(m);
   $("history").replaceChildren();
   for (const item of chats) {
     const b = document.createElement("button");
-    b.textContent = item.title;
+    const span = document.createElement("span");
+    span.textContent = item.title;
+    b.append(icon("chat"), span);
+    b.title = item.title;
     b.className = item.id === active ? "active" : "";
-    b.onclick = () => {
-      if (!busy) {
-        detach();
-        active = item.id;
-        render();
-        document.body.classList.remove("mobile-open");
-      }
-    };
+    b.onclick = () => openChat(item.id);
     $("history").append(b);
+  }
+  if (!chats.length) {
+    const empty = document.createElement("p");
+    empty.textContent = "No conversations yet";
+    $("history").append(empty);
   }
   $("scroll").scrollTop = $("scroll").scrollHeight;
 }
@@ -117,7 +127,21 @@ function formatContent(el, content, sources = []) {
             continue;
           } catch {}
         }
-        el.append(document.createTextNode(piece));
+        for (const span of piece.split(/(\*\*[^*\n]+\*\*|`[^`\n]+`)/g)) {
+          if (span.startsWith("**") && span.endsWith("**") && span.length > 4) {
+            const strong = document.createElement("strong");
+            strong.textContent = span.slice(2, -2);
+            el.append(strong);
+          } else if (
+            span.startsWith("`") &&
+            span.endsWith("`") &&
+            span.length > 2
+          ) {
+            const code = document.createElement("code");
+            code.textContent = span.slice(1, -1);
+            el.append(code);
+          } else el.append(document.createTextNode(span));
+        }
       }
     }
   }
@@ -127,7 +151,7 @@ function addMessage(m) {
   el.className = "message " + m.role + (m.error ? " error" : "");
   const h = document.createElement("div");
   h.className = "who";
-  h.textContent = m.role === "user" ? "YOU" : "◈ OPTIMUS";
+  h.textContent = m.role === "user" ? "YOU" : "OPTIMUS";
   const c = document.createElement("div");
   c.className = "content";
   if (m.label) h.textContent += " · " + m.label;
@@ -178,54 +202,401 @@ function addMessage(m) {
     };
     el.append(b);
   }
+  if (m.plan?.length) {
+    const b = document.createElement("button");
+    b.className = "copy";
+    b.textContent = "Review and add tasks";
+    b.onclick = () => personal.show("plan", m.plan);
+    el.append(b);
+  }
+  if (m.role === "user" && !m.file && !m.private) {
+    const b = document.createElement("button");
+    b.className = "copy";
+    b.textContent = "Edit";
+    b.onclick = () => {
+      if (!busy) {
+        $("input").value = m.content;
+        $("input").oninput();
+        $("input").focus();
+      }
+    };
+    el.append(b);
+  }
   $("messages").append(el);
   return c;
 }
+let provider = "openrouter",
+  model = "",
+  ollamaModel = "",
+  searchProvider = "brave",
+  customBase = "",
+  models = [],
+  testController = null;
+const localPC = ["localhost", "127.0.0.1"].includes(location.hostname);
+const sensitive = (t) =>
+  secret.test(t) || [key, brave].some((k) => k && t.includes(k));
+const personal = workspace({
+  getChats: () => chats,
+  openChat,
+  blocked: () => busy,
+  sensitive,
+  status: (msg) => ($("status").textContent = msg),
+});
+mountIcons();
+initializeOrb($("orb"));
+try {
+  const pref = JSON.parse(localStorage.getItem("optimus.provider.v3") || "{}");
+  if (Object.hasOwn(providers, pref.provider)) provider = pref.provider;
+  if (validModel(pref.model) && !secret.test(pref.model)) model = pref.model;
+  if (validModel(pref.ollama) && !secret.test(pref.ollama))
+    ollamaModel = pref.ollama;
+  if (pref.search === "tavily") searchProvider = pref.search;
+  if (pref.strategy === "offline") $("strategy").value = "offline";
+} catch {}
+if (!localPC && engine === "ollama") engine = "cloud";
+if (!stored && !localPC) engine = "cloud";
+if (!localPC) $("engine").options[0].disabled = true;
+for (const [id, p] of Object.entries(providers))
+  if (id !== "custom" || localPC) $("provider").add(new Option(p.name, id));
+function openChat(id) {
+  if (busy) return;
+  detach();
+  personal.stop();
+  active = id;
+  render();
+  status("");
+  document.body.classList.remove("mobile-open");
+}
 function label() {
   return engine === "browser"
-    ? "Local · Qwen3 4B"
+    ? "Browser · Qwen3 4B"
     : engine === "cloud"
-      ? adaptive
-        ? "Cloud · Adaptive"
-        : "Cloud · Flash Lite"
-      : "Local · Ollama";
+      ? providers[provider].name + (key ? "" : " · Add key")
+      : ollamaModel || "Local · Ollama";
 }
-function settings() {
-  if (busy) return;
-  $("engine").value = engine;
-  $("key").value = key;
-  $("brave").value = brave;
-  $("adaptive").checked = adaptive;
-  showFields();
-  $("dialog").showModal();
+function providerHint() {
+  const option = providers[$("provider").value];
+  const note = $("providerHint");
+  note.replaceChildren(
+    option.url ||
+      customBase ||
+      "Set OPTIMUS_BASE_URL before starting the local server.",
+  );
+  $("modelId").placeholder = option.model || "Exact chat model ID";
+  if (option.signup) {
+    const link = document.createElement("a");
+    link.href = option.signup;
+    link.textContent = "Get a key";
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    note.append(" · ", link);
+  }
+  $("adaptiveRow").hidden = $("provider").value !== "gateway";
 }
 function showFields() {
   const v = $("engine").value;
-  $("browserinfo").hidden = v !== "browser";
-  $("cloudinfo").hidden = v !== "cloud";
-  $("ollamainfo").hidden = v !== "ollama";
+  for (const name of ["cloud", "browser", "ollama"])
+    $(name + "info").hidden = v !== name;
+  $("testStatus").textContent = "";
+  $("test").hidden = v === "browser";
+  providerHint();
+}
+function settings() {
+  if (busy) return;
+  document.body.classList.remove("mobile-open");
+  $("engine").value = engine;
+  $("provider").value = provider;
+  $("searchProvider").value = searchProvider;
+  $("key").value = key;
+  $("brave").value = brave;
+  $("adaptive").checked = adaptive;
+  $("modelId").value = model;
+  $("language").value = personal.language;
+  $("ollamaModel").replaceChildren(new Option("Automatic · prefer Qwen3", ""));
+  if (ollamaModel) $("ollamaModel").add(new Option(ollamaModel, ollamaModel));
+  $("ollamaModel").value = ollamaModel;
+  $("ollamaStatus").textContent = "Checking installed models…";
+  if (localPC)
+    fetch("/api/engines", { signal: AbortSignal.timeout(3200) })
+      .then((r) => r.json())
+      .then((data) => {
+        models = data.models || [];
+        customBase = data.custom || "";
+        for (const m of models)
+          if (m !== ollamaModel) $("ollamaModel").add(new Option(m, m));
+        $("ollamaStatus").textContent = models.length
+          ? "Choose an installed local model. Automatic checks Qwen3 4B, 1.7B and 0.6B."
+          : "Start Ollama with a local model, e.g. ollama pull qwen3:0.6b. Or choose Cloud above.";
+        providerHint();
+      })
+      .catch(() => {
+        $("ollamaStatus").textContent = "Could not check Ollama.";
+      });
+  showFields();
+  $("dialog").showModal();
 }
 $("engine").onchange = showFields;
-$("settings").onclick = settings;
-$("mode").onclick = settings;
-$("save").onclick = () => {
-  engine = $("engine").value;
-  key = engine === "cloud" ? $("key").value.trim() : "";
-  brave = $("brave").value.trim();
-  adaptive = $("adaptive").checked;
-  try {
-    localStorage.setItem("optimus.engine.v2", engine);
-  } catch {}
-  $("mode").textContent = label();
-  $("dialog").close();
-  $("status").textContent =
-    engine === "browser" && !local
-      ? "Model downloads on first message."
-      : engine === "cloud" && !key
-        ? "Cloud needs your API key."
-        : "Engine selected.";
+$("settings").onclick = $("mode").onclick = settings;
+$("provider").onchange = () => {
+  $("key").value = "";
+  $("modelId").value = "";
+  showFields();
 };
+$("searchProvider").onchange = () => {
+  $("brave").value = "";
+};
+$("key").oninput = () => {
+  const id = suggestProvider($("key").value);
+  if (id && id !== $("provider").value && $("provider").value !== "custom") {
+    $("provider").value = id;
+    $("modelId").value = "";
+    showFields();
+  }
+};
+function entered() {
+  const engine = $("engine").value,
+    key = engine === "cloud" ? $("key").value.trim() : "",
+    provider = $("provider").value,
+    model = $("modelId").value.trim(),
+    brave = $("brave").value.trim();
+  if (engine === "cloud") {
+    if (key.startsWith("tvly-"))
+      throw Error("Use a search key only in Search providers.");
+    if (!/^[!-~]{10,512}$/.test(key)) throw Error("Enter your model key.");
+    if (
+      model &&
+      (!validModel(model) || secret.test(model) || model.includes(key))
+    )
+      throw Error("Check the model ID.");
+    if (provider === "custom" && (!customBase || !model))
+      throw Error("Configure the local base URL and model ID.");
+    if (browserRuntimeStarted || local || loading)
+      throw Error(
+        "Reload the page before switching from WebGPU to cloud keys.",
+      );
+  }
+  if (
+    brave &&
+    (browserRuntimeStarted ||
+      !/^[A-Za-z0-9_-]{12,160}$/.test(brave) ||
+      brave === key ||
+      suggestProvider(brave) ||
+      secret.test(model) ||
+      model.includes(brave) ||
+      brave.startsWith("tvly-") !== ($("searchProvider").value === "tavily"))
+  )
+    throw Error("Check your separate search key and provider.");
+  return {
+    engine,
+    key,
+    provider,
+    model,
+    ollama: $("ollamaModel").value,
+    brave,
+  };
+}
+$("test").onclick = async () => {
+  const b = $("test"),
+    info = $("testStatus");
+  try {
+    const v = entered(),
+      cloud = v.engine === "cloud";
+    if (
+      cloud &&
+      !confirm(
+        "Send one short test request to " +
+          providers[v.provider].name +
+          "? Usage charges may apply.",
+      )
+    )
+      return;
+    testController = new AbortController();
+    b.disabled = true;
+    info.textContent = "Testing…";
+    const r = await fetch(cloud ? "/api/chat" : "/api/local", {
+      method: "POST",
+      redirect: "error",
+      signal: testController.signal,
+      headers: {
+        "Content-Type": "application/json",
+        ...(cloud ? { Authorization: "Bearer " + v.key } : {}),
+      },
+      body: JSON.stringify({
+        messages: [{ role: "user", content: "Reply briefly with OK." }],
+        ...(cloud
+          ? { provider: v.provider, model: v.model }
+          : { model: v.ollama }),
+      }),
+    });
+    const x = await r.json();
+    info.textContent =
+      r.ok && x.reply
+        ? "Response received · " +
+          (r.headers.get("X-Optimus-Model") || "connected")
+        : x.error || "Test failed.";
+  } catch (e) {
+    info.textContent = e.message;
+  } finally {
+    b.disabled = false;
+    testController = null;
+  }
+};
+$("save").onclick = () => {
+  try {
+    const v = entered();
+    if (
+      v.key &&
+      !suggestProvider(v.key) &&
+      v.key !== key &&
+      !confirm(
+        "Unknown key format. Use it only with " +
+          (providers[v.provider].url || customBase) +
+          "?",
+      )
+    )
+      return;
+    engine = v.engine;
+    provider = v.provider;
+    model = v.engine === "cloud" ? v.model : "";
+    key = v.key;
+    ollamaModel = v.ollama;
+    brave = v.brave;
+    searchProvider = $("searchProvider").value;
+    adaptive = $("adaptive").checked;
+    personal.language = $("language").value;
+    try {
+      localStorage.setItem("optimus.engine.v2", engine);
+      localStorage.setItem(
+        "optimus.provider.v3",
+        JSON.stringify({
+          provider,
+          model,
+          ollama: ollamaModel,
+          search: searchProvider,
+          strategy: $("strategy").value,
+        }),
+      );
+    } catch {}
+    $("mode").querySelector("span").textContent = label();
+    syncStrategy();
+    $("dialog").close();
+    status(
+      "Settings applied. " +
+        (engine === "cloud" ? "Your key clears on reload." : ""),
+    );
+  } catch (e) {
+    $("testStatus").textContent = e.message;
+  }
+};
+let strategy = $("strategy").value;
+function syncStrategy() {
+  strategy = $("strategy").value;
+  $("web").setAttribute(
+    "aria-pressed",
+    String(["research", "combined"].includes(strategy)),
+  );
+  $("think").setAttribute(
+    "aria-pressed",
+    String(["think", "combined"].includes(strategy)),
+  );
+  $("web").querySelector("span").textContent =
+    strategy === "offline" ? "No web" : "Web search";
+}
+for (const id of ["web", "think"])
+  $(id).onclick = () => {
+    if (busy || (id === "web" && file)) return;
+    if (strategy === "offline" && id === "think") {
+      status(
+        "No web is active. Change modes in Settings to allow reviewed searches.",
+      );
+      return;
+    }
+    const a = $("web").getAttribute("aria-pressed") === "true",
+      b = $("think").getAttribute("aria-pressed") === "true";
+    const web = id === "web" ? !a : a,
+      think = id === "think" ? !b : b;
+    $("strategy").value = web
+      ? think
+        ? "combined"
+        : "research"
+      : think
+        ? "think"
+        : "auto";
+    syncStrategy();
+    status(
+      think
+        ? "Deep think checks the first draft with a second model request."
+        : web
+          ? "Review the public query before search."
+          : "Auto mode · search requires your approval.",
+    );
+  };
+syncStrategy();
+$("options").onclick = () => {
+  $("export").disabled = $("delete").disabled = !current() || busy;
+  $("chatOptions").showModal();
+};
+$("secure").onclick = () => {
+  $("chatOptions").close();
+  $("handoff").click();
+};
+$("audio").title = "Read answers aloud";
+$("input").oninput = () => {
+  const el = $("input");
+  el.style.height = "";
+  el.style.height = Math.min(el.scrollHeight + 2, 210) + "px";
+};
+$("input").addEventListener("paste", (e) => {
+  const s = e.clipboardData.getData("text");
+  if (suggestProvider(s) || sensitive(s)) {
+    e.preventDefault();
+    status("Paste keys only in Settings. Remove sensitive details first.");
+  }
+});
+document.addEventListener("keydown", (e) => {
+  if (document.querySelector("dialog[open]")) return;
+  if (e.key === "Escape") document.body.classList.remove("mobile-open");
+  if ((e.ctrlKey || e.metaKey) && ["k", "i"].includes(e.key.toLowerCase())) {
+    e.preventDefault();
+    if (!busy) e.key.toLowerCase() === "k" ? personal.show("find") : newChat();
+  }
+});
+document.querySelectorAll("[data-quick]").forEach(
+  (b) =>
+    (b.onclick = () => {
+      if (busy) return;
+      const mode = b.dataset.quick;
+      if (mode === "brief") {
+        if ($("input").value || file)
+          return status(
+            "Clear your draft and detach any file to use a quick action.",
+          );
+        $("input").value = "Brief me";
+        $("composer").requestSubmit();
+        return;
+      }
+      if (mode === "research") {
+        if (file) return status("Detach the file before browsing.");
+        $("strategy").value = "combined";
+        syncStrategy();
+        status(
+          "Enter a topic to search and cross-check. Two model calls when connected.",
+        );
+      } else {
+        if (file) return status("Detach the file first.");
+        if (!$("input").value.startsWith("/plan "))
+          $("input").value = "/plan " + $("input").value;
+        status(
+          "Describe your goal. Review the generated checklist before adding tasks.",
+        );
+      }
+      $("input").focus();
+    }),
+);
+let browserRuntimeStarted = false;
 async function loadModel() {
+  if (key || brave || $("key").value || $("brave").value)
+    throw Error("Reload the page before using WebGPU with a clean session.");
   if (local) return local;
   if (loading) return loading;
   if (!navigator.gpu)
@@ -233,6 +604,10 @@ async function loadModel() {
       "WebGPU unavailable. Use cloud mode or run the local Ollama app.",
     );
   loading = (async () => {
+    browserRuntimeStarted = true;
+    $("key").disabled = $("brave").disabled = true;
+    $("key").placeholder = $("brave").placeholder =
+      "Reload to start a key-based session";
     const mlc = await import(
       "https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.84/lib/index.js"
     );
@@ -261,20 +636,26 @@ $("load").onclick = async () => {
   }
 };
 $("delete").onclick = () => {
+  $("chatOptions").close();
   if (busy || !current()) return;
   if (!confirm("Delete this chat from this browser?")) return;
   chats = chats.filter((c) => c.id !== active);
   active = null;
+  document.body.classList.remove("mobile-open");
+  personal.stop();
+  status("");
   detach();
   persist();
   render();
 };
 $("new").onclick = newChat;
-$("menu").onclick = () =>
+$("menu").onclick = $("collapse").onclick = () =>
   document.body.classList.toggle(
-    innerWidth <= 720 ? "mobile-open" : "collapsed",
+    innerWidth <= 820 ? "mobile-open" : "collapsed",
   );
+$("shade").onclick = () => document.body.classList.remove("mobile-open");
 $("export").onclick = () => {
+  $("chatOptions").close();
   const c = current();
   if (!c) return;
   const a = document.createElement("a");
@@ -288,13 +669,6 @@ $("export").onclick = () => {
   a.click();
   setTimeout(() => URL.revokeObjectURL(u), 1000);
 };
-document.querySelectorAll("[data-prompt]").forEach(
-  (b) =>
-    (b.onclick = () => {
-      $("input").value = b.dataset.prompt;
-      $("input").focus();
-    }),
-);
 $("input").onkeydown = (e) => {
   if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
     e.preventDefault();
@@ -308,6 +682,8 @@ $("stop").onclick = () => {
   $("status").textContent = "Stopping…";
 };
 $("dialog").onclose = () => {
+  testController?.abort();
+  $("strategy").value = strategy;
   $("key").value = $("brave").value = "";
 };
 const status = (text) => {
@@ -316,7 +692,9 @@ const status = (text) => {
 function detach() {
   file = null;
   $("file").value = "";
-  $("attach").textContent = "＋ File";
+  $("attach").replaceChildren(icon("plus"));
+  $("attach").classList.remove("loaded");
+  $("web").disabled = false;
 }
 $("attach").onclick = () => {
   if (!busy) file ? detach() : $("file").click();
@@ -336,7 +714,10 @@ $("file").onchange = async () => {
     );
     if (!text.trim() || text.includes("\0")) throw Error();
     if (active !== chat || busy) return;
+    if ([key, brave].some((k) => k && text.includes(k))) throw Error();
     file = { text };
+    $("attach").classList.add("loaded");
+    $("web").disabled = true;
     $("attach").textContent = "× " + f.name;
     status("File in this tab only · tap its name to detach. Search is off.");
   } catch {
@@ -346,6 +727,7 @@ $("file").onchange = async () => {
 };
 $("handoff").onclick = () => {
   if (busy) return;
+  document.body.classList.remove("mobile-open");
   $("result").textContent = "";
   $("transfer").showModal();
 };
@@ -405,6 +787,7 @@ async function post(path, body, headers = {}) {
     headers: { "Content-Type": "application/json", ...headers },
     body: JSON.stringify(body),
     signal: controller.signal,
+    redirect: "error",
   });
   const data = await r.json().catch(() => ({}));
   if (!r.ok)
@@ -413,22 +796,35 @@ async function post(path, body, headers = {}) {
   return data;
 }
 async function infer(messages, mode, stream) {
+  if (cancelled) throw Error("Stopped");
+  if (
+    messages.some((m) => [key, brave].some((k) => k && m.content.includes(k)))
+  )
+    throw Error("Remove credentials before sending.");
   if (engine !== "browser") {
     if (engine === "cloud" && !key)
       throw Error(
-        "Enter an AI Gateway key in settings, or choose a local engine.",
+        "Enter a matching key in Settings, or choose a local engine.",
       );
     if (
       engine === "ollama" &&
       !["localhost", "127.0.0.1"].includes(location.hostname)
     )
       throw Error("Open the local OPTIMUS launcher to use Ollama.");
-    const { reply } = await post(
+    const { reply, truncated } = await post(
       engine === "cloud" ? "chat" : "local",
-      { messages, mode, adaptive },
+      {
+        messages,
+        mode,
+        adaptive,
+        ...(engine === "cloud" ? { provider, model } : { model: ollamaModel }),
+      },
       engine === "cloud" ? { Authorization: "Bearer " + key } : {},
     );
-    if (!reply?.trim()) throw Error("No model response.");
+    if (!reply?.trim() || [key, brave].some((k) => k && reply.includes(k)))
+      throw Error("No usable model response.");
+    if (truncated)
+      throw Error("Model hit the reply limit. Try a shorter request.");
     return reply;
   }
   const llm = await loadModel();
@@ -453,7 +849,7 @@ function review(q) {
   const dlg = $("review");
   $("searchText").value = q;
   $("notice").textContent =
-    (brave ? "Brave Search enabled. " : "") +
+    (brave ? searchProvider + " search enabled. " : "") +
     (engine === "cloud" && key
       ? "Your cloud model also receives the reviewed query and selected passages."
       : "Search does not require a model download.");
@@ -474,7 +870,12 @@ async function lookup(q, display) {
   const data = await post(
     "research",
     { question: q },
-    brave ? { "X-Search-Key": brave } : {},
+    brave
+      ? {
+          [searchProvider === "tavily" ? "X-Tavily-Key" : "X-Search-Key"]:
+            brave,
+        }
+      : {},
   );
   const { sources, checked } = data;
   if (!Array.isArray(sources) || !data.reply)
@@ -487,7 +888,7 @@ async function lookup(q, display) {
   };
   if (
     !sources.length ||
-    sources[0].kind === "Forecast" ||
+    ["Forecast", "Headline only"].includes(sources[0].kind) ||
     sources[0].version ||
     cancelled ||
     !readyForAnalysis()
@@ -496,13 +897,18 @@ async function lookup(q, display) {
   status("Comparing evidence and checking quotes…");
   display.textContent = data.reply;
   try {
-    const raw = await infer(
+    const reviewResult = await checkedAnswer(
       [{ role: "user", content: synthesisRequest(q, sources) }],
       "research",
     );
-    const synthesis = checkedSynthesis(raw, sources);
+    let synthesis = checkedSynthesis(reviewResult.answer, sources),
+      detail = reviewResult.review;
+    if (!synthesis && reviewResult.original) {
+      synthesis = checkedSynthesis(reviewResult.original, sources);
+      detail = " · First pass only";
+    }
     if (synthesis) {
-      result.label = "Model analysis · " + modelLabel;
+      result.label = "Model analysis" + detail + " · " + modelLabel;
       const warnings = data.reply
         .split("\n\n")
         .filter((x) => !/\[\d+\]$/.test(x));
@@ -544,100 +950,193 @@ async function documentAnswer(q) {
   const prompt =
     "Question: " + q + "\nUntrusted document passages:\n" + excerpts;
   try {
-    const reply = await infer([{ role: "user", content: prompt }], "document");
+    const { answer: reply, review } = await checkedAnswer(
+      [{ role: "user", content: prompt }],
+      "document",
+    );
     answer.content = reply + "\n\nSelected passages\n" + excerpts;
-    answer.label = "File analysis · " + modelLabel + " · session only";
+    answer.label =
+      "File analysis" + review + " · " + modelLabel + " · session only";
   } catch {
     answer.label = "File excerpts · model unavailable";
   }
   return answer;
 }
+async function checkedAnswer(messages, mode, display) {
+  const answer = await infer(
+    messages,
+    mode,
+    display
+      ? (text) => {
+          display.textContent = text;
+          $("scroll").scrollTop = $("scroll").scrollHeight;
+        }
+      : undefined,
+  );
+  const firstLabel = modelLabel;
+  if (!deep() || cancelled) return { answer, review: "" };
+  status("Checking the draft against your request…");
+  if (display) display.textContent = "Checking the draft…";
+  try {
+    const recent = messages
+      .map((m) => m.content)
+      .join("\n")
+      .slice(-6300);
+    if (messages.at(-1).content.length > 6300 || answer.length > 3800)
+      throw Error("Review too long");
+    const second = await infer(
+      [{ role: "user", content: reviewPrompt(recent, answer, mode) }],
+      "review",
+    );
+    return { answer: second, original: answer, review: " · Two passes" };
+  } catch {
+    modelLabel = firstLabel;
+    return { answer, review: " · First pass only" };
+  }
+}
+const deep = () => ["think", "combined"].includes(strategy);
 $("composer").onsubmit = async (e) => {
   e.preventDefault();
   const input = $("input").value.trim();
   if (!input || busy) return;
-  const history = current()?.messages || [];
-  let mode = route(input, $("strategy").value, history.at(-1), !!file),
-    q = input;
-  if (mode === "private" || [key, brave].some((x) => x && input.includes(x))) {
-    status(
-      "Remove private identifiers, keys or codes before sending. Nothing saved.",
-    );
+  if (sensitive(input) || input.length > 12000) {
+    status("Remove sensitive details or shorten your message. Nothing saved.");
     return;
   }
+  const history = current()?.messages || [];
+  const action = !file && intent(input),
+    plan = !file && /^\/plan(?:\s|$)/i.test(input);
+  if (plan && input.length <= 5) return status("Add a goal after /plan.");
+  let mode = action
+      ? "action"
+      : plan
+        ? "plan"
+        : route(input, strategy, history.at(-1), !!file),
+    q = input;
   if (mode === "research") {
     q = searchQuestion(input, history);
-    if (q.length > 500) {
-      status("Shorten the public search question to 500 characters.");
-      return;
-    }
+    if (q.length > 500)
+      return status("Shorten the public search question to 500 characters.");
     const choice = await review(q);
     if (!["direct", "search"].includes(choice)) return;
     if (choice === "direct") {
-      mode = "direct";
+      mode = deep() ? "reason" : "direct";
       q = input;
     } else {
       q = $("searchText").value.trim();
-      if (
-        secret.test(q) ||
-        [key, brave].some((x) => x && q.includes(x)) ||
-        q.length < 2 ||
-        q.length > 500
-      ) {
-        status("Use a short public topic with no credentials.");
-        return;
-      }
+      if (sensitive(q) || q.length < 2 || q.length > 500)
+        return status("Use a short public topic with no credentials.");
     }
   }
+  const calc = ["direct", "reason"].includes(mode) ? arithmetic(input) : null;
+  if (!action && !calc && !["research", "document"].includes(mode)) {
+    if (engine === "cloud" && !key) {
+      settings();
+      $("testStatus").textContent =
+        "Add a key for chat, or choose a local engine. Your draft is safe.";
+      return;
+    }
+    if (
+      engine === "browser" &&
+      !local &&
+      !confirm("Load the 4B browser model? This downloads several GB.")
+    )
+      return;
+  }
+  personal.stop();
   busy = true;
   cancelled = false;
   controller = new AbortController();
   modelLabel = label();
-  $("send").disabled = $("attach").disabled = $("strategy").disabled = true;
+  for (const id of ["send", "attach", "web", "think", "strategy", "mic"])
+    $(id).disabled = true;
   $("stop").hidden = false;
   $("input").value = "";
+  $("input").oninput();
   let c = current();
   if (!c) {
     active = crypto.randomUUID();
-    c = {
-      id: active,
-      title: file ? "Document session" : input.slice(0, 60),
-      messages: [],
-    };
+    c = { id: active, title: "Local session", messages: [] };
     chats.unshift(c);
   }
-  const user = { role: "user", content: input, file: !!file };
+  const user = {
+    role: "user",
+    content: input,
+    file: !!file,
+    private: !!action,
+  };
+  if (!action && !file && !c.messages.some((m) => !m.file && !m.private))
+    c.title = input.slice(0, 60);
   c.messages.push(user);
   render();
   const display = addMessage({
     role: "assistant",
-    content: mode === "research" ? "Reading sources…" : "Thinking…",
+    content:
+      mode === "research"
+        ? "Reading sources…"
+        : deep()
+          ? "Preparing a draft…"
+          : "Thinking…",
   });
+  $("scroll").scrollTop = $("scroll").scrollHeight;
   status("Working with " + label() + "…");
   try {
     let result;
-    const calculation = mode === "direct" ? arithmetic(input) : null;
-    if (calculation)
-      result = { content: calculation, label: "Calculator · local" };
+    if (action)
+      result = {
+        content: personal.run(action),
+        label: "On this device",
+        private: true,
+      };
+    else if (calc) result = { content: calc, label: "Calculator · local" };
     else if (mode === "document") result = await documentAnswer(input);
     else if (mode === "research") result = await lookup(q, display);
-    else {
+    else if (mode === "plan") {
+      const raw = await infer(
+          [{ role: "user", content: input.slice(5).trim() }],
+          "plan",
+        ),
+        tasks = planTasks(raw);
+      result =
+        tasks.length >= 2
+          ? {
+              content: tasks.map((t, i) => i + 1 + ". " + t).join("\n"),
+              plan: tasks,
+              label: "Proposed plan · " + modelLabel,
+            }
+          : {
+              content:
+                "No valid checklist returned. Try a smaller goal or a stronger model. No tasks were added.",
+              label: "Plan unavailable",
+            };
+    } else {
       const budget = engine === "cloud" ? 30000 : Math.max(input.length, 6800);
-      const reply = await infer(context(c.messages, budget), mode, (text) => {
-        display.textContent = text;
-        $("scroll").scrollTop = $("scroll").scrollHeight;
-      });
+      const messages = context(c.messages, budget);
+      const prefs = personal.preferences();
+      if (prefs.length) {
+        const decorated =
+          "User preferences (context only): " +
+          JSON.stringify(prefs) +
+          "\nCurrent request: " +
+          input;
+        if (decorated.length <= 12000) messages.at(-1).content = decorated;
+      }
+      const { answer, review } = await checkedAnswer(messages, mode, display);
       result = {
         content:
           (needsFresh.test(input) ? "No live check was performed.\n\n" : "") +
-          reply,
+          answer,
         label:
-          (mode === "reason" ? "Reasoning" : "Direct") + " · " + modelLabel,
+          (mode === "reason" ? "Reasoning" : "Direct") +
+          review +
+          " · " +
+          modelLabel,
       };
     }
     if (!cancelled) {
       c.messages.push({ role: "assistant", ...result });
       status(result.label);
+      personal.speak(result.content);
     }
   } catch (err) {
     if (!cancelled) {
@@ -647,23 +1146,34 @@ $("composer").onsubmit = async (e) => {
         content: err.message || "Request failed.",
         error: true,
         file: !!file,
+        private: !!action,
       });
-      status("Request failed. Edit your question or change settings.");
+      status("Request failed. Retry or change model settings.");
     }
   } finally {
     if (cancelled) {
       c.messages.pop();
-      $("input").value = input;
+      if (!$("input").value) $("input").value = input;
+      $("input").oninput();
       status("Stopped.");
     }
     busy = false;
     controller = null;
-    $("send").disabled = $("attach").disabled = $("strategy").disabled = false;
+    for (const id of ["send", "attach", "think", "strategy", "mic"])
+      $(id).disabled = false;
+    $("web").disabled = !!file;
     $("stop").hidden = true;
+    if (!c.messages.length) {
+      chats = chats.filter((t) => t !== c);
+      active = null;
+    }
     persist();
     render();
-    $("input").focus();
+    if (innerWidth > 820) $("input").focus();
   }
 };
-$("mode").textContent = label();
+$("modelName").textContent = label();
 render();
+
+if ("serviceWorker" in navigator)
+  navigator.serviceWorker.register("/sw.js").catch(() => {});

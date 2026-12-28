@@ -2,6 +2,8 @@
 
 # OPTIMUS
 
+**3.0 web and local preview** · [Setup and features](web/README.md). Extract this branch and double-click **Start-OPTIMUS-Chat.cmd** with Node.js 22 or later. Try daily briefings, tasks, voice, reviewed live search and two-pass answers. Cloud keys are optional. The hosted stable link and native releases below have separate lifecycles.
+
 OPTIMUS is a personal assistant for local conversations, research, tasks, notes and expenses. It runs on Windows, Android and the web.
 
 **[Open OPTIMUS](https://optimus-chat.vercel.app)** · [What changed and what passed](docs/INTELLIGENCE.md) · [How research works](web/README.md)
@@ -31,7 +33,7 @@ Ask **“What is the latest Python version?”** in Auto mode. Check the propose
 | --- | --- | --- |
 | Windows app 0.6 | Offline chat and encrypted notebook. Both unsigned preview installers include a model. | [Downloads and checksums](https://github.com/syedayaan110/OPTIMUS/releases/tag/windows-v0.6.0-preview1) |
 | Python assistant | Main branch; deterministic tasks, encrypted state, undo and optional Ollama | [Windows setup](#quick-start-on-windows) |
-| Chat 2.1 | Main branch; separate browser, local PC and user-key cloud modes | [Chat README](web/README.md) |
+| Chat 3.0 | Preview branch with local tools, multi-provider chat, search and deep thinking | [Chat README](web/README.md) |
 | Original notebook demo | Historical disposable browser demo; separate from Chat 2.1 | [Notebook demo](https://optimus-ayaan.vercel.app/) |
 | Android 0.6 | Experimental prerelease; real-device validation pending | [Android install and verification](docs/ANDROID_APP.md) |
 | Local intelligence workspace | Draft development branch; not merged into main | [Draft PR](https://github.com/syedayaan110/OPTIMUS/pull/4) |

@@ -49,10 +49,29 @@ export default async function handler(req, res) {
       "Use a public topic of 2–500 characters without URLs, personal identifiers or credentials.",
     );
   const key = req.headers["x-search-key"];
+  const tavily = req.headers["x-tavily-key"];
+  if (
+    (key && tavily) ||
+    (tavily && !/^tvly-[a-zA-Z0-9_-]{10,155}$/.test(tavily)) ||
+    [key, tavily].some((k) => k && q.includes(k))
+  )
+    return fail(400, "Check your search provider and public query.");
   if (key && !/^[A-Za-z0-9_-]{12,160}$/.test(key))
     return fail(400, "Check your search key.");
   try {
-    return res.status(200).json(await research(q.trim(), key));
+    return res
+      .status(200)
+      .json(
+        await research(
+          q.trim(),
+          key,
+          AbortSignal.any([
+            AbortSignal.timeout(12500),
+            ...(req.optimusAbort ? [req.optimusAbort] : []),
+          ]),
+          tavily,
+        ),
+      );
   } catch {
     return fail(502, "Research unavailable. No claim verified.");
   }

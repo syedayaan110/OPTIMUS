@@ -1,6 +1,6 @@
 // Optional live checks. Sends only these fixed, public topics. No credentials.
 import assert from "node:assert/strict";
-const origin = "https://optimus-chat.vercel.app";
+const origin = process.argv[2] || "http://127.0.0.1:8787";
 const checks = [
   [
     "latest Python version",
@@ -53,7 +53,7 @@ for (const [question, ok] of checks) {
     const r = await fetch(origin + "/api/research", {
       method: "POST",
       redirect: "error",
-      headers: { "Content-Type": "application/json" },
+      headers: { Origin: origin, "Content-Type": "application/json" },
       body: JSON.stringify({ question }),
       signal: AbortSignal.timeout(35000),
     });

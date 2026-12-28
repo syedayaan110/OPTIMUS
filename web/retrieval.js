@@ -6,8 +6,9 @@ import {
   current,
 } from "./public/intelligence.js";
 
-const agent = "OptimusResearch/2.1 (https://github.com/syedayaan110/OPTIMUS)";
+const agent = "OptimusResearch/3.0 (https://github.com/syedayaan110/OPTIMUS)";
 const hosts = new Set([
+  "news.google.com",
   "api.met.no",
   "www.wikidata.org",
   "endoflife.date",
@@ -71,7 +72,7 @@ export function trusted(raw) {
 async function read(url, signal, headers = {}) {
   if (!trusted(url)) throw Error("Not a source");
   const res = await fetch(url, {
-    signal: AbortSignal.any([signal, AbortSignal.timeout(5400)]),
+    signal: AbortSignal.any([signal, AbortSignal.timeout(9700)]),
     redirect: "error",
     headers: {
       "User-Agent": agent,
@@ -295,18 +296,142 @@ async function headlines(url, w, signal) {
       ),
   );
 }
+// Snippet destinations are only clickable. They never become server fetch targets.
+export function webExcerpt(row, words, provider) {
+  try {
+    const u = new URL(row.url);
+    if (
+      u.protocol !== "https:" ||
+      u.username ||
+      u.password ||
+      u.port ||
+      !/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(u.hostname) ||
+      /\.(local|lan|home|internal|localhost|test|invalid)$/i.test(u.hostname) ||
+      u.href.length > 1800 ||
+      /[?&](?:token|key|auth|secret)=/i.test(u.search)
+    )
+      return [];
+    const title = clean(row.title).slice(0, 180);
+    const text = select(
+      String(row.description || row.content || "").slice(0, 6000),
+      words,
+    );
+    const hits = match(title + " " + text, words);
+    if (
+      !title ||
+      !text ||
+      !safe(title) ||
+      !safe(text) ||
+      !safe(u.href) ||
+      (words.length && hits < Math.min(2, Math.ceil(words.length * 0.4)))
+    )
+      return [];
+    u.hash = "";
+    const date = Date.parse(row.published_date || row.page_age || "");
+    return [
+      {
+        url: u.href,
+        title,
+        text,
+        kind: provider + " excerpt",
+        score: hits + 1,
+        date:
+          Number.isFinite(date) && date <= Date.now()
+            ? new Date(date).toISOString().slice(0, 10)
+            : "",
+      },
+    ];
+  } catch {
+    return [];
+  }
+}
 async function broad(q, w, signal, key) {
   const data = await json(
     "https://api.search.brave.com/res/v1/web/search?count=12&q=" + esc(q),
     signal,
     { "X-Subscription-Token": key, Accept: "application/json" },
   );
-  return collect(
-    (data.web?.results || [])
+  const results = (data.web?.results || []).slice(0, 12);
+  const articles = await collect(
+    results
       .filter((r) => trusted(r.url) && !r.url.includes("?"))
       .slice(0, 3)
       .map((r) => article(r.url, w, signal)),
   );
+  return [
+    ...articles,
+    ...results
+      .filter((r) => !articles.some((a) => a.url === r.url))
+      .flatMap((r) => webExcerpt(r, w, "Brave")),
+  ];
+}
+async function tavilySearch(q, w, signal, key) {
+  const response = await fetch("https://api.tavily.com/search", {
+    method: "POST",
+    redirect: "error",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: "Bearer " + key,
+    },
+    signal: AbortSignal.any([signal, AbortSignal.timeout(8500)]),
+    body: JSON.stringify({
+      query: q,
+      search_depth: "basic",
+      max_results: 6,
+      include_answer: false,
+      include_raw_content: false,
+    }),
+  });
+  if (!response.ok) throw Error("Search provider unavailable");
+  const value = await response.text();
+  if (value.length > 1500000 || value.includes(key)) return [];
+  return (JSON.parse(value).results || [])
+    .slice(0, 6)
+    .flatMap((r) => webExcerpt(r, w, "Tavily"));
+}
+// Headlines are useful leads, never full articles. Do not send titles to synthesis.
+async function newsIndex(words, signal) {
+  const topic = words.join(" ") || "world";
+  const rss = await read(
+    "https://news.google.com/rss/search?q=" +
+      esc(topic + " when:2d") +
+      "&hl=en-IN&gl=IN&ceid=IN:en",
+    signal,
+  );
+  return rss
+    .split(/<item\b/)
+    .slice(1, 31)
+    .flatMap((item) => {
+      const field = (name) =>
+        clean(
+          item.match(
+            new RegExp("<" + name + "[^>]*>([\\s\\S]*?)</" + name + ">", "i"),
+          )?.[1],
+        );
+      const title = field("title").slice(0, 220),
+        u = trusted(field("link")),
+        date = Date.parse(field("pubDate"));
+      if (
+        !title ||
+        !safe(title) ||
+        u?.hostname !== "news.google.com" ||
+        !u.pathname.startsWith("/rss/articles/") ||
+        !(date <= Date.now() + 600000 && date > Date.now() - 48 * 3600000) ||
+        (words.length && !match(title, words))
+      )
+        return [];
+      return [
+        {
+          title,
+          url: u.href,
+          text: title,
+          kind: "Headline only",
+          date: new Date(date).toISOString().slice(0, 10),
+          score: match(title, words),
+        },
+      ];
+    })
+    .slice(0, 5);
 }
 async function lifecycle(q, w, signal) {
   const python = /\bpython\b/i.test(q),
@@ -420,7 +545,11 @@ export function summarize(sources, question) {
     sources.map((s) => new URL(s.url).hostname.replace(/^www\./, "")),
   );
   const warning = [];
-  if (current.test(question) && !dated)
+  if (sources[0].kind === "Headline only")
+    warning.push(
+      "Recent headlines only. Open the articles to check the details.",
+    );
+  else if (current.test(question) && !dated)
     warning.push(
       "I could not verify the current status. These are background sources.",
     );
@@ -646,6 +775,7 @@ export async function research(
   question,
   key,
   signal = AbortSignal.timeout(12500),
+  tavily,
 ) {
   const w = terms(question).filter(
       (t) =>
@@ -783,7 +913,20 @@ export async function research(
       /\b(research|papers|evidence|studies|science)\b/i.test(question)
     )
       jobs.push(crossref(w, signal), papers(w, signal));
-    if (key) jobs.push(broad(question, w, signal, key));
+  }
+  let providerFailed = false;
+  if (key || tavily)
+    jobs.push(
+      (key
+        ? broad(question, w, signal, key)
+        : tavilySearch(question, w, signal, tavily)
+      ).catch(() => {
+        providerFailed = true;
+        return [];
+      }),
+    );
+  if (news && !/\b(version|npm|pypi|stable|weather)\b/i.test(question)) {
+    jobs.push(newsIndex(w, signal));
   }
   if (news)
     for (const url of [
@@ -798,6 +941,12 @@ export async function research(
         ),
       );
   let results = await collect(jobs);
+  if (key)
+    results = results.filter(
+      (r) => ![r.url, r.title, r.text].some((s) => s.includes(key)),
+    );
+  const headlinesOnly = results.filter((r) => r.kind === "Headline only");
+  results = results.filter((r) => r.kind !== "Headline only");
   if (
     timeSensitive &&
     /\b(stock quote|live score|market price|exchange rate|ticket availability)\b/i.test(
@@ -826,6 +975,22 @@ export async function research(
     );
   if (news && results.some((r) => r.kind === "News"))
     results = results.filter((r) => r.kind === "News" || r.kind === "Official");
+  if (
+    headlinesOnly.length &&
+    !results.some(
+      (r) =>
+        r.version ||
+        [
+          "News",
+          "Office record",
+          "Official",
+          "Page",
+          "Tavily excerpt",
+          "Brave excerpt",
+        ].includes(r.kind),
+    )
+  )
+    results = headlinesOnly;
   const used = new Set(),
     titles = new Set(),
     domains = new Set(),
@@ -845,7 +1010,10 @@ export async function research(
   const sources = [...first, ...later].slice(0, 6).map(({ score, ...s }) => s);
   return {
     sources,
-    reply: summarize(sources, question),
+    reply:
+      (providerFailed
+        ? "The optional search provider failed. Check your key and quota.\n\n"
+        : "") + summarize(sources, question),
     checked: new Date().toISOString(),
   };
 }
