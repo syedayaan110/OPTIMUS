@@ -174,9 +174,15 @@ export function guide({ config, sensitive, personal, settings }) {
   };
   $("clearFrame").onclick = clear;
   $("inspect").onclick = async () => {
-    const { engine, provider, key, model } = config(),
+    const { engine, provider, key, model: chosen, shared } = config(),
+      hosted = engine === "shared",
+      model = hosted ? shared.visionModel : chosen,
       cloud = engine === "cloud";
-    if (!cloud && (engine !== "ollama" || !model))
+    if (hosted && !model)
+      return note(
+        "The host has not enabled screenshot analysis. Select a personal vision model in Settings.",
+      );
+    if (!hosted && !cloud && (engine !== "ollama" || !model))
       return note(
         "In Settings choose a specific installed vision model in Ollama, or use a cloud model with image support.",
       );
@@ -187,9 +193,11 @@ export function guide({ config, sensitive, personal, settings }) {
     const q = $("guideQuestion").value.trim();
     if (!q || sensitive(q))
       return note("Ask a short question without sensitive information.");
-    const target = cloud
-      ? providers[provider].name + " via the app server"
-      : "Ollama on this computer";
+    const target = hosted
+      ? shared.name + " via shared AI"
+      : cloud
+        ? providers[provider].name + " via the app server"
+        : "Ollama on this computer";
     if (
       !confirm(
         "Send this visible screenshot and question to " +
@@ -209,19 +217,27 @@ export function guide({ config, sensitive, personal, settings }) {
     $("guideAdvice").hidden = $("guidePin").hidden = true;
     note("Reading your screenshot… Close this window to stop waiting.");
     try {
-      const r = await fetch("/api/vision", {
+      const r = await fetch(hosted ? "/api/shared" : "/api/vision", {
         method: "POST",
         redirect: "error",
         headers: {
           "Content-Type": "application/json",
-          ...(cloud ? { Authorization: "Bearer " + key } : {}),
+          ...(hosted
+            ? { "X-Optimus-Shared": shared.version }
+            : cloud
+              ? { Authorization: "Bearer " + key }
+              : {}),
         },
-        body: JSON.stringify({
-          question: q,
-          jpeg,
-          provider: cloud ? provider : "ollama",
-          model,
-        }),
+        body: JSON.stringify(
+          hosted
+            ? { kind: "vision", question: q, jpeg }
+            : {
+                question: q,
+                jpeg,
+                provider: cloud ? provider : "ollama",
+                model,
+              },
+        ),
         signal: controller.signal,
       });
       const d = await r.json();
@@ -252,13 +268,17 @@ export function guide({ config, sensitive, personal, settings }) {
       document.body.classList.remove("mobile-open");
       clear();
       $("guideQuestion").value = q;
-      const { engine, provider, model } = config();
+      const { engine, provider, model, shared } = config();
       $("guideEngine").textContent =
-        engine === "cloud"
-          ? providers[provider].name + " · " + model
-          : engine === "ollama" && model
-            ? "Ollama · " + model
-            : "Select a vision model";
+        engine === "shared"
+          ? shared.visionModel
+            ? shared.name + " · " + shared.visionModel
+            : "Choose a vision model"
+          : engine === "cloud"
+            ? providers[provider].name + " · " + model
+            : engine === "ollama" && model
+              ? "Ollama · " + model
+              : "Select a vision model";
       dialog.showModal();
     },
   };

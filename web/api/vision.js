@@ -1,3 +1,4 @@
+import { upstream, extract } from "../upstream.js";
 import {
   providers,
   suggestProvider,
@@ -37,6 +38,9 @@ export function stepsFrom(raw) {
   });
 }
 export default async function vision(req, res) {
+  return handleVision(req, res, null);
+}
+export async function handleVision(req, res, shared) {
   res.setHeader("Cache-Control", "private, no-store");
   const fail = (code, error) => res.status(code).json({ error });
   if (req.method !== "POST") return fail(405, "Use POST.");
@@ -65,13 +69,19 @@ export default async function vision(req, res) {
   )
     return fail(400, "Check the image, question and model ID.");
   const local = provider === "ollama" && req.optimusLocal === true;
-  const key = String(req.headers.authorization || "").match(
-    /^Bearer ([!-~]{10,512})$/,
-  )?.[1];
+  const key =
+    shared?.key ||
+    String(req.headers.authorization || "").match(
+      /^Bearer ([!-~]{10,512})$/,
+    )?.[1];
   if (!local) {
     if (
+      !shared &&
       ![
         "openai",
+        "anthropic",
+        "xai",
+        "deepseek",
         "openrouter",
         "gemini",
         "gateway",
@@ -89,12 +99,7 @@ export default async function vision(req, res) {
       return fail(401, "Check the selected provider key.");
   } else if (key || /cloud/i.test(model))
     return fail(400, "Choose a local vision model.");
-  let path = "http://127.0.0.1:11434/api/chat";
-  const headers = { "Content-Type": "application/json" };
-  if (!local) {
-    path = providers[provider].url + "/chat/completions";
-    headers.Authorization = "Bearer " + key;
-  }
+  if (shared && !(await shared.gate())) return;
   const messages = [
     { role: "system", content: prompt },
     local
@@ -111,28 +116,49 @@ export default async function vision(req, res) {
         },
   ];
   try {
-    const response = await fetch(path, {
-      method: "POST",
-      redirect: "error",
-      headers,
-      body: JSON.stringify({
-        model,
-        messages,
-        stream: false,
-        ...(local ? { format: "json" } : {}),
-      }),
-      signal: AbortSignal.any([
-        AbortSignal.timeout(local ? 180000 : 48000),
-        ...(req.optimusAbort ? [req.optimusAbort] : []),
-      ]),
-    });
+    const signal = AbortSignal.any([
+      AbortSignal.timeout(local ? 180000 : 48000),
+      ...(req.optimusAbort ? [req.optimusAbort] : []),
+    ]);
+    const response = local
+      ? await fetch("http://127.0.0.1:11434/api/chat", {
+          method: "POST",
+          redirect: "error",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            model,
+            messages,
+            stream: false,
+            format: "json",
+          }),
+          signal,
+        })
+      : await upstream(
+          shared?.base || providers[provider].url,
+          provider,
+          key,
+          {
+            model,
+            messages,
+            stream: false,
+            ...(["openai", "groq"].includes(provider)
+              ? {
+                  max_completion_tokens: Math.min(
+                    1500,
+                    shared?.tokenLimit || 1500,
+                  ),
+                }
+              : { max_tokens: Math.min(1500, shared?.tokenLimit || 1500) }),
+          },
+          signal,
+        );
     if (!response.ok)
       return fail(
         502,
         "Vision request failed. Check model image support, access and quota.",
       );
     const data = await response.json(),
-      raw = local ? data.message?.content : data.choices?.[0]?.message?.content;
+      raw = local ? data.message?.content : extract(provider, data).content;
     if (key && String(raw).includes(key))
       return fail(502, "Unusable response.");
     const steps = stepsFrom(raw);

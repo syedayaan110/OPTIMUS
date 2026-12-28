@@ -93,10 +93,7 @@ function countdown(n) {
 export function workspace({ status, getChats, openChat, blocked, sensitive }) {
   const path = "optimus.workspace.v3";
   let state = {
-    name:
-      location.hostname === "127.0.0.1" || location.hostname === "localhost"
-        ? "Ayaan"
-        : "",
+    name: "",
     tasks: [],
     memory: [],
     end: 0,

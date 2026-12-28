@@ -46,9 +46,9 @@
         <button id="handoff"><i data-i="transfer"></i>Transfer chat</button>
         <button id="settings"><i data-i="gear"></i>Settings</button>
         <button id="profile">
-          <span id="avatar">A</span
+          <span id="avatar">G</span
           ><span
-            ><b id="profileName">Ayaan</b
+            ><b id="profileName">Guest</b
             ><small>Personal workspace</small></span
           ><i data-i="more"></i>
         </button>
@@ -88,6 +88,10 @@
           <div class="art" aria-hidden="true"><canvas id="orb"></canvas></div>
           <h1 id="greeting"></h1>
           <p id="tagline">What would you like to do today?</p>
+          <button id="accessBadge" type="button" hidden>
+            <span aria-hidden="true"></span><b id="accessText"></b
+            ><i data-i="down"></i>
+          </button>
           <button id="agenda" hidden></button>
         </section>
         <section id="messages" aria-live="polite"></section>
@@ -165,7 +169,8 @@
         </div>
       </footer>
       <div id="footnote">
-        <i data-i="lock"></i>Chat history stays in this browser
+        <i data-i="lock"></i
+        ><span id="privacy">Chat history stays in this browser</span>
       </div>
     </main>
     <dialog id="dialog">
@@ -176,18 +181,39 @@
       <label for="engine">Intelligence engine</label>
       <select id="engine">
         <option value="ollama">Local PC · Ollama</option>
-        <option value="cloud">Cloud · use my API key</option>
-        <option value="browser">In browser · Qwen3 4B</option>
+        <option value="shared" id="sharedOption" disabled hidden>
+          Shared AI · no key needed
+        </option>
+        <option value="cloud">Cloud · my own key</option>
+        <option value="browser">In browser · no key needed</option>
       </select>
+      <div id="sharedinfo" hidden>
+        <div class="accessCard">
+          <strong id="sharedName"></strong>
+          <p id="sharedModel"></p>
+          <p>
+            The site owner provides this model. Chat sends your request and
+            recent context to the provider. Avoid private information. History
+            stays in this browser. Deep think uses up to two requests.
+          </p>
+          <p id="visionStatus"></p>
+        </div>
+      </div>
       <div id="browserinfo">
+        <label for="size">On-device model</label>
+        <select id="size">
+          <option value="0.6B">Qwen3 0.6B · smaller download</option>
+          <option value="4B">Qwen3 4B · higher memory use</option>
+        </select>
         <p>
-          WebGPU required. Loading downloads a third-party runtime and several
-          GB of model files. Use a separate session for cloud keys.
+          WebGPU required. Loading downloads a third-party runtime and hundreds
+          of MB or several GB of model files. Use a separate session for
+          personal cloud keys.
         </p>
-        <button id="load">Load 4B model</button>
+        <button id="load">Load on-device model</button>
       </div>
       <div id="cloudinfo" hidden>
-        <label for="key">Your model provider key</label>
+        <label for="key">Your personal provider key</label>
         <input
           id="key"
           type="password"
@@ -207,9 +233,10 @@
           when using the default model</label
         >
         <p>
-          Keys stay in this tab’s memory. On use, this server relays your key
-          and recent chat context to the selected provider. Check its rates and
-          privacy terms. Deep think can make two requests.
+          For your session only. This field cannot enable shared AI. Keys stay
+          in this tab’s memory. On use, this server relays your key and recent
+          chat context to the selected provider. Check its rates and privacy
+          terms. Deep think can make two requests.
         </p>
       </div>
       <div id="ollamainfo">

@@ -46,6 +46,7 @@ for (const [provider, p] of Object.entries(providers)) {
     t.mock.method(globalThis, "fetch", async (url, opts) => {
       seen.push({ url, opts });
       return Response.json({
+        content: [{ type: "text", text: "Answer" }],
         choices: [{ message: { content: "<think>hidden</think>Answer" } }],
       });
     });
@@ -58,12 +59,19 @@ for (const [provider, p] of Object.entries(providers)) {
     assert.equal(r.status, 200);
     assert.equal(r.body.reply, "Answer");
     assert.equal(seen.length, 1);
-    assert.equal(seen[0].url, (p.url || custom) + "/chat/completions");
-    assert.equal(seen[0].opts.redirect, "error");
     assert.equal(
-      seen[0].opts.headers.Authorization,
-      "Bearer synthetic-local-only",
+      seen[0].url,
+      (p.url || custom) +
+        (provider === "anthropic" ? "/messages" : "/chat/completions"),
     );
+    assert.equal(seen[0].opts.redirect, "error");
+    if (provider === "anthropic")
+      assert.equal(seen[0].opts.headers["x-api-key"], "synthetic-local-only");
+    else
+      assert.equal(
+        seen[0].opts.headers.Authorization,
+        "Bearer synthetic-local-only",
+      );
     assert.ok(!seen[0].opts.body.includes("synthetic-local-only"));
     assert.equal(
       JSON.parse(seen[0].opts.body).model,

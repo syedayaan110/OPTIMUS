@@ -22,7 +22,19 @@ let file = null,
   brave = "",
   modelLabel = "";
 const $ = (id) => document.getElementById(id);
-const MODEL = "Qwen3-4B-q4f16_1-MLC";
+let size = "0.6B",
+  loadedSize = "",
+  shared = null;
+const isRemote = () => engine === "cloud" || engine === "shared";
+// A single capability check per load. Discovery never sends a key or conversation.
+const discovery = fetch("/api/shared", {
+  cache: "no-store",
+  redirect: "error",
+  signal: AbortSignal.timeout(7000),
+})
+  .then((r) => (r.ok ? r.json() : null))
+  .catch(() => null);
+
 let chats = [],
   active = null,
   engine = "browser",
@@ -41,7 +53,8 @@ try {
 } catch {
   chats = [];
 }
-if (!["browser", "cloud", "ollama"].includes(engine)) engine = "browser";
+if (!["browser", "cloud", "ollama", "shared"].includes(engine))
+  engine = "browser";
 if (["localhost", "127.0.0.1"].includes(location.hostname) && !stored)
   engine = "ollama";
 function portable(c) {
@@ -247,6 +260,7 @@ mountIcons();
 initializeOrb($("orb"));
 try {
   const pref = JSON.parse(localStorage.getItem("optimus.provider.v3") || "{}");
+  if (pref.size === "4B") size = "4B";
   if (Object.hasOwn(providers, pref.provider)) provider = pref.provider;
   if (validModel(pref.model) && !secret.test(pref.model)) model = pref.model;
   if (validModel(pref.ollama) && !secret.test(pref.ollama))
@@ -254,6 +268,16 @@ try {
   if (pref.search === "tavily") searchProvider = pref.search;
   if (pref.strategy === "offline") $("strategy").value = "offline";
 } catch {}
+const preferShared =
+  engine === "shared" || (!localPC && (!stored || engine === "cloud"));
+const autoBrowser = () =>
+  !localPC &&
+  !shared &&
+  !stored &&
+  !key &&
+  engine === "cloud" &&
+  !!navigator.gpu;
+if (engine === "shared") engine = localPC ? "ollama" : "cloud";
 if (!localPC && engine === "ollama") engine = "cloud";
 if (!stored && !localPC) engine = "cloud";
 if (!localPC) $("engine").options[0].disabled = true;
@@ -269,11 +293,31 @@ function openChat(id) {
   document.body.classList.remove("mobile-open");
 }
 function label() {
+  if (engine === "shared") return "Shared · " + shared.name;
+  if (!stored && !localPC && !shared && engine === "cloud" && !key)
+    return "Chat options";
   return engine === "browser"
-    ? "Browser · Qwen3 4B"
+    ? "Qwen3 · " + size
     : engine === "cloud"
       ? providers[provider].name + (key ? "" : " · Add key")
       : ollamaModel || "Local · Ollama";
+}
+function drawEngine() {
+  $("modelName").textContent = label();
+  $("mode").title =
+    engine === "shared" ? shared.name + " · " + shared.model : "Model settings";
+  const isShared = engine === "shared";
+  const waiting = !localPC && engine === "cloud" && !key && !shared;
+  $("accessBadge").hidden = !isShared && !waiting;
+  $("accessBadge").classList.toggle("standby", waiting);
+  $("accessText").textContent = isShared
+    ? "Shared AI · No key needed"
+    : autoBrowser()
+      ? "Try on-device AI · No key needed"
+      : "Choose a chat model";
+  $("privacy").textContent = isShared
+    ? "Messages go to " + shared.name + " · History stays here"
+    : "Chat history stays in this browser";
 }
 function providerHint() {
   const option = providers[$("provider").value];
@@ -296,7 +340,7 @@ function providerHint() {
 }
 function showFields() {
   const v = $("engine").value;
-  for (const name of ["cloud", "browser", "ollama"])
+  for (const name of ["cloud", "browser", "ollama", "shared"])
     $(name + "info").hidden = v !== name;
   $("testStatus").textContent = "";
   $("test").hidden = v === "browser";
@@ -306,6 +350,7 @@ function settings() {
   if (busy) return;
   document.body.classList.remove("mobile-open");
   $("engine").value = engine;
+  $("size").value = loadedSize || size;
   $("provider").value = provider;
   $("searchProvider").value = searchProvider;
   $("key").value = key;
@@ -338,6 +383,16 @@ function settings() {
 }
 $("engine").onchange = showFields;
 $("settings").onclick = $("mode").onclick = settings;
+function openChatOptions() {
+  settings();
+  if (autoBrowser()) {
+    $("engine").value = "browser";
+    showFields();
+    $("testStatus").textContent =
+      "Select Apply settings to try on-device chat. Web search also works without a model.";
+  }
+}
+$("accessBadge").onclick = openChatOptions;
 $("provider").onchange = () => {
   $("key").value = "";
   $("modelId").value = "";
@@ -360,6 +415,8 @@ function entered() {
     provider = $("provider").value,
     model = $("modelId").value.trim(),
     brave = $("brave").value.trim();
+  if (engine === "shared" && !shared)
+    throw Error("Shared AI is unavailable. Refresh to retry.");
   if (engine === "cloud") {
     if (key.startsWith("tvly-"))
       throw Error("Use a search key only in Search providers.");
@@ -414,21 +471,31 @@ $("test").onclick = async () => {
     testController = new AbortController();
     b.disabled = true;
     info.textContent = "Testing…";
-    const r = await fetch(cloud ? "/api/chat" : "/api/local", {
-      method: "POST",
-      redirect: "error",
-      signal: testController.signal,
-      headers: {
-        "Content-Type": "application/json",
-        ...(cloud ? { Authorization: "Bearer " + v.key } : {}),
+    const isShared = v.engine === "shared";
+    const r = await fetch(
+      isShared ? "/api/shared" : cloud ? "/api/chat" : "/api/local",
+      {
+        method: "POST",
+        redirect: "error",
+        signal: testController.signal,
+        headers: {
+          "Content-Type": "application/json",
+          ...(isShared
+            ? { "X-Optimus-Shared": shared.version }
+            : cloud
+              ? { Authorization: "Bearer " + v.key }
+              : {}),
+        },
+        body: JSON.stringify({
+          messages: [{ role: "user", content: "Reply briefly with OK." }],
+          ...(isShared
+            ? { kind: "chat" }
+            : cloud
+              ? { provider: v.provider, model: v.model }
+              : { model: v.ollama }),
+        }),
       },
-      body: JSON.stringify({
-        messages: [{ role: "user", content: "Reply briefly with OK." }],
-        ...(cloud
-          ? { provider: v.provider, model: v.model }
-          : { model: v.ollama }),
-      }),
-    });
+    );
     const x = await r.json();
     info.textContent =
       r.ok && x.reply
@@ -457,6 +524,8 @@ $("save").onclick = () => {
     )
       return;
     engine = v.engine;
+    stored = true;
+    size = loadedSize || $("size").value;
     provider = v.provider;
     model = v.engine === "cloud" ? v.model : "";
     key = v.key;
@@ -472,13 +541,14 @@ $("save").onclick = () => {
         JSON.stringify({
           provider,
           model,
+          size,
           ollama: ollamaModel,
           search: searchProvider,
           strategy: $("strategy").value,
         }),
       );
     } catch {}
-    $("mode").querySelector("span").textContent = label();
+    drawEngine();
     syncStrategy();
     $("dialog").close();
     status(
@@ -605,6 +675,10 @@ async function loadModel() {
       "WebGPU unavailable. Use cloud mode or run the local Ollama app.",
     );
   loading = (async () => {
+    const choice = $("dialog").open ? $("size").value : size;
+    const MODEL =
+      choice === "4B" ? "Qwen3-4B-q4f16_1-MLC" : "Qwen3-0.6B-q4f32_1-MLC";
+    $("size").disabled = true;
     browserRuntimeStarted = true;
     $("key").disabled = $("brave").disabled = true;
     $("key").placeholder = $("brave").placeholder =
@@ -618,6 +692,7 @@ async function loadModel() {
         $("load").textContent = "Loading " + Math.round(p.progress * 100) + "%";
       },
     });
+    loadedSize = choice;
     $("status").textContent = "Local model ready";
     return local;
   })();
@@ -625,7 +700,8 @@ async function loadModel() {
     return await loading;
   } finally {
     loading = null;
-    $("load").textContent = local ? "Model loaded" : "Load 4B model";
+    $("size").disabled = !!local;
+    $("load").textContent = local ? "Model loaded" : "Load on-device model";
   }
 }
 $("load").onclick = async () => {
@@ -813,14 +889,22 @@ async function infer(messages, mode, stream) {
     )
       throw Error("Open the local OPTIMUS launcher to use Ollama.");
     const { reply, truncated } = await post(
-      engine === "cloud" ? "chat" : "local",
-      {
-        messages,
-        mode,
-        adaptive,
-        ...(engine === "cloud" ? { provider, model } : { model: ollamaModel }),
-      },
-      engine === "cloud" ? { Authorization: "Bearer " + key } : {},
+      engine === "shared" ? "shared" : engine === "cloud" ? "chat" : "local",
+      engine === "shared"
+        ? { kind: "chat", messages, mode }
+        : {
+            messages,
+            mode,
+            adaptive,
+            ...(engine === "cloud"
+              ? { provider, model }
+              : { model: ollamaModel }),
+          },
+      engine === "shared"
+        ? { "X-Optimus-Shared": shared.version }
+        : engine === "cloud"
+          ? { Authorization: "Bearer " + key }
+          : {},
     );
     if (!reply?.trim() || [key, brave].some((k) => k && reply.includes(k)))
       throw Error("No usable model response.");
@@ -851,7 +935,7 @@ function review(q) {
   $("searchText").value = q;
   $("notice").textContent =
     (brave ? searchProvider + " search enabled. " : "") +
-    (engine === "cloud" && key
+    (engine === "shared" || (engine === "cloud" && key)
       ? "Your cloud model also receives the reviewed query and selected passages."
       : "Search does not require a model download.");
   dlg.returnValue = "cancel";
@@ -861,11 +945,13 @@ function review(q) {
   });
 }
 const readyForAnalysis = () =>
-  engine === "browser"
-    ? !!local
-    : engine === "cloud"
-      ? !!key
-      : ["localhost", "127.0.0.1"].includes(location.hostname);
+  engine === "shared"
+    ? !!shared
+    : engine === "browser"
+      ? !!local
+      : engine === "cloud"
+        ? !!key
+        : ["localhost", "127.0.0.1"].includes(location.hostname);
 async function lookup(q, display) {
   status("Searching public references and reading sources…");
   const data = await post(
@@ -941,7 +1027,7 @@ async function documentAnswer(q) {
   };
   if (!readyForAnalysis()) return answer;
   if (
-    engine === "cloud" &&
+    isRemote() &&
     !confirm(
       "Send your question and only these passages to your selected cloud model?\n\n" +
         excerpts,
@@ -1004,6 +1090,8 @@ $("composer").onsubmit = async (e) => {
     status("Remove sensitive details or shorten your message. Nothing saved.");
     return;
   }
+  if (preferShared && !shared) await accessReady;
+  if (busy || input !== $("input").value.trim()) return;
   if (!file && (await companionTools.handle(input))) {
     $("input").value = "";
     $("input").oninput();
@@ -1038,15 +1126,22 @@ $("composer").onsubmit = async (e) => {
   const calc = ["direct", "reason"].includes(mode) ? arithmetic(input) : null;
   if (!action && !calc && !["research", "document"].includes(mode)) {
     if (engine === "cloud" && !key) {
-      settings();
-      $("testStatus").textContent =
-        "Add a key for chat, or choose a local engine. Your draft is safe.";
+      openChatOptions();
+      if (autoBrowser()) return;
+      $("testStatus").textContent = shared
+        ? "Choose Shared AI to chat without a personal key. Your draft is safe."
+        : "Shared AI is offline. Choose In browser for key-free chat on WebGPU, or use your own key. Your draft is safe.";
       return;
     }
     if (
       engine === "browser" &&
       !local &&
-      !confirm("Load the 4B browser model? This downloads several GB.")
+      !confirm(
+        "Load Qwen3 " +
+          size +
+          " on this device? The download uses " +
+          (size === "4B" ? "several GB." : "hundreds of MB."),
+      )
     )
       return;
   }
@@ -1121,7 +1216,12 @@ $("composer").onsubmit = async (e) => {
               label: "Plan unavailable",
             };
     } else {
-      const budget = engine === "cloud" ? 30000 : Math.max(input.length, 6800);
+      const budget =
+        engine === "shared"
+          ? Math.max(input.length, 14000)
+          : engine === "cloud"
+            ? 30000
+            : Math.max(input.length, 6800);
       const messages = context(c.messages, budget);
       const prefs = personal.preferences();
       if (prefs.length) {
@@ -1201,14 +1301,42 @@ const companionTools = companion({
   settings,
   config: () => ({
     engine,
+    shared,
     provider,
     key,
     model:
       engine === "ollama" ? ollamaModel : model || providers[provider].model,
   }),
 });
-$("modelName").textContent = label();
+$("modelName").textContent = preferShared ? "Connecting…" : label();
 render();
+const accessReady = discovery.then((info) => {
+  if (
+    info?.enabled === true &&
+    typeof info.name === "string" &&
+    validModel(info.model) &&
+    /^[a-f0-9]{20}$/.test(info.version)
+  ) {
+    shared = info;
+    $("sharedOption").hidden = $("sharedOption").disabled = false;
+    $("sharedName").textContent = info.name + " · Shared AI";
+    $("sharedModel").textContent = info.model;
+    $("visionStatus").textContent = info.visionModel
+      ? "Screenshots require approval and use " + info.visionModel + "."
+      : "Screen help needs a separate vision model.";
+    if (
+      preferShared &&
+      !busy &&
+      !key &&
+      !$("dialog").open &&
+      !browserRuntimeStarted &&
+      (!localPC || stored) &&
+      engine !== "browser"
+    )
+      engine = "shared";
+  }
+  drawEngine();
+});
 
 if ("serviceWorker" in navigator)
   navigator.serviceWorker.register("/sw.js").catch(() => {});

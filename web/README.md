@@ -1,4 +1,46 @@
-# OPTIMUS 3.1 · Screen guide and ongoing routines
+# OPTIMUS 3.2 · Shared AI
+
+**[Open OPTIMUS](https://optimus-chat.vercel.app)**
+
+When **Shared AI** appears in the header, send your message directly. No account, extension or personal API key is needed. Anyone can use the site while the host has quota. Deep think can make two requests. Web search asks you to approve the query. To use your own provider, choose **Settings → Cloud**. That field only affects your tab.
+
+If the host has no working key, calculations, tasks, daily briefings and selected live searches still work. Choose **In browser** for a local model on compatible WebGPU hardware. Different browser profiles have separate local histories. Anyone using the same profile can see saved history.
+
+## Enable shared chat for all visitors
+
+These steps are for the deployment owner. Use a dedicated key that permits a public application. Limit its spend at the provider before sharing the site. For a free-only deployment, use a free-only account or model with paid fallback disabled.
+
+1. In the hosting project's **Settings → Environment Variables**, create a **Production** secret named `OPTIMUS_API_KEY` with the provider key as its value. Keep it out of Git, browser code, support messages and chat. Do not use a public prefix.
+2. For a recognized key, the site chooses the matching provider and default model. If the prefix is ambiguous, also set `OPTIMUS_PROVIDER` from the table. To choose a specific model, set `OPTIMUS_MODEL` to its exact ID.
+3. Save and **redeploy the latest production version**. On Vercel, use **Deployments → latest production deployment → … → Redeploy**. A variable change alone does not update existing deployments.
+4. Open the stable URL in a private browser window. Confirm the provider label, select **Settings → Test model**, then try an ordinary question. The test consumes one request. A calculator answer or a search result alone cannot verify the model connection.
+
+| Provider value | Recognized prefix | Default chat model |
+| --- | --- | --- |
+| `openrouter` | `sk-or-v1-` | `openrouter/free` |
+| `gemini` | `AIza` or `AQ.` | `gemini-3.1-flash-lite` |
+| `groq` | `gsk_` | `openai/gpt-oss-20b` |
+| `openai` | `sk-proj-` or `sk-svcacct-` | `gpt-5-mini` |
+| `anthropic` | `sk-ant-` | `claude-haiku-4-5` |
+| `gateway` | `vck_` | `google/gemini-2.5-flash-lite` |
+| `xai` | `xai-` | `grok-4.7` |
+| `deepseek` | Specify provider | `deepseek-flash` |
+| `mistral` | Specify provider | `mistral-small-latest` |
+| `custom` | Specify provider, model and base | Set the model ID explicitly |
+
+A generic `sk-` key could belong to several providers. The server never probes multiple services with it. For a compatible bearer-token endpoint, set `OPTIMUS_PROVIDER=custom`, `OPTIMUS_SHARED_BASE_URL=https://your-provider.example/v1` and `OPTIMUS_MODEL`. Replace the example with the provider's trusted HTTPS base. The server appends `/chat/completions`. The base must not contain credentials, a query string or a fragment. Different authentication schemes, proprietary payloads and model-specific restrictions can require another adapter. Availability and charges depend on the provider.
+
+For opt-in screenshot guidance, set `OPTIMUS_VISION_MODEL` to a model with image input on the same provider. The shared image route stays off when this field is empty. Screenshots require visitor approval.
+
+## Cost controls and operations
+
+- The default limits are 6 requests per IP per minute, 30 total per minute, 5 in flight and 150 per UTC day **per server process**. `OPTIMUS_PER_MINUTE`, `OPTIMUS_DAILY_LIMIT` and `OPTIMUS_MAX_TOKENS` tune usage. The default maximum is 2,400 output tokens. Simple replies use at most 1,600, plans 650 and images 1,500. A public chat request carries at most 18,000 characters. Arithmetic and local tools skip the model.
+- Restarts and scaling can reset or multiply these counters. They are not a billing cap. For distributed request limits, configure both `OPTIMUS_REDIS_URL` and `OPTIMUS_REDIS_TOKEN` with a dedicated Upstash Redis REST endpoint and its secret token. An atomic script checks the minute and day counters across instances. It stores short-lived pseudonymous counters only. If configured storage fails, shared model requests stop until it recovers. Use dedicated storage for each deployment environment.
+- Shared requests require the same site origin and the public configuration version. Anyone can call a public service, including automated clients. Use provider-side limits and host traffic controls. Provider rejections and quota errors do not trigger a switch to another provider. The app does not persist guest conversations on the server. Questions and recent context are processed by the host and the chosen provider, whose retention policies apply.
+- To disable the shared route, set `OPTIMUS_SHARED_ENABLED=0` and redeploy. For a compromised key, revoke it at the provider immediately. Historical deployments can retain their previous variables. Replace the key, redeploy and test.
+- The shared route ignores unrelated environment credentials. `GET /api/shared` returns only availability, public model labels and a version. A disabled deployment returns `{"enabled":false}`. HTTP 503 on the status endpoint means the deployment settings need review. A valid status does not verify provider billing, access or model availability.
+
+See [Vercel's environment variable guide](https://vercel.com/docs/environment-variables) and [Upstash REST documentation](https://upstash.com/docs/redis/features/restapi).
 
 ## Try the new features
 
@@ -25,7 +67,7 @@ For visual guidance choose a specific installed Ollama vision model on the PC or
 
 1. Install [Node.js](https://nodejs.org/) 22 or newer. Extract the entire source ZIP.
 2. Double-click **Start-OPTIMUS-Chat.cmd** at the project root. Leave the terminal open. If the tab does not appear, open [OPTIMUS on this computer](http://127.0.0.1:8787/).
-3. Try **Daily briefing** or ask “What is the latest Node.js version?” and review the search query. These work without a model. For ordinary conversation, connect one of the engines below.
+3. Try **Daily briefing** or ask “What is the latest Node.js version?” and review the search query. These work without a model. For ordinary conversation, connect one of the engines below. The loopback launcher starts on Ollama by default. When host variables are set locally, choose Shared AI in Settings to test the route.
 
 On macOS or Linux run `node web/local.mjs` from the project root. No npm install is required to run the app. The server listens only on 127.0.0.1. Keep the same address and browser profile to see previous chats. To move a chat between origins use **Transfer chat**. When the app is hosted, open it on a phone and choose the browser’s Install app or Add to Home Screen option if available. Use your profile at the bottom of the sidebar to set your name.
 
@@ -45,6 +87,9 @@ Choose **Settings → Cloud**. Paste the key in the masked model field. Verify t
 | [Google](https://aistudio.google.com/apikey) | gemini-3.1-flash-lite |
 | [Groq](https://console.groq.com/keys) | openai/gpt-oss-20b |
 | [OpenAI](https://platform.openai.com/api-keys) | gpt-5-mini |
+| [Anthropic](https://platform.claude.com/) | claude-haiku-4-5 |
+| [DeepSeek](https://platform.deepseek.com/) | deepseek-flash |
+| [xAI](https://console.x.ai/) | grok-4.7 |
 | [Mistral](https://console.mistral.ai/api-keys/) | mistral-small-latest |
 | [Vercel AI Gateway](https://vercel.com/ai-gateway) | google/gemini-2.5-flash-lite |
 
@@ -61,7 +106,7 @@ Select **Custom** and enter that service’s key and model ID. Confirm the hostn
 
 ### Option 3 · Browser model
 
-Choose **In browser** on a supported WebGPU device. It loads a third-party WebLLM runtime and several GB of Qwen3 4B assets. For isolation, reload between WebGPU and key-based use. The full browser model and voice services require compatible hardware and browser support.
+Choose **In browser** on a supported WebGPU device. It loads a third-party WebLLM runtime and the selected Qwen3 model. The 0.6B option uses a smaller download. The 4B model requires several GB. For isolation, reload between WebGPU and key-based use. The full browser model and voice services require compatible hardware and browser support.
 
 ## Useful requests
 
@@ -97,6 +142,6 @@ Research uses the approved query and selected excerpts. Coverage and numeric and
 
 ## Verification
 
-With Node.js 22 or later, run `cd web` followed by `npm test`. Start the local launcher in a second terminal. From web run `node smoke.mjs` for seven live public lookups. Run `python browser_test.py` and `python companion_browser_test.py` and `python routines_browser_test.py` with Python Playwright and Chromium installed. Set CHROME_BIN to the Chromium executable if necessary. Browser model calls and key tests use synthetic fixtures. The live script sends only its fixed public questions. Results depend on network and provider availability.
+With Node.js 22 or later, run `cd web` followed by `npm test`. With port 8787 free, run `python shared_browser_test.py` to test two separate visitor profiles with the real shared route and a simulated upstream model. Then start the local launcher in a second terminal. From web run `node smoke.mjs` for seven live public lookups. Run `python browser_test.py` and `python companion_browser_test.py` and `python routines_browser_test.py` with Python Playwright and Chromium installed. Set CHROME_BIN to the Chromium executable if necessary. Browser model calls and key tests use synthetic fixtures. The live script sends only its fixed public questions. Results depend on network and provider availability.
 
 The historical baseline and earlier native preview results remain in [the 2.1 report](../docs/INTELLIGENCE.md). Manrope is distributed under [the SIL Open Font License](public/manrope-license.txt).

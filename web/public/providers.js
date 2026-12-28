@@ -36,13 +36,33 @@ export const providers = Object.freeze({
     url: "https://ai-gateway.vercel.sh/v1",
     signup: "https://vercel.com/ai-gateway",
   },
+  anthropic: {
+    name: "Anthropic",
+    model: "claude-haiku-4-5",
+    url: "https://api.anthropic.com/v1",
+    signup: "https://platform.claude.com/",
+  },
+  deepseek: {
+    name: "DeepSeek",
+    model: "deepseek-flash",
+    url: "https://api.deepseek.com",
+    signup: "https://platform.deepseek.com/",
+  },
+  xai: {
+    name: "xAI",
+    model: "grok-4.7",
+    url: "https://api.x.ai/v1",
+    signup: "https://console.x.ai/",
+  },
   custom: { name: "Custom · local launcher", model: "", url: "" },
 });
 export function suggestProvider(raw) {
   const k = raw.trim();
   if (/^sk-or-v1-/.test(k)) return "openrouter";
   if (/^sk-(proj-|svcacct-)/.test(k)) return "openai";
-  if (/^AIza/.test(k)) return "gemini";
+  if (/^sk-ant-/.test(k)) return "anthropic";
+  if (/^xai-/.test(k)) return "xai";
+  if (/^(?:AIza|AQ\.)/.test(k)) return "gemini";
   if (/^gsk_/.test(k)) return "groq";
   if (/^vck_/.test(k)) return "gateway";
   return "";

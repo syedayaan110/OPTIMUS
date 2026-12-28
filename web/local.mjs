@@ -1,3 +1,4 @@
+import shared from "./api/shared.js";
 import vision from "./api/vision.js";
 import http from "node:http";
 import { readFile } from "node:fs/promises";
@@ -173,6 +174,8 @@ http
     res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
     res.setHeader("Referrer-Policy", "no-referrer");
     res.setHeader("X-Frame-Options", "DENY");
+    if (req.method === "GET" && req.url === "/api/shared")
+      return shared(req, res);
     if (req.method === "GET" && req.url === "/api/engines") {
       if (req.headers["sec-fetch-site"] === "cross-site")
         return fail(403, "Local only.");
@@ -212,6 +215,7 @@ http
       ![
         "/api/local",
         "/api/chat",
+        "/api/shared",
         "/api/research",
         "/api/routines",
         "/api/launch",
@@ -230,7 +234,10 @@ http
     try {
       for await (const chunk of req) {
         size += chunk.length;
-        if (size > (req.url === "/api/vision" ? 1900000 : 150000))
+        if (
+          size >
+          (["/api/vision", "/api/shared"].includes(req.url) ? 1900000 : 150000)
+        )
           return fail(413, "Request too large.");
         chunks.push(chunk);
       }
@@ -242,6 +249,10 @@ http
     res.on("close", () => cancel.abort());
     try {
       req.optimusAbort = cancel.signal;
+      if (req.url === "/api/shared") {
+        req.optimusLocal = true;
+        return await shared(req, res);
+      }
       if (req.url === "/api/vision") {
         req.optimusLocal = true;
         return await vision(req, res);

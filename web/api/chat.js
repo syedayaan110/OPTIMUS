@@ -9,22 +9,12 @@ import {
 const FAST = providers.gateway.model,
   STRONG = "google/gemini-2.5-flash";
 
-// A custom destination is only set by the local launcher operator, never by a request.
-export function customEndpoint(value) {
-  try {
-    const u = new URL(value);
-    if (
-      u.protocol === "https:" &&
-      !u.username &&
-      !u.password &&
-      !u.search &&
-      !u.hash
-    )
-      return u.href.replace(/\/+$/, "");
-  } catch {}
-  return "";
-}
+import { customEndpoint, upstream, extract } from "../upstream.js";
+export { customEndpoint };
 export default async function handler(req, res) {
+  return handleChat(req, res, null);
+}
+export async function handleChat(req, res, shared) {
   res.setHeader("Cache-Control", "no-store");
   const fail = (code, error) => res.status(code).json({ error });
   if (req.method !== "POST") {
@@ -33,9 +23,11 @@ export default async function handler(req, res) {
   }
   if (req.headers["sec-fetch-site"] === "cross-site")
     return fail(403, "Use the OPTIMUS app.");
-  const key = String(req.headers.authorization || "").match(
-    /^Bearer ([!-~]{10,512})$/,
-  )?.[1];
+  const key =
+    shared?.key ||
+    String(req.headers.authorization || "").match(
+      /^Bearer ([!-~]{10,512})$/,
+    )?.[1];
   if (!key) return fail(401, "Add a provider key in model settings.");
   let body;
   try {
@@ -63,7 +55,8 @@ export default async function handler(req, res) {
   )
     return fail(400, "Check the provider and model ID.");
   const preset = providers[provider];
-  const base = preset.url || customEndpoint(req.optimusEndpoint);
+  const base =
+    shared?.base || preset.url || customEndpoint(req.optimusEndpoint);
   if (!base || (!requested && !preset.model))
     return fail(
       400,
@@ -98,7 +91,12 @@ export default async function handler(req, res) {
   )
     return fail(400, "Invalid, sensitive or oversized conversation.");
   const strong =
-    provider === "gateway" && !requested && adaptive && mode !== "direct";
+    !shared &&
+    provider === "gateway" &&
+    !requested &&
+    adaptive &&
+    mode !== "direct";
+  if (shared && !(await shared.gate())) return;
   const deadline = AbortSignal.any([
     AbortSignal.timeout(48000),
     ...(req.optimusAbort ? [req.optimusAbort] : []),
@@ -109,7 +107,14 @@ export default async function handler(req, res) {
       const reasoning =
         (provider === "openai" && /^(gpt-5-mini|o3|o4-mini)$/.test(model)) ||
         (provider === "groq" && model.startsWith("openai/gpt-oss-"));
-      const budget = deep ? 4800 : 2200;
+      const budget = shared
+        ? Math.min(
+            shared.tokenLimit,
+            mode === "plan" ? 650 : deep ? 3600 : 1600,
+          )
+        : deep
+          ? 4800
+          : 2200;
       const payload = {
         model,
         messages: [
@@ -121,16 +126,18 @@ export default async function handler(req, res) {
           : { max_tokens: budget }),
         ...(reasoning ? { reasoning_effort: deep ? "medium" : "low" } : {}),
       };
-      const r = await fetch(base + "/chat/completions", {
-        method: "POST",
-        redirect: "error",
-        headers: {
-          Authorization: "Bearer " + key,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(payload),
-        signal: deadline,
-      });
+      const r = await upstream(base, provider, key, payload, deadline);
+      if (shared && !r.ok) {
+        if ([402, 429].includes(r.status))
+          return fail(
+            429,
+            "The shared provider has reached its limit. Try later or choose a personal engine.",
+          );
+        return fail(
+          502,
+          "The shared model is unavailable. Try later or choose a personal engine.",
+        );
+      }
       if ([401, 403].includes(r.status))
         return fail(
           401,
@@ -159,26 +166,25 @@ export default async function handler(req, res) {
         );
       }
       const data = await r.json(),
-        first = data.choices?.[0];
-      const reply = cleanReply(first?.message?.content);
+        first = extract(provider, data);
+      const reply = cleanReply(first.content);
       if (!reply || reply.includes(key) || reply.length > 60000)
         return fail(
           502,
           "No usable answer from this model. Try a shorter question.",
         );
       const used =
+        !shared &&
         validModel(data.model) &&
         !data.model.includes(key) &&
         !secret.test(data.model)
           ? data.model
           : model;
       res.setHeader("X-Optimus-Model", used);
-      return res
-        .status(200)
-        .json({
-          reply,
-          ...(first.finish_reason === "length" ? { truncated: true } : {}),
-        });
+      return res.status(200).json({
+        reply,
+        ...(first.truncated ? { truncated: true } : {}),
+      });
     } catch {
       return fail(502, "Provider unavailable or timed out. Try again.");
     }

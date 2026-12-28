@@ -2,6 +2,7 @@
   "framework": null,
   "outputDirectory": "public",
   "functions": {
+    "api/shared.js": { "maxDuration": 60 },
     "api/chat.js": {
       "maxDuration": 60
     },

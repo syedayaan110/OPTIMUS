@@ -341,3 +341,83 @@
 main.home {
   grid-template-columns: minmax(0, 1fr);
 }
+
+#accessBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  background: #0a282e80;
+  border: 1px solid #14515b;
+  color: #98f5fa;
+  border-radius: 100px;
+  font-size: 12px;
+  min-height: 31px;
+  padding: 5px 12px;
+}
+#accessBadge[hidden] {
+  display: none;
+}
+#accessBadge.standby {
+  background: #142030;
+  color: #c3d6ea;
+  border-color: #2d425a;
+}
+#accessBadge b {
+  font-weight: 600;
+}
+#accessBadge span {
+  background: var(--cyan);
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  box-shadow: 0 0 11px #0ceffc9c;
+}
+#accessBadge.standby span {
+  background: #bacde1;
+  box-shadow: none;
+}
+#accessBadge svg {
+  width: 13px;
+  height: 13px;
+}
+#accessBadge:hover {
+  border-color: var(--cyan);
+}
+#accessBadge:not([hidden]) + #agenda {
+  margin-top: 6px;
+}
+.accessCard {
+  margin-top: 12px;
+  border-radius: 14px;
+  border: 1px solid #215462;
+  background: #09262e55;
+  padding: 15px;
+  overflow-wrap: anywhere;
+}
+.accessCard strong {
+  color: #8deff3;
+}
+.accessCard p:last-child {
+  margin-bottom: 0;
+}
+#privacy {
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+#footnote {
+  padding-inline: 8px;
+}
+@media (max-height: 735px) {
+  .home .art:has(~ #accessBadge:not([hidden])) {
+    height: clamp(106px, 20vh, 150px);
+  }
+  #accessBadge {
+    margin-top: 7px;
+  }
+}
+@media (max-height: 530px) {
+  #accessBadge {
+    display: none;
+  }
+}
