@@ -1,10 +1,10 @@
 # OPTIMUS Tab guide
 
-This optional Chrome and Edge extension works on the tab you select. It uses browser controls directly and needs no model, cloud key or OPTIMUS server. It reads eligible control labels locally. It does not transmit a page to OPTIMUS.
+This optional Chrome and Edge extension works on the tab you select. To get advice on one screenshot instead, use **Screen guide** in [OPTIMUS](https://optimus-chat.vercel.app). It uses browser controls directly and needs no model, cloud key or OPTIMUS server. It reads eligible control labels locally. It does not transmit a page to OPTIMUS.
 
 ## Install from the source ZIP
 
-1. Extract the entire archive. Keep the browser-guide folder in a permanent location.
+1. [Download the project ZIP](https://github.com/syedayaan110/OPTIMUS/archive/refs/heads/main.zip) and extract the entire archive. Keep the browser-guide folder in a permanent location.
 2. Open the extensions manager at chrome://extensions or edge://extensions.
 3. Enable Developer mode and select **Load unpacked**. Select the **browser-guide** folder containing manifest.json.
 4. Pin **OPTIMUS · Tab guide** in your toolbar. Open a regular website, then the extension. The suggested shortcut is Alt+Shift+O.

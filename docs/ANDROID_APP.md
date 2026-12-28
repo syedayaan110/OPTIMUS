@@ -6,7 +6,7 @@
 
 - Use Android 9 or above with 64-bit ARM or x86 support. The APK includes Qwen3 4B and a CPU runtime. Aim for 8 GB of free storage before download and at least 6 GB RAM. Performance depends on available memory and thermal throttling. There is no device-specific guarantee.
 - Keep the previous preview installed. In the previous app open **Private notebook → Stats → Save encrypted backup**. Store a copy privately and retain its passphrase. The new build uses package `in.ayaan.optimus.full06` and a separate preview signing certificate. Do not assume Android will carry your data over.
-- The web workspace is available [here](https://optimus-chat.vercel.app) for lighter use and supported text files.
+- For browser access without installing the APK, open [OPTIMUS 3.2](https://optimus-chat.vercel.app) in a browser. Its [shared model](../web/README.md) and browser history are independent of this Android preview.
 
 The published 0.6 preview is 1,940,183,375 bytes. Its SHA-256 is
 

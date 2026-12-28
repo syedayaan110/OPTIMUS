@@ -2,9 +2,9 @@
 
 **[Open OPTIMUS](https://optimus-chat.vercel.app)**
 
-When **Shared AI** appears in the header, send your message directly. No account, extension or personal API key is needed. Anyone can use the site while the host has quota. Deep think can make two requests. Web search asks you to approve the query. To use your own provider, choose **Settings → Cloud**. That field only affects your tab.
+Try `17 times 9` or ask “What is the latest Node.js version?” and approve the search. When **Shared AI** appears, you can also send a chat message directly. No account, extension or personal API key is needed. Shared replies depend on the host’s provider and remaining quota. Deep think can make two requests. Web search asks you to approve the query. To use your own provider, choose **Settings → Cloud**. That field only affects your tab.
 
-If the host has no working key, calculations, tasks, daily briefings and selected live searches still work. Choose **In browser** for a local model on compatible WebGPU hardware. Different browser profiles have separate local histories. Anyone using the same profile can see saved history.
+If the host has no working key, calculations, tasks, daily briefings and selected live searches still work. See the [first-use walkthrough](../docs/BEGINNER_GUIDE.md#6-chat-32). Choose **In browser** for a local model on compatible WebGPU hardware. Different browser profiles have separate local histories. Anyone using the same profile can see saved history.
 
 ## Enable shared chat for all visitors
 
@@ -56,11 +56,11 @@ See [Vercel's environment variable guide](https://vercel.com/docs/environment-va
 | Edition | Scheduling and storage |
 | --- | --- |
 | PC launcher | The local Node process checks every 15 seconds, even with no tab open. Leave the terminal and PC on. The latest 40 inbox items and up to 20 routines are stored unencrypted in .optimus/routines.json inside the current user’s home folder. Anyone with access to this local account or launcher can see those routines. |
-| Hosted web preview | A browser timer checks every 12 seconds while the tab is able to run. State stays in this origin’s browser storage. Background throttling, sleep and closing the tab can delay checks. Preview URLs have separate storage. |
+| Hosted web app | A browser timer checks every 12 seconds while the tab is able to run. State stays in this origin’s browser storage. Background throttling, sleep and closing the tab can delay checks. Preview URLs have separate storage. |
 
 The two editions do not sync. A missed recurring run catches up once on restart. A time without a date means the next occurrence in the scheduler’s local time zone. Reminders and goal notes stay local unless you share them. Approved research queries go to the built-in public sources. Routines never receive chat or search API keys. Browser notifications are optional, need an open tab, and show a generic notice. This is not a dependable wake-up alarm.
 
-For visual guidance choose a specific installed Ollama vision model on the PC or a supported cloud preset with image input. Qwen3 0.6B text mode cannot inspect images. Cloud analysis transmits the reviewed frame and question through the app server to the selected provider. Browser capture and microphone support vary. Screenshots are not kept in chat history. Local commands, saved notes and routine results are separate from encrypted chat transfer.
+For visual guidance, use a configured shared vision model, select a specific installed Ollama vision model on the PC or choose a cloud preset with image input. Qwen3 0.6B text mode cannot inspect images. Cloud analysis transmits the reviewed frame and question through the app server to the selected provider. Browser capture and microphone support vary. Screenshots are not kept in chat history. Local commands, saved notes and routine results are separate from encrypted chat transfer.
 
 
 ## Start on Windows
@@ -93,7 +93,7 @@ Choose **Settings → Cloud**. Paste the key in the masked model field. Verify t
 | [Mistral](https://console.mistral.ai/api-keys/) | mistral-small-latest |
 | [Vercel AI Gateway](https://vercel.com/ai-gateway) | google/gemini-2.5-flash-lite |
 
-OpenRouter’s [free router](https://openrouter.ai/docs/guides/routing/routers/free-router) selects an available free model. Availability, limits, privacy and credits depend on the provider. Keep the model field empty for the preset or enter a supported chat model ID. There is no automatic cross-provider fallback. Gateway’s optional adaptive setting can try Flash and fall back to Flash Lite on some provider errors.
+OpenRouter’s [free router](https://openrouter.ai/docs/guides/routing/routers/free-models-router) selects an available free model. Availability, limits, privacy and credits depend on the provider. Keep the model field empty for the preset or enter a supported chat model ID. There is no automatic cross-provider fallback. Gateway’s optional adaptive setting can try Flash and fall back to Flash Lite on some provider errors.
 
 For another bearer-token Chat Completions API, set an operator-controlled HTTPS base (including its API version) before starting the local server. In PowerShell, replace the example address below with the service’s actual endpoint.
 
@@ -142,6 +142,13 @@ Research uses the approved query and selected excerpts. Coverage and numeric and
 
 ## Verification
 
-With Node.js 22 or later, run `cd web` followed by `npm test`. With port 8787 free, run `python shared_browser_test.py` to test two separate visitor profiles with the real shared route and a simulated upstream model. Then start the local launcher in a second terminal. From web run `node smoke.mjs` for seven live public lookups. Run `python browser_test.py` and `python companion_browser_test.py` and `python routines_browser_test.py` with Python Playwright and Chromium installed. Set CHROME_BIN to the Chromium executable if necessary. Browser model calls and key tests use synthetic fixtures. The live script sends only its fixed public questions. Results depend on network and provider availability.
+Run these checks from the `web` folder with Node.js 22 or newer. The Python browser tests require Playwright with Chromium. Set `CHROME_BIN` if you need to specify the browser executable.
 
-The historical baseline and earlier native preview results remain in [the 2.1 report](../docs/INTELLIGENCE.md). Manrope is distributed under [the SIL Open Font License](public/manrope-license.txt).
+| Check | Command | What it covers |
+| --- | --- | --- |
+| Web tests | `npm test` | Routing, public and personal model controls, research, file handling, routines and transfer |
+| Two visitor profiles | `python shared_browser_test.py` | Starts a temporary server on port 8787. Leave the port free. Uses a simulated provider. |
+| Local browser workflows | Start `node local.mjs` separately. Run `python browser_test.py`, `python companion_browser_test.py` and `python routines_browser_test.py`. | Local tasks, consent, model selection, scheduling and screen guidance with test data |
+| Public research | `node smoke.mjs https://optimus-chat.vercel.app` | Sends seven fixed public queries. Without a URL the script uses the local launcher. |
+
+See the [3.2 release checks and earlier native results](../docs/INTELLIGENCE.md#release-checks). Manrope is distributed under [the SIL Open Font License](public/manrope-license.txt).

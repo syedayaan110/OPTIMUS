@@ -1,10 +1,10 @@
 # OPTIMUS: beginner walkthrough
 
-[Project home](../README.md) | [Documentation index](INDEX.md) | [Reviewer guide](reviewer-guide.md)
+[Open OPTIMUS](https://optimus-chat.vercel.app) | [Project home](../README.md) | [Documentation index](INDEX.md) | [Reviewer guide](reviewer-guide.md)
 
 ## 1. What does it do?
 
-Imagine a notebook that understands commands such as "task Review Python" and "expense 45 tea". OPTIMUS is an experimental personal assistant that can store these records locally, combine commands and undo a previous successful change. The separate Chat 2.1 interface adds conversational model access. It is not a finished universal assistant.
+Use the web app to check a source, work with a short text file, make a plan or schedule a reminder. The separate Python notebook understands commands like `task Review Python` and `expense 45 tea`. It can save several changes together and undo a successful batch.
 
 | Term | Simple meaning |
 | --- | --- |
@@ -23,7 +23,7 @@ Imagine a notebook that understands commands such as "task Review Python" and "e
 | Install a Windows app with a built-in offline model | [Windows 4B and Mini](WINDOWS_APP.md) |
 | Try commands without installing software | [Historical notebook demo](https://optimus-ayaan.vercel.app/) |
 | Try actual local task storage and undo | [Offline Python walkthrough](#4-run-the-local-python-edition) |
-| Chat with a language model | [Chat 2.1 walkthrough](#6-chat-21) |
+| Ask a question or check a source | [Open OPTIMUS](https://optimus-chat.vercel.app) · [Chat 3.2 walkthrough](#6-chat-32) |
 | Inspect Android experiments | [Android release](https://github.com/syedayaan110/OPTIMUS/releases/tag/android-v0.6.0-preview1) |
 | Review future development | [Draft workspace PR](https://github.com/syedayaan110/OPTIMUS/pull/4) |
 
@@ -37,7 +37,7 @@ Type a short question and press **Enter**. Open **Private notebook** to save tas
 
 ## 3. Browser notebook: no installation
 
-Open the historical notebook demo in a fresh tab. Use fictional information. Follow the [reviewer guide](reviewer-guide.md#in-a-browser-without-installing-anything).
+Open the [historical notebook demo](https://optimus-ayaan.vercel.app/) in a fresh tab. For the current web app, skip to [Chat 3.2](#6-chat-32). Use fictional information. Follow the [reviewer guide](reviewer-guide.md#in-a-browser-without-installing-anything).
 
 1. Click **Review plan**. Expect a preview of three steps, with two existing sample tasks and ₹0 spent.
 2. Click **Cancel**. Nothing should be saved.
@@ -126,15 +126,22 @@ Read in this order:
 6. [Router](../optimus/router.py): optional model routing.
 7. [Architecture](architecture.md) and [threat model](threat-model.md): deeper design and limitations.
 
-## 6. Chat 2.1
+## 6. Chat 3.2
 
-Open [OPTIMUS](https://optimus-chat.vercel.app). Try **17 times 9**, then **Research sleep deprivation and memory**. Open a citation and check the actual passage. To try a document, select **＋ File**, choose a small text file and ask a specific question. The [validation record](INTELLIGENCE.md) explains which tests used a real provider.
+Open [OPTIMUS](https://optimus-chat.vercel.app) in your browser. Try these three checks before connecting a model.
 
-The chat interface is separate from the command assistant; ordinary chat does not control your desktop. See [web instructions](../web/README.md).
+1. Type `17 times 9`. The local calculator should return **153**.
+2. Ask “What is the latest Node.js version?” Review the public query and choose **Search**. Open a numbered source to check the version and date. If the service cannot verify a result, try another source or check again later.
+3. Type `Add task: revise integration` and then `Brief me`. Your new task should appear. It stays in this browser profile.
 
-- Browser mode: requires compatible WebGPU and a multi-GB Qwen3 4B download.
-- Local PC mode: requires Node.js 22, Ollama and a model your hardware can handle.
-- Cloud mode: requires your own Vercel AI Gateway key on the hosted deployment; requests may incur charges. Do not share keys.
+To try an open-ended question, choose **Settings → Intelligence engine**. Select an available option and choose **Apply settings**. Ask “Explain a Python list in two sentences.”
+
+- **Shared AI** appears when the site owner configures a model. You do not need an account or a key. Provider limits still apply.
+- **In browser** downloads Qwen3 0.6B or 4B on a compatible WebGPU device. The smaller model uses less memory.
+- **Cloud** uses your own provider key for the current tab. Enter it only in Settings. Reloading clears it. Only [server configuration](../web/README.md#enable-shared-chat-for-all-visitors) enables chat for other visitors.
+- **Local PC** uses an installed Ollama model with the PC launcher. Follow the steps below.
+
+Use **Deep think** to request a second review of a draft. It can use two model calls. To ask about a file, select **+**, attach a small text file and review the selected passages before sending them to a cloud model. For a reminder, type “Remind me in 20 minutes to review lists” and confirm the schedule. Keep the web tab open or leave the local launcher running. See the [web guide](../web/README.md#try-the-new-features) for screen help and recurring tasks.
 
 For local PC mode, install Node.js 22 and [Ollama](https://ollama.com/download), start Ollama and open PowerShell in the repository root. If Qwen3 0.6B is missing, run `ollama pull qwen3:0.6b` once.
 
@@ -161,12 +168,14 @@ From the local repository root:
 .\.venv\Scripts\python.exe -m unittest -v tests.test_brain tests.test_entry
 ~~~
 
-For web tests, run `npm test` inside web/. Mocked web tests are not evidence of real-model inference.
+In the `web` folder, run `npm test` with Node.js 22 or newer. See [how to run the browser checks](../web/README.md#verification) and [what the results cover](INTELLIGENCE.md#release-checks).
 
 | Problem | First check |
 | --- | --- |
 | Python or Git not recognized | Install the prerequisite and reopen the terminal. |
 | Module not found | Run commands from the repository root with the virtual-environment interpreter. |
+| Shared AI is missing | Refresh once. If it is still missing, try a web search, **In browser** or a personal model. |
+| Shared quota reached | Wait for the indicated retry time or switch engines. Repeated retries also consume capacity. |
 | Model download fails | Check network and free storage; use the offline command demo meanwhile. |
 | Local chat cannot connect | Ensure Ollama and the Node server are running; inspect terminal errors. |
 | Device feature fails | Check the documented platform requirements; see [device status](../evidence/device-gate-status.txt). |

@@ -2,6 +2,8 @@
 
 [Release and checksums](https://github.com/syedayaan110/OPTIMUS/releases/tag/windows-v0.6.0-preview1) · [Source for this release](https://github.com/syedayaan110/OPTIMUS/tree/windows-v0.6.0-preview1/app) · [Windows test log](https://github.com/syedayaan110/OPTIMUS/actions/runs/50279143212)
 
+For [OPTIMUS 3.2](https://optimus-chat.vercel.app), open the web app or use the [Node.js launcher](../web/README.md#start-on-windows). The downloads below install the standalone Windows 0.6 preview.
+
 Choose one installer for a 64-bit Intel or AMD laptop running Windows 10 or 11. Each includes a language model and CPU runtime. Use the app without Python, Ollama, a GPU, an account or an API key.
 
 | Windows download | Pick it when | Suggested free space before downloading |

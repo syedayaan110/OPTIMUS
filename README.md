@@ -4,11 +4,11 @@
 
 **[Launch OPTIMUS](https://optimus-chat.vercel.app)** · [Visitor guide](web/README.md) · [Set up a shared model](web/README.md#enable-shared-chat-for-all-visitors) · [Optional browser guide](browser-guide/README.md)
 
-OPTIMUS 3.2 brings chat, web research, goal check-ins, reminders, file questions and screen guidance into one workspace. When the host connects a shared model, visitors can chat without signing in or supplying a key. Chats and preferences stay separate by browser profile.
+OPTIMUS 3.2 helps you research a topic, ask questions about a file and follow up on a goal. The web app works without a login. When **Shared AI** appears, you can chat using the host’s model. Your browser profile stores your history. The selected model receives your question and recent context.
 
-Try **“What is the latest Python version?”** in Auto mode. Approve the suggested query and inspect the sources. This lookup works even before a model is connected.
+**Try it without a key.** Ask “What is the latest Node.js version?” Choose **Search** after reviewing the query, then check the release date in a numbered source. You can also type “Add task: revise integration” and open **Daily briefing** to see the task.
 
-For the local app, extract the project, install Node.js 22 or newer and double-click **Start-OPTIMUS-Chat.cmd**. The local launcher can keep scheduled routines running while your tab is closed.
+For the local app, [download the source ZIP](https://github.com/syedayaan110/OPTIMUS/archive/refs/heads/main.zip), extract it and double-click **Start-OPTIMUS-Chat.cmd** with Node.js 22 or newer installed. Leave the terminal running for scheduled routines to continue after you close the tab.
 
 [![CI](https://github.com/syedayaan110/OPTIMUS/actions/workflows/ci.yml/badge.svg)](https://github.com/syedayaan110/OPTIMUS/actions/workflows/ci.yml)
 
@@ -22,10 +22,10 @@ For the local app, extract the project, install Node.js 22 or newer and double-c
 
 **[Read the beginner guide](docs/BEGINNER_GUIDE.md)** for a plain-English explanation, a no-install browser tour, Windows setup from scratch, sample commands with expected results, and troubleshooting.
 
-1. Try the historical notebook demo if you only want a quick introduction.
-2. Run the disposable Python demo to see how actual storage, rollback and undo work.
-3. Try Chat 3.2 for conversation, file questions, reasoning and linked research.
-4. Read the architecture and tests when you're ready to inspect the code.
+1. [Open OPTIMUS](https://optimus-chat.vercel.app) to try the search example above. [The chat walkthrough](docs/BEGINNER_GUIDE.md#6-chat-32) explains how to choose a model.
+2. Try the [historical notebook demo](https://optimus-ayaan.vercel.app/) for a disposable example of commands and undo.
+3. Run the [local Python demo](#try-a-failed-transaction) to inspect how a failed write rolls back.
+4. Read the [architecture](docs/architecture.md) and [test results](docs/INTELLIGENCE.md#release-checks).
 
 ## Editions
 
@@ -33,7 +33,7 @@ For the local app, extract the project, install Node.js 22 or newer and double-c
 | --- | --- | --- |
 | Windows app 0.6 | Offline chat and encrypted notebook. Both unsigned preview installers include a model. | [Downloads and checksums](https://github.com/syedayaan110/OPTIMUS/releases/tag/windows-v0.6.0-preview1) |
 | Python assistant | Main branch; deterministic tasks, encrypted state, undo and optional Ollama | [Windows setup](#quick-start-on-windows) |
-| Chat 3.2 | Shared AI, local tools, multi-provider chat, search and deep thinking | [Chat README](web/README.md) |
+| Chat 3.2 | Web research, shared or personal chat, Deep think and routines | [Open app](https://optimus-chat.vercel.app) · [Web guide](web/README.md) |
 | Original notebook demo | Historical disposable browser demo; separate from the current web app | [Notebook demo](https://optimus-ayaan.vercel.app/) |
 | Android 0.6 | Experimental prerelease; real-device validation pending | [Android install and verification](docs/ANDROID_APP.md) |
 | Local intelligence workspace | Draft development branch; not merged into main | [Draft PR](https://github.com/syedayaan110/OPTIMUS/pull/4) |
@@ -72,7 +72,9 @@ The demo checks rollback and undo using a temporary database. See the [reviewer 
 
 ## Chat 3.2
 
-See [web/README.md](web/README.md) for shared access, browser WebGPU, local Ollama and personal cloud credentials. For the local web app, install Node.js 22 and Ollama. The example uses an installed 0.6B model. Run `ollama pull qwen3:0.6b` once if it is missing.
+Choose **Settings → Intelligence engine** to see which chat options are available. **Shared AI** uses the host’s quota. **Cloud** uses a personal key for the current tab. **In browser** runs Qwen3 on compatible WebGPU hardware. [Hosting your own copy](web/README.md#enable-shared-chat-for-all-visitors) requires server settings to enable shared chat.
+
+For **Local PC**, install Node.js 22 or newer and Ollama. Run `ollama pull qwen3:0.6b` once if this example model is missing.
 
 ```powershell
 ollama list
@@ -96,7 +98,8 @@ Keep any older preview installed and back up its notebook. Android 0.6 has a sep
 | --- | --- |
 | [optimus/](optimus/) | Command routing, typed tools, transactional execution and state |
 | [desktop/](desktop/) | Windows tray, approval previews, voice and supervised tools |
-| [web/](web/) | Chat 3.2 client and shared research API |
+| [web/](web/) | Chat 3.2 interface, [shared model access](web/api/shared.js), [research](web/api/research.js) and local launcher |
+| [browser-guide/](browser-guide/) | Optional Chrome and Edge extension for reviewed actions on a selected tab |
 | [Native source](https://github.com/syedayaan110/OPTIMUS/tree/preview/intelligence/app) | Android, Windows, local model runtimes and notebook pairing |
 | [tests/](tests/) | Portable and desktop test cases |
 | [docs/](docs/) | Architecture, threat model and reviewer guide |
@@ -104,7 +107,8 @@ Keep any older preview installed and back up its notebook. Android 0.6 has a sep
 
 ## Verification and limitations
 
-- [Main CI](https://github.com/syedayaan110/OPTIMUS/actions/runs/50280057559): portable and web test jobs succeeded. Mocked web tests do not establish real-model inference quality.
+- [Web 3.2 CI](https://github.com/syedayaan110/OPTIMUS/actions/runs/52309852685) passed the Python and Node.js jobs. The web suite passed 86 tests. [Two browser profiles](web/shared_browser_test.py) exercised the shared route with a simulated provider.
+- [Seven public research checks](web/smoke.mjs) passed on 28 December 2026. [The verification report](docs/INTELLIGENCE.md#release-checks) separates live lookups from model tests.
 - [Windows installer tests](https://github.com/syedayaan110/OPTIMUS/actions/runs/50279143212) passed on Windows Server 2025 for both editions. Physical laptop trials remain open.
 - [Windows device status](evidence/device-gate-status.txt): physical device gate pending.
 - [Android emulator checks](https://github.com/syedayaan110/OPTIMUS/actions/runs/50279988016): emulator evidence is not real-device validation.
