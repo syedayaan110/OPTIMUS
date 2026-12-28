@@ -451,7 +451,7 @@ export function workspace({ status, getChats, openChat, blocked, sensitive }) {
           ". Ask for a briefing, start a focus timer or tell me what you’re working on."
         );
       default:
-        return "Try “Brief me”, “Add task: call the team”, “Start a 25 minute timer” or “Remember that I prefer concise answers”. Use /plan followed by a goal to draft a checklist with a model. Web search can find public sources without a chat key. I can’t operate your accounts or devices.";
+        return "Try “Brief me”, “Add task: call the team”, “Start a 25 minute timer” or “Remember that I prefer concise answers”. Use /plan followed by a goal to draft a checklist with a model. Web search can find public sources without a chat key. Try “Remind me in 20 minutes to study” or “Track AI news daily at 9 AM”. The Windows launcher can also open Calculator or Notepad after confirmation.";
     }
   }
   const speech = window.speechSynthesis;

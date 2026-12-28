@@ -1,3 +1,4 @@
+import { companion } from "./companion.js";
 import { providers, suggestProvider, validModel } from "./providers.js";
 import { intent, planTasks, workspace } from "./assistant.js";
 import { icon, mountIcons } from "./icons.js";
@@ -1003,6 +1004,12 @@ $("composer").onsubmit = async (e) => {
     status("Remove sensitive details or shorten your message. Nothing saved.");
     return;
   }
+  if (!file && (await companionTools.handle(input))) {
+    $("input").value = "";
+    $("input").oninput();
+    return;
+  }
+  if (busy) return;
   const history = current()?.messages || [];
   const action = !file && intent(input),
     plan = !file && /^\/plan(?:\s|$)/i.test(input);
@@ -1084,7 +1091,11 @@ $("composer").onsubmit = async (e) => {
     let result;
     if (action)
       result = {
-        content: personal.run(action),
+        content:
+          personal.run(action) +
+          (action.kind === "brief" && companionTools.summary()
+            ? "\n\n" + companionTools.summary()
+            : ""),
         label: "On this device",
         private: true,
       };
@@ -1172,6 +1183,30 @@ $("composer").onsubmit = async (e) => {
     if (innerWidth > 820) $("input").focus();
   }
 };
+const companionTools = companion({
+  canDraft: () => !busy && !file && !$("input").value.trim(),
+  draft: (text) => {
+    newChat();
+    $("input").value = text;
+    $("input").oninput();
+    $("input").focus();
+    status(
+      "Review these notes before sending. Sending includes them in chat history and model context.",
+    );
+  },
+  localPC,
+  sensitive,
+  personal,
+  status,
+  settings,
+  config: () => ({
+    engine,
+    provider,
+    key,
+    model:
+      engine === "ollama" ? ollamaModel : model || providers[provider].model,
+  }),
+});
 $("modelName").textContent = label();
 render();
 

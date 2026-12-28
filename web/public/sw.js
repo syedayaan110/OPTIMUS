@@ -1,9 +1,13 @@
 // Cache only the fixed app shell. Never intercept API calls, model downloads or key-bearing requests.
-const version = "optimus-shell-3.0.0";
+const version = "optimus-shell-3.1.0";
 const files = new Set([
   "/",
   "/index.html",
   "/app.js",
+  "/routines.js",
+  "/guide.js",
+  "/companion.js",
+  "/companion.css",
   "/assistant.js",
   "/style.css",
   "/providers.js",

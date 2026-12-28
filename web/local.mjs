@@ -1,3 +1,4 @@
+import vision from "./api/vision.js";
 import http from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname } from "node:path";
@@ -7,12 +8,18 @@ import chat, { customEndpoint } from "./api/chat.js";
 import research from "./api/research.js";
 import { instruction, secret } from "./public/intelligence.js";
 
+import { pcRoutines, launch } from "./automation.mjs";
+const jobs = pcRoutines();
 const host = "127.0.0.1",
   port = 8787;
 const allowed = new Set([
   "/",
   "/index.html",
   "/app.js",
+  "/routines.js",
+  "/companion.js",
+  "/companion.css",
+  "/guide.js",
   "/intelligence.js",
   "/handoff.js",
   "/style.css",
@@ -202,7 +209,14 @@ http
       }
     }
     if (
-      !["/api/local", "/api/chat", "/api/research"].includes(req.url) ||
+      ![
+        "/api/local",
+        "/api/chat",
+        "/api/research",
+        "/api/routines",
+        "/api/launch",
+        "/api/vision",
+      ].includes(req.url) ||
       req.method !== "POST"
     )
       return fail(404, "Not found.");
@@ -216,7 +230,8 @@ http
     try {
       for await (const chunk of req) {
         size += chunk.length;
-        if (size > 150000) return fail(413, "Request too large.");
+        if (size > (req.url === "/api/vision" ? 1900000 : 150000))
+          return fail(413, "Request too large.");
         chunks.push(chunk);
       }
       req.body = JSON.parse(Buffer.concat(chunks).toString("utf8"));
@@ -227,7 +242,27 @@ http
     res.on("close", () => cancel.abort());
     try {
       req.optimusAbort = cancel.signal;
+      if (req.url === "/api/vision") {
+        req.optimusLocal = true;
+        return await vision(req, res);
+      }
       req.optimusEndpoint = process.env.OPTIMUS_BASE_URL;
+      if (req.url === "/api/routines" || req.url === "/api/launch") {
+        if (req.headers["x-optimus-local"] !== "interactive")
+          return fail(403, "Open the local assistant.");
+        try {
+          if (req.url === "/api/launch")
+            return res.json(await launch(req.body?.app));
+          return res.json(jobs.command(req.body));
+        } catch (err) {
+          return fail(
+            400,
+            err.code || err instanceof SyntaxError
+              ? "Check the local routines file and permissions."
+              : err.message,
+          );
+        }
+      }
       if (req.url === "/api/research") return await research(req, res);
       if (req.url === "/api/chat") return await chat(req, res);
       await ollama(req.body, res, cancel.signal);
@@ -239,6 +274,12 @@ http
   .listen(port, host, () => {
     const url = "http://127.0.0.1:8787";
     console.log("OPTIMUS at " + url);
+    const tick = () =>
+      jobs
+        .tick()
+        .catch(() => console.error("Could not update local routines."));
+    tick();
+    setInterval(tick, 15000).unref();
     if (process.argv.includes("--open") && process.platform === "win32")
       execFile("rundll32.exe", ["url.dll,FileProtocolHandler", url], () => {});
   });

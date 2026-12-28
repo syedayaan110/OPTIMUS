@@ -1,0 +1,343 @@
+#inboxBtn {
+  position: relative;
+}
+#unread {
+  background: var(--cyan);
+  color: #06101d;
+  position: absolute;
+  right: -2px;
+  top: 0;
+  font-size: 10px;
+  min-width: 16px;
+  line-height: 16px;
+  border-radius: 10px;
+  font-weight: 800;
+}
+#screenQuick {
+  gap: 7px;
+  padding: 7px 10px;
+  color: #b8d8e5;
+  border: 1px solid #253845;
+  background: #101a24;
+  border-radius: 10px;
+  font-size: 12px;
+}
+#screenQuick svg {
+  width: 17px;
+  height: 17px;
+  color: var(--cyan);
+}
+#agenda {
+  font-size: 12px;
+  margin: 8px auto -15px;
+  background: #0c202c;
+  border: 1px solid #1c4854;
+  border-radius: 20px;
+  color: #8fe3f0;
+  max-width: 90%;
+  overflow-wrap: anywhere;
+}
+#sidebar .tools {
+  display: grid;
+  gap: 1px;
+}
+#sidebar #routineBtn svg,
+#sidebar #screenBtn svg {
+  color: #78bfd2;
+}
+.plusPanel {
+  width: min(540px, 94vw);
+  padding: 28px;
+  overflow-wrap: anywhere;
+}
+.plusPanel .eyebrow {
+  margin: 0 0 10px;
+  color: var(--cyan);
+  font-size: 10px;
+}
+.plusPanel h2 {
+  font-size: 26px;
+  font-weight: 650;
+  margin-bottom: 5px;
+}
+.plusPanel h3 {
+  margin: 9px 0 5px;
+  font-size: 17px;
+  line-height: 1.4;
+}
+.plusPanel p {
+  line-height: 1.6;
+  margin: 7px 0 13px;
+}
+.plusPanel #routineScope {
+  font-size: 12px;
+  margin-bottom: 16px;
+}
+#routineTabs,
+.jobControls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 14px 0 4px;
+}
+#routineTabs {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 14px;
+}
+#routineTabs button.chosen {
+  color: var(--cyan);
+  background: #122d39;
+  border-color: #21505e;
+}
+#routineAdd {
+  margin-left: auto;
+  gap: 4px;
+}
+#routineBody {
+  padding-top: 8px;
+}
+.routineStart {
+  padding-top: 7px;
+}
+.routineStart > p {
+  font-size: 16px;
+  font-weight: 650;
+  color: var(--white);
+}
+.plusPanel .activity {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+  justify-content: start;
+  padding: 15px;
+  margin: 10px 0;
+  background: #121f2d;
+  border: 1px solid #243446;
+  border-radius: 14px;
+}
+.activity > svg:first-child {
+  color: #69e0f3;
+  width: 21px;
+  height: 21px;
+}
+.activity > svg:last-child {
+  color: #8196ac;
+  width: 15px;
+}
+.activity > span {
+  flex: 1;
+  min-width: 0;
+}
+.activity b,
+.activity small {
+  display: block;
+}
+.activity.fresh b {
+  color: var(--cyan);
+}
+.activity small {
+  font-size: 12px;
+  margin-top: 3px;
+}
+.plusPanel button.subtle {
+  margin: 12px auto 0;
+  font-size: 12px;
+  background: none;
+  border: none;
+  color: var(--muted);
+}
+.job,
+.emptyBox {
+  border: 1px solid #283544;
+  background: #0a111a;
+  padding: 16px;
+  border-radius: 13px;
+  margin: 12px 0;
+}
+.job small:first-child {
+  font-size: 12px;
+  color: var(--cyan);
+}
+.job small {
+  font-size: 12px;
+}
+.job p {
+  margin: 5px 0;
+}
+.jobControls .danger {
+  color: #f3aaad;
+}
+.jobControls button {
+  font-size: 12px;
+  min-height: 35px;
+  gap: 7px;
+}
+.plusPanel button.primary {
+  margin-left: auto;
+}
+.plusPanel label.routineConsent {
+  display: flex;
+  gap: 10px;
+  line-height: 1.6;
+  color: #d1e5ef;
+  background: #102735;
+  padding: 10px;
+  border-radius: 12px;
+}
+.report {
+  white-space: pre-wrap;
+}
+.plusPanel #routineStatus,
+.plusPanel #guideStatus {
+  color: #9bdfe6;
+}
+#guide {
+  width: min(720px, 95vw);
+}
+#guideStage {
+  padding: 12px 0;
+}
+.imageBox {
+  position: relative;
+  display: table;
+  width: 100%;
+  line-height: 0;
+}
+#frame {
+  width: 100%;
+  touch-action: none;
+  cursor: crosshair;
+}
+#guidePin,
+#mask {
+  position: absolute;
+  pointer-events: none;
+}
+#mask {
+  background: #000b;
+}
+#guidePin {
+  background: var(--cyan);
+  color: #001114;
+  border-radius: 50%;
+  width: 25px;
+  line-height: 25px;
+  text-align: center;
+  font-weight: bold;
+  box-shadow:
+    0 0 0 3px #041323,
+    0 0 0 6px #39eaf677;
+  transform: translate(-50%, -50%);
+}
+#guideSettings {
+  max-width: 100%;
+  color: #bdd9e7;
+}
+#guideEngine {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-height: 805px) {
+  #sidebar .brand {
+    height: 62px;
+  }
+  #sidebar #new {
+    margin: 3px 0 8px;
+  }
+  #sidebar .rule {
+    margin: 10px;
+  }
+  #sidebar #profile {
+    margin-top: 5px;
+    padding-block: 10px;
+  }
+  .sidebottom {
+    padding-top: 3px;
+  }
+  #sidebar button:not(.icon) {
+    min-height: 36px;
+    padding-block: 7px;
+  }
+}
+@media (max-width: 1080px) {
+  #clock {
+    display: none;
+  }
+}
+@media (max-width: 650px) {
+  #screenQuick {
+    width: 30px;
+    height: 32px;
+    border: none;
+    background: none;
+    padding: 0;
+  }
+  #screenQuick span {
+    display: none;
+  }
+  #modelName {
+    max-width: 32vw;
+  }
+  header .icon {
+    width: 30px;
+  }
+  .plusPanel {
+    padding: 19px;
+  }
+  .plusPanel .activity {
+    padding: 12px;
+  }
+  #routineTabs {
+    gap: 4px;
+  }
+  #routineTabs button {
+    padding: 7px 9px;
+    font-size: 12px;
+  }
+  .plusPanel .jobControls {
+    gap: 5px;
+  }
+  #agenda {
+    margin-bottom: 0;
+  }
+}
+@media (max-width: 365px) {
+  #modelName {
+    max-width: 24vw;
+  }
+  header #mode {
+    gap: 4px;
+    padding: 7px;
+  }
+}
+@media (max-width: 380px) {
+  header {
+    padding: 0 6px;
+    gap: 2px;
+  }
+  header #mode {
+    padding: 6px;
+    gap: 3px;
+  }
+  #mode svg:first-child {
+    display: none;
+  }
+  #modelName {
+    max-width: 25vw;
+  }
+  #screenQuick {
+    width: 26px;
+  }
+  header .icon {
+    width: 28px;
+  }
+  #agenda {
+    max-width: 260px;
+  }
+}
+main.home {
+  grid-template-columns: minmax(0, 1fr);
+}

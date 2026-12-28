@@ -1,4 +1,25 @@
-# OPTIMUS 3.0 · Personal assistant preview
+# OPTIMUS 3.1 · Screen guide and ongoing routines
+
+## Try the new features
+
+1. **Schedule a reminder.** Type “Remind me in 20 minutes to revise integration”. Review the time and select Schedule. The inbox tray in the top bar shows results. You can mark a reminder read, dismiss it, or snooze it by ten minutes.
+2. **Track a goal.** Say “Follow up on my Python project every weekday at 7 PM”. Select Schedule. Open Routines → Progress to save up to 20 progress notes. Continue in chat places the last four notes in a fresh draft for review. Sending the draft puts those notes in the model context and chat history.
+3. **Watch a public topic.** Try “Track Python releases daily at 9 AM”. Review and approve the exact public query. Use Run now for an immediate check without moving the next scheduled check. Later checks compare the excerpt text and links with the previous result. Unchanged scheduled results are suppressed. An empty result is flagged for review. Open a report to follow sources or download a text copy.
+4. **Ask for screen help.** Choose Screen guide. Select a screenshot or use Capture screen for one frame. Drag over private areas to cover them. Set a vision-capable model under Settings before choosing the image. Approve the preview before sending. Markers are estimates. They never click the screen. Close the panel or clear the image to discard it. Cancelling after sending cannot retract a provider request.
+5. **Operate a browser tab.** Install the [optional tab guide](../browser-guide/README.md). The extension can find visible controls, type into eligible empty fields, scroll and activate selected navigation controls after preview. It is separate from the screenshot guide and requires no API key.
+6. **Open a Windows app.** With the PC launcher, type “Open Calculator” or “Open Notepad” and confirm the request. Only these two Windows executables are allowed. The app reports launch requests and does not claim that a window is visible.
+
+## Where work runs
+
+| Edition | Scheduling and storage |
+| --- | --- |
+| PC launcher | The local Node process checks every 15 seconds, even with no tab open. Leave the terminal and PC on. The latest 40 inbox items and up to 20 routines are stored unencrypted in .optimus/routines.json inside the current user’s home folder. Anyone with access to this local account or launcher can see those routines. |
+| Hosted web preview | A browser timer checks every 12 seconds while the tab is able to run. State stays in this origin’s browser storage. Background throttling, sleep and closing the tab can delay checks. Preview URLs have separate storage. |
+
+The two editions do not sync. A missed recurring run catches up once on restart. A time without a date means the next occurrence in the scheduler’s local time zone. Reminders and goal notes stay local unless you share them. Approved research queries go to the built-in public sources. Routines never receive chat or search API keys. Browser notifications are optional, need an open tab, and show a generic notice. This is not a dependable wake-up alarm.
+
+For visual guidance choose a specific installed Ollama vision model on the PC or a supported cloud preset with image input. Qwen3 0.6B text mode cannot inspect images. Cloud analysis transmits the reviewed frame and question through the app server to the selected provider. Browser capture and microphone support vary. Screenshots are not kept in chat history. Local commands, saved notes and routine results are separate from encrypted chat transfer.
+
 
 ## Start on Windows
 
@@ -72,10 +93,10 @@ Research uses the approved query and selected excerpts. Coverage and numeric and
 - Model and search keys travel through the app server to the selected provider. A model receives recent conversation context. Saved preferences are excluded unless enabled under Memory. With that setting on, up to six preferences are included with ordinary prompts. Answers may repeat their contents. Local commands and file turns are excluded from regular history, transfer, and search follow-ups. Filtering cannot catch every possible secret.
 - Attach UTF-8 text, code, Markdown, CSV or JSON up to 500 KB. File questions use up to four passages and turn off search. Review excerpts before cloud processing. Files never become search queries.
 - Use Transfer chat for an encrypted copy of up to 100 shareable messages. Remember the passphrase. The ordinary JSON export is plain text. Tasks, timers and saved preferences do not sync.
-- The model cannot execute arbitrary commands, access a camera, operate accounts, or send messages. Tasks are checklist items. Keep previous native installers separate. This version upgrades the shared web app and PC launcher.
+- The model cannot execute arbitrary commands, access a camera, operate accounts, or send messages. Tasks are checklist items. Use the optional browser guide for supported page actions. Keep previous native installers separate. This version upgrades the shared web app and PC launcher.
 
 ## Verification
 
-With Node.js 22 or later, run `cd web` followed by `npm test`. Start the local launcher in a second terminal. From web run `node smoke.mjs` for seven live public lookups. Run `python browser_test.py` and `python companion_browser_test.py` with Python Playwright and Chromium installed. Set CHROME_BIN to the Chromium executable if necessary. Browser model calls and key tests use synthetic fixtures. The live script sends only its fixed public questions. Results depend on network and provider availability.
+With Node.js 22 or later, run `cd web` followed by `npm test`. Start the local launcher in a second terminal. From web run `node smoke.mjs` for seven live public lookups. Run `python browser_test.py` and `python companion_browser_test.py` and `python routines_browser_test.py` with Python Playwright and Chromium installed. Set CHROME_BIN to the Chromium executable if necessary. Browser model calls and key tests use synthetic fixtures. The live script sends only its fixed public questions. Results depend on network and provider availability.
 
 The historical baseline and earlier native preview results remain in [the 2.1 report](../docs/INTELLIGENCE.md). Manrope is distributed under [the SIL Open Font License](public/manrope-license.txt).

@@ -13,6 +13,7 @@
     <link rel="manifest" href="/manifest.json" />
     <link rel="stylesheet" href="/style.css" />
     <script type="module" src="/app.js"></script>
+    <link rel="stylesheet" href="/companion.css" />
   </head>
   <body>
     <button id="shade" aria-label="Close sidebar"></button>
@@ -28,6 +29,8 @@
         <button id="find">
           <i data-i="search"></i>Search chats<kbd>Ctrl K</kbd>
         </button>
+        <button id="screenBtn"><i data-i="screen"></i>Screen guide</button>
+        <button id="routineBtn"><i data-i="repeat"></i>Routines</button>
         <button id="tasks">
           <i data-i="tasks"></i>Tasks<span id="count" hidden></span>
         </button>
@@ -62,6 +65,12 @@
         </button>
         <span class="spacer"></span>
         <span id="clock"></span>
+        <button id="screenQuick" aria-label="Screen guide" title="Screen guide">
+          <i data-i="screen"></i><span>Screen guide</span>
+        </button>
+        <button class="icon" id="inboxBtn" title="Inbox" aria-label="Inbox">
+          <i data-i="inbox"></i><span id="unread" hidden></span>
+        </button>
         <button
           id="audio"
           class="icon"
@@ -79,6 +88,7 @@
           <div class="art" aria-hidden="true"><canvas id="orb"></canvas></div>
           <h1 id="greeting"></h1>
           <p id="tagline">What would you like to do today?</p>
+          <button id="agenda" hidden></button>
         </section>
         <section id="messages" aria-live="polite"></section>
       </div>
@@ -313,6 +323,86 @@
         Plain JSON is readable by anyone with the file. Use encrypted transfer
         for private copies.
       </p>
+    </dialog>
+    <dialog id="automation" class="plusPanel">
+      <form method="dialog">
+        <button class="close" aria-label="Close routines">×</button>
+      </form>
+      <div class="eyebrow">OPTIMUS · Companion</div>
+      <h2 id="routineTitle">Routines</h2>
+      <p id="routineScope"></p>
+      <div id="routineTabs">
+        <button id="routineList">Routines</button
+        ><button id="routineInbox">Inbox</button
+        ><button class="primary" id="routineAdd">
+          <i data-i="plus"></i>New
+        </button>
+      </div>
+      <div id="routineBody"></div>
+      <p id="routineStatus" role="status"></p>
+    </dialog>
+    <dialog id="guide" class="plusPanel">
+      <form method="dialog">
+        <button class="close" aria-label="Close screen guide">×</button>
+      </form>
+      <div class="eyebrow">OPTIMUS · Visual assistance</div>
+      <h2>Screen guide</h2>
+      <p>
+        Choose one window or screenshot. Capture stops after one frame. You
+        decide whether to send it to a vision model.
+      </p>
+      <div class="jobControls">
+        <button id="capture"><i data-i="screen"></i>Capture screen</button
+        ><button id="upload"><i data-i="file"></i>Choose image</button>
+      </div>
+      <input
+        type="file"
+        hidden
+        id="photo"
+        accept="image/jpeg,image/png,image/webp"
+      />
+      <div id="guideStage" hidden>
+        <div class="imageBox">
+          <canvas id="frame" width="1" height="1"></canvas
+          ><span id="mask" hidden></span><span id="guidePin" hidden></span>
+        </div>
+        <button id="clearFrame" class="subtle">Clear image</button>
+      </div>
+      <label for="guideQuestion">What are you trying to do?</label>
+      <textarea
+        id="guideQuestion"
+        rows="2"
+        maxlength="500"
+        placeholder="Show me where to change the settings."
+      ></textarea>
+      <div class="jobControls">
+        <button id="guideSettings">
+          <i data-i="gear"></i
+          ><span id="guideEngine">Model settings</span></button
+        ><button id="inspect" class="primary" disabled>Get guidance</button>
+      </div>
+      <p id="guideStatus" role="status"></p>
+      <div id="guideAdvice" class="job" hidden>
+        <small id="guideNumber"></small>
+        <p id="guideText"></p>
+        <div class="jobControls">
+          <button id="backStep">Previous</button
+          ><button id="nextStep">Next</button>
+        </div>
+      </div>
+      <details>
+        <summary>Control a browser tab with OPTIMUS</summary>
+        <p>
+          For key-free highlighting, scrolling, typing and reviewed clicks,
+          install the separate
+          <a
+            target="_blank"
+            rel="noopener noreferrer"
+            href="https://github.com/syedayaan110/OPTIMUS/tree/feature/optimus-3-personal-assistant/browser-guide"
+            >Chrome or Edge extension</a
+          >. It works only on a tab you select.
+        </p>
+      </details>
     </dialog>
   </body>
 </html>

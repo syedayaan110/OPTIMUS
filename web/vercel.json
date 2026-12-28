@@ -7,6 +7,9 @@
     },
     "api/research.js": {
       "maxDuration": 20
+    },
+    "api/vision.js": {
+      "maxDuration": 60
     }
   },
   "headers": [

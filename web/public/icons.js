@@ -1,5 +1,10 @@
 // Interface glyphs. Only application-defined names are mounted.
 const paths = {
+  screen:
+    "M9 3H5a2 2 0 0 0-2 2v4m0 6v4a2 2 0 0 0 2 2h4M15 3h4a2 2 0 0 1 2 2v4m-6 12h4a2 2 0 0 0 2-2v-4M8 8l3 9 1.7-4.3L17 11Z",
+  repeat:
+    "m16 2 4 4-4 4M4 10V9a3 3 0 0 1 3-3h13M8 22l-4-4 4-4m12 0v1a3 3 0 0 1-3 3H4",
+  inbox: "M3 13l3-9h12l3 9v6H3zM3 13h5l2 3h4l2-3h5",
   plus: "M12 4v16M4 12h16",
   new: "M12 4H6a3 3 0 0 0-3 3v11a3 3 0 0 0 3 3h11a3 3 0 0 0 3-3v-6M10 11 18 3a2.1 2.1 0 0 1 3 3l-8 8-4 1z",
   search: "M17 10.5a7 7 0 1 1-14 0 7 7 0 1 1 14 0m-2 5 6 6",
