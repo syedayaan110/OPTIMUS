@@ -15,6 +15,10 @@ These steps are for the deployment owner. Use a dedicated key that permits a pub
 3. Save and **redeploy the latest production version**. On Vercel, use **Deployments → latest production deployment → … → Redeploy**. A variable change alone does not update existing deployments.
 4. Open the stable URL in a private browser window. Confirm the provider label, select **Settings → Test model**, then try an ordinary question. The test consumes one request. A calculator answer or a search result alone cannot verify the model connection.
 
+The [Windows](../docs/WINDOWS_APP.md) and [Android](../docs/ANDROID_APP.md) 3.2 previews check the same hosted service when you open the workspace. After a redeploy, close the workspace and choose **Open workspace** again. If you selected **On device** earlier, choose **Shared AI** in model settings to switch. Quick chat keeps using the bundled model. A key entered in **Cloud** only applies to that visitor.
+
+To check availability, open the production site and navigate to `/api/shared` on the same origin. A response of `{"enabled":false}` means the shared model is off. An enabled response confirms configuration only. Test a real reply in the app before advertising shared chat.
+
 | Provider value | Recognized prefix | Default chat model |
 | --- | --- | --- |
 | `openrouter` | `sk-or-v1-` | `openrouter/free` |
@@ -146,7 +150,7 @@ Run these checks from the `web` folder with Node.js 22 or newer. The Python brow
 
 | Check | Command | What it covers |
 | --- | --- | --- |
-| Web tests | `npm test` | Routing, public and personal model controls, research, file handling, routines and transfer |
+| Web tests | `npm test` | Routing, public and personal model controls, research, file handling, routines, transfer, offline files and the browser guide link |
 | Two visitor profiles | `python shared_browser_test.py` | Starts a temporary server on port 8787. Leave the port free. Uses a simulated provider. |
 | Local browser workflows | Start `node local.mjs` separately. Run `python browser_test.py`, `python companion_browser_test.py` and `python routines_browser_test.py`. | Local tasks, consent, model selection, scheduling and screen guidance with test data |
 | Public research | `node smoke.mjs https://optimus-chat.vercel.app` | Sends seven fixed public queries. Without a URL the script uses the local launcher. |

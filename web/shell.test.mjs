@@ -1,0 +1,71 @@
+import assert from "node:assert/strict";
+import { readFile, stat } from "node:fs/promises";
+import test from "node:test";
+import vm from "node:vm";
+
+const read = (name) => readFile(new URL(name, import.meta.url), "utf8");
+
+// Exercise the actual worker with a disposable cache and no network.
+async function worker() {
+  const listeners = {};
+  const files = new Set();
+  const context = {
+    URL,
+    location: new URL("https://optimus.example/"),
+    self: { addEventListener: (type, listener) => (listeners[type] = listener) },
+    caches: {
+      async open() {
+        return {
+          addAll: (paths) => paths.forEach((path) => files.add(path)),
+          match: (path) => (files.has(path) ? path : undefined),
+        };
+      },
+    },
+    fetch: () => Promise.reject(new Error("Offline")),
+  };
+  vm.runInNewContext(await read("./public/sw.js"), context);
+  let installed;
+  listeners.install({ waitUntil: (promise) => (installed = promise) });
+  await installed;
+  return {
+    files,
+    request(path, options = {}) {
+      let result;
+      listeners.fetch({
+        request: new Request(new URL(path, context.location), options),
+        respondWith: (response) => (result = response),
+      });
+      return result;
+    },
+  };
+}
+
+test("offline install includes the interface and every manifest icon", async () => {
+  const { files, request } = await worker();
+  const manifest = JSON.parse(await read("./public/manifest.json"));
+  const html = await read("./public/index.html");
+  const links = Array.from(html.matchAll(/(?:src|href)="(\/[^"]+)"/g), (m) => m[1]);
+  for (const path of [manifest.start_url, ...manifest.icons.map((i) => i.src), ...links]) {
+    assert(files.has(path), path);
+  }
+  for (const path of files) {
+    assert.match(path, /^\/[\w.-]*$/);
+    const file = new URL("./public" + (path === "/" ? "/index.html" : path), import.meta.url);
+    const info = await stat(file);
+    assert(info.isFile() && info.size > 0, path);
+    assert.equal(await request(path), path);
+  }
+});
+
+test("the worker ignores API requests, credentials, queries and external origins", async () => {
+  const { request } = await worker();
+  for (const path of ["/api/shared", "/api/chat", "/api/research", "/api/vision", "/app.js?v=1", "https://elsewhere.example/app.js"])
+    assert.equal(request(path), undefined, path);
+  assert.equal(request("/", { method: "POST" }), undefined);
+  assert.equal(request("/app.js", { headers: { Authorization: "fixture" } }), undefined);
+});
+
+test("the assistant points to the browser guide on the default branch", async () => {
+  const html = await read("./public/index.html");
+  assert(html.includes('href="https://github.com/syedayaan110/OPTIMUS/tree/main/browser-guide"'));
+});

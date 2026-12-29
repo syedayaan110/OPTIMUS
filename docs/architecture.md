@@ -9,6 +9,7 @@
 | [Provider adapters](../web/upstream.js) | Send chat or approved image content to a compatible provider. | Personal cloud requests use a visitor key from the current tab. The shared route uses a separate host secret. |
 | [Search](../web/api/research.js) | Retrieves public sources for an approved query. Checks supporting passages before showing a generated synthesis. | Basic lookup works without the shared model. File questions use a separate path. |
 | [Routines](../web/public/routines.js) | Schedules reminders, goal check-ins and public research. | Web timers depend on the tab. The [PC scheduler](../web/automation.mjs) can run until the launcher stops. Their stores are separate. |
+| [Installed workspace](https://github.com/syedayaan110/OPTIMUS/tree/2f5fb7b38a554d1eb601680cf0745a897d97f55f/app/workspace) | The [Windows](WINDOWS_APP.md) and [Android](ANDROID_APP.md) previews use a bundled Qwen model for local chat. | Workspace history and the encrypted notebook are separate. Shared chat and approved searches use the hosted service. |
 | [Tab guide](../browser-guide/README.md) | Finds controls and previews each supported step in the current tab. | A separate extension runs locally after activation. The screenshot guide only displays suggested steps. |
 
 The [hosting guide](../web/README.md#cost-controls-and-operations) documents cloud quotas. The following phase plan covers the notebook and desktop work. Individual preview features have separate [test records](INTELLIGENCE.md#release-checks).
@@ -56,7 +57,9 @@ Use IST calendar dates for the five daily interruptions. Reserve a slot transact
 | P6 | sandboxed coding, study, creative, research and awareness adapters | isolated fixtures for each plugin, source-backed research, review before publication, read-only security checks and explicit media consent |
 | P7 | optional approved-data training/evaluation | compare with frozen baseline and safety suite, measure bill, discard regression, explicit owner approval before activation |
 
-Android plan: Kotlin, Android Studio, visible foreground microphone notification, push-to-talk until explicitly enabled. User starts mic service from a visible activity. Add share target and notification actions before considering Accessibility. Require separate consent for notification access, DND and location. Use official intents for dialing and composing messages. Battery policy varies by MIUI version. Test screen-off delivery for 30 minutes on the actual phone, record delayed alerts. Unavailable call/SMS history and protected UI get a manual hand-off. The separate [Android 0.6 preview](ANDROID_APP.md) is available for testing. Its release does not complete the physical device gates above.
+The [Android 3.2 preview](ANDROID_APP.md) ships a [Java client](https://github.com/syedayaan110/OPTIMUS/tree/2f5fb7b38a554d1eb601680cf0745a897d97f55f/app/android) with a native llama.cpp runtime, Qwen3-4B and a WebView workspace. The emulator checks cover startup, local inference, cancellation and approved research. Physical-device acceptance remains open.
+
+Future Android work may use Kotlin and Android Studio. Keep push-to-talk as the default. A microphone service must start from a visible activity with a persistent notification. Add share targets and notification actions before considering Accessibility. Require separate consent for notification access, Do Not Disturb and location. Use official intents for dialing and composing messages. Test screen-off delivery for 30 minutes on the actual phone and record delayed alerts under its battery policy. Leave unavailable call or SMS history and protected screens to the user.
 
 ## Upstream engineering inputs
 

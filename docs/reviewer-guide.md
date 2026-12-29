@@ -97,6 +97,15 @@ Use a disposable folder and a throwaway passphrase if prompted. Never reuse a re
 
 Compare with [regression cases](../tests/test_brain.py). These are expected outcomes, not a new physical-device test.
 
+## Test the installed previews
+
+1. Use a clean test profile or save an encrypted notebook backup. Pick one [Windows installer](WINDOWS_APP.md) or the [Android APK](ANDROID_APP.md). Verify the download against the release checksum.
+2. Disconnect from the network. Ask a short question in quick chat. Then choose **Open workspace → On device** and try another question. Stop a longer reply and confirm that a new request works.
+3. Reconnect. Ask about the latest Python release. Review the proposed query and choose **Search**. Open the source and compare its release date with the answer.
+4. If **Shared AI** appears, test it separately with a fictional prompt. A search or local model reply alone cannot confirm the shared provider. Keep notebook records out of the workspace.
+
+The [Windows run](https://github.com/syedayaan110/OPTIMUS/actions/runs/52468653161), [Android emulator run](https://github.com/syedayaan110/OPTIMUS/actions/runs/52468653123) and [interoperability tests](https://github.com/syedayaan110/OPTIMUS/actions/runs/52468653138) cover separate parts of the release. Record the device, OS, build, available memory and elapsed time for a physical trial.
+
 ## Code review map
 
 | Question | Start here |

@@ -1,6 +1,6 @@
 <p align="center"><a href="https://optimus-chat.vercel.app"><img src="assets/portfolio-banner.svg" width="100%" alt="Open OPTIMUS"></a></p>
 
-# [OPTIMUS]
+# OPTIMUS
 
 **[Launch OPTIMUS](https://optimus-chat.vercel.app)** · [Visitor guide](web/README.md) · [Set up a shared model](web/README.md#enable-shared-chat-for-all-visitors) · [Optional browser guide](browser-guide/README.md)
 
@@ -14,7 +14,9 @@ For the optional Node.js launcher, [download the source ZIP](https://github.com/
 
 **Windows 3.2 preview** · [4B · 1.93 GB](https://github.com/syedayaan110/OPTIMUS/releases/download/windows-v3.2.0-preview1/OPTIMUS-AI-3.2-Windows-4B-x64.exe) · [Mini · 535 MB](https://github.com/syedayaan110/OPTIMUS/releases/download/windows-v3.2.0-preview1/OPTIMUS-AI-3.2-Windows-Mini-x64.exe) · [How to install](docs/WINDOWS_APP.md)
 
-[Android 3.2 preview](https://github.com/syedayaan110/OPTIMUS/releases/tag/android-v3.2.0-preview1) · [Detailed previous guide](README-previous.md)
+**Android 3.2 preview** · [4B APK · 1.94 GB](https://github.com/syedayaan110/OPTIMUS/releases/download/android-v3.2.0-preview1/OPTIMUS-AI-3.2-Android.apk?download=1) · [Release and checksum](https://github.com/syedayaan110/OPTIMUS/releases/tag/android-v3.2.0-preview1) · [How to install](docs/ANDROID_APP.md)
+
+**Upgrading from 0.6?** Save an encrypted notebook backup first. Windows Mini and 4B share an installation. Android installs alongside the older preview. Follow the guide for your device before restoring. [Previous full guide](README-previous.md)
 
 **Inside the installed apps** · Choose **Open workspace** for Deep think, files, reviewed web search, routines and the model selector. Choose **On device** for the included model. If the host enables Shared AI, the workspace can use it without a personal key. Workspace history is stored locally outside the encrypted notebook.
 

@@ -11,6 +11,8 @@ For Chat 3.2, the hosted site, local PC launcher and optional browser extension 
 | Untrusted sources and sites | Check links and quotations. The optional tab guide operates in the currently selected tab, which may be signed in. Review each target before approval. Sites can autosave text or react to clicks. Use Stop or Escape to cancel remaining steps. |
 | Missed reminders | Sleep, background throttling and closing the tab can delay the web scheduler. The PC scheduler requires the launcher to be running. Use a dedicated alarm for time-critical reminders. |
 
+**Installed previews.** The [Windows](WINDOWS_APP.md) and [Android](ANDROID_APP.md) workspaces store local chat outside the encrypted notebook. A notebook backup excludes workspace history. Choose **On device** for local generation. An approved web query still leaves the device, and a cloud model receives the submitted question and context. Use fictional details when testing on shared machines.
+
 The following table covers the local notebook, desktop integrations and planned controls.
 
 | Threat / failure | Boundary, expected behavior and recovery |
