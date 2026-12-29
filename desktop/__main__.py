@@ -13,6 +13,7 @@ from pathlib import Path
 
 from optimus.__main__ import HELP, default_home
 from optimus.store import Store
+from optimus.chat_input import route_input
 from . import hotkeys
 from .plugins import CAPS, execute
 from .supervisor import Worker
@@ -144,7 +145,7 @@ class Desk:
                 self.log(name, "awaiting_approval")
                 self.pending = ("desktop", name)
         else:
-            self.start("core", cmd)
+            self.start("core", route_input(cmd), seconds=180)
 
     def allow(self):
         if not self.pending or (self.pending[0] != "resume" and not self.available()):

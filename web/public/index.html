@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="theme-color" content="#080c12" />
+    <title>OPTIMUS · Personal AI</title>
+    <link rel="icon" href="/icon.svg" />
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/app.js"></script>
+    <link rel="stylesheet" href="/companion.css" />
+  </head>
+  <body>
+    <button id="shade" aria-label="Close sidebar"></button>
+    <aside id="sidebar">
+      <div class="brand">
+        <img src="/icon.svg" alt="" width="32" /><b>OPTIMUS</b
+        ><button id="collapse" class="icon" title="Collapse sidebar">
+          <i data-i="panel"></i>
+        </button>
+      </div>
+      <button id="new"><i data-i="plus"></i>New chat<kbd>Ctrl I</kbd></button>
+      <nav class="tools">
+        <button id="find">
+          <i data-i="search"></i>Search chats<kbd>Ctrl K</kbd>
+        </button>
+        <button id="screenBtn"><i data-i="screen"></i>Screen guide</button>
+        <button id="routineBtn"><i data-i="repeat"></i>Routines</button>
+        <button id="tasks">
+          <i data-i="tasks"></i>Tasks<span id="count" hidden></span>
+        </button>
+        <button id="memory"><i data-i="memory"></i>Memory</button>
+        <button id="focus">
+          <i data-i="focus"></i>Focus timer<span id="timeLeft" hidden></span>
+        </button>
+      </nav>
+      <div class="rule"></div>
+      <p class="eyebrow">Recent chats</p>
+      <nav id="history"></nav>
+      <div class="sidebottom">
+        <button id="handoff"><i data-i="transfer"></i>Transfer chat</button>
+        <button id="settings"><i data-i="gear"></i>Settings</button>
+        <button id="profile">
+          <span id="avatar">G</span
+          ><span
+            ><b id="profileName">Guest</b
+            ><small>Personal workspace</small></span
+          ><i data-i="more"></i>
+        </button>
+      </div>
+    </aside>
+    <main class="home">
+      <header>
+        <button id="menu" class="icon" aria-label="Toggle sidebar">
+          <i data-i="panel"></i>
+        </button>
+        <button id="mode" title="Model settings">
+          <i data-i="chip"></i><span id="modelName">Choose model</span
+          ><i data-i="down"></i>
+        </button>
+        <span class="spacer"></span>
+        <span id="clock"></span>
+        <button id="screenQuick" aria-label="Screen guide" title="Screen guide">
+          <i data-i="screen"></i><span>Screen guide</span>
+        </button>
+        <button class="icon" id="inboxBtn" title="Inbox" aria-label="Inbox">
+          <i data-i="inbox"></i><span id="unread" hidden></span>
+        </button>
+        <button
+          id="audio"
+          class="icon"
+          aria-label="Read answers aloud"
+          aria-pressed="false"
+        >
+          <i data-i="mute"></i>
+        </button>
+        <button id="options" class="icon" aria-label="Chat options">
+          <i data-i="dots"></i>
+        </button>
+      </header>
+      <div id="scroll">
+        <section id="welcome">
+          <div class="art" aria-hidden="true"><canvas id="orb"></canvas></div>
+          <h1 id="greeting"></h1>
+          <p id="tagline">What would you like to do today?</p>
+          <button id="accessBadge" type="button" hidden>
+            <span aria-hidden="true"></span><b id="accessText"></b
+            ><i data-i="down"></i>
+          </button>
+          <button id="agenda" hidden></button>
+        </section>
+        <section id="messages" aria-live="polite"></section>
+      </div>
+      <footer>
+        <div id="status" role="status"></div>
+        <form id="composer">
+          <textarea
+            id="input"
+            rows="1"
+            maxlength="12000"
+            placeholder="Ask OPTIMUS anything…"
+            aria-label="Message OPTIMUS"
+          ></textarea>
+          <div class="composebottom">
+            <input
+              hidden
+              id="file"
+              type="file"
+              accept=".txt,.md,.csv,.json,.py,.js,.ts,.java,.log,.html,.css,.xml"
+            />
+            <button
+              type="button"
+              class="icon"
+              id="attach"
+              aria-label="Attach text or code"
+              title="Attach text or code"
+            >
+              <i data-i="plus"></i>
+            </button>
+            <button
+              type="button"
+              class="chip"
+              id="web"
+              title="Request a live web search"
+              aria-pressed="false"
+            >
+              <i data-i="globe"></i><span>Web search</span>
+            </button>
+            <button
+              type="button"
+              class="chip"
+              id="think"
+              title="Draft and check the answer in two model calls"
+              aria-pressed="false"
+            >
+              <i data-i="brain"></i><span>Deep think</span>
+            </button>
+            <span class="spacer"></span>
+            <button
+              type="button"
+              id="mic"
+              class="icon"
+              aria-label="Dictate message"
+              title="Dictate message"
+            >
+              <i data-i="mic"></i>
+            </button>
+            <button type="button" id="stop" hidden>Stop</button>
+            <button type="submit" id="send" aria-label="Send message">
+              <i data-i="up"></i>
+            </button>
+          </div>
+        </form>
+        <div class="suggestions">
+          <button data-quick="brief">
+            <i data-i="sun"></i>Daily briefing<i data-i="arrow"></i>
+          </button>
+          <button data-quick="research">
+            <i data-i="globe"></i>Research a topic<i data-i="arrow"></i>
+          </button>
+          <button data-quick="plan">
+            <i data-i="plan"></i>Make a plan<i data-i="arrow"></i>
+          </button>
+        </div>
+      </footer>
+      <div id="footnote">
+        <i data-i="lock"></i
+        ><span id="privacy">Chat history stays in this browser</span>
+      </div>
+    </main>
+    <dialog id="dialog">
+      <form method="dialog">
+        <button class="close" aria-label="Close settings">×</button>
+      </form>
+      <h2>Settings</h2>
+      <label for="engine">Intelligence engine</label>
+      <select id="engine">
+        <option value="ollama">Local PC · Ollama</option>
+        <option value="shared" id="sharedOption" disabled hidden>
+          Shared AI · no key needed
+        </option>
+        <option value="cloud">Cloud · my own key</option>
+        <option value="browser">In browser · no key needed</option>
+      </select>
+      <div id="sharedinfo" hidden>
+        <div class="accessCard">
+          <strong id="sharedName"></strong>
+          <p id="sharedModel"></p>
+          <p>
+            The site owner provides this model. Chat sends your request and
+            recent context to the provider. Avoid private information. History
+            stays in this browser. Deep think uses up to two requests.
+          </p>
+          <p id="visionStatus"></p>
+        </div>
+      </div>
+      <div id="browserinfo">
+        <label for="size">On-device model</label>
+        <select id="size">
+          <option value="0.6B">Qwen3 0.6B · smaller download</option>
+          <option value="4B">Qwen3 4B · higher memory use</option>
+        </select>
+        <p>
+          WebGPU required. Loading downloads a third-party runtime and hundreds
+          of MB or several GB of model files. Use a separate session for
+          personal cloud keys.
+        </p>
+        <button id="load">Load on-device model</button>
+      </div>
+      <div id="cloudinfo" hidden>
+        <label for="key">Your personal provider key</label>
+        <input
+          id="key"
+          type="password"
+          autocomplete="off"
+          placeholder="Paste a key here, never in chat"
+          maxlength="512"
+        />
+        <label for="provider">Send key to</label
+        ><select id="provider"></select>
+        <p id="providerHint"></p>
+        <label for="modelId"
+          >Model ID <span>· optional for presets</span></label
+        >
+        <input id="modelId" maxlength="128" autocomplete="off" />
+        <label id="adaptiveRow"
+          ><input type="checkbox" id="adaptive" /> Use Flash for harder requests
+          when using the default model</label
+        >
+        <p>
+          For your session only. This field cannot enable shared AI. Keys stay
+          in this tab’s memory. On use, this server relays your key and recent
+          chat context to the selected provider. Check its rates and privacy
+          terms. Deep think can make two requests.
+        </p>
+      </div>
+      <div id="ollamainfo">
+        <label for="ollamaModel">Installed model</label
+        ><select id="ollamaModel">
+          <option value="">Automatic · prefer Qwen3</option>
+        </select>
+        <p id="ollamaStatus"></p>
+      </div>
+      <div class="row">
+        <button id="test">Test model</button
+        ><small id="testStatus" role="status"></small>
+      </div>
+      <label for="strategy">Answer mode</label>
+      <select id="strategy">
+        <option value="auto">Auto · ask before searching</option>
+        <option value="think">Deep think · review the draft</option>
+        <option value="research">Web search · review each query</option>
+        <option value="combined">Web search + deep think</option>
+        <option value="offline">No web · model may still use the cloud</option>
+      </select>
+      <details>
+        <summary>Search providers &amp; voice</summary>
+        <p>
+          Built-in public sources work without a key. For broader coverage, add
+          a separate search key. Only approved queries are sent to search
+          providers.
+        </p>
+        <select aria-label="Additional search provider" id="searchProvider">
+          <option value="brave">Brave Search</option>
+          <option value="tavily">Tavily</option>
+        </select>
+        <input
+          id="brave"
+          type="password"
+          placeholder="Optional search key"
+          aria-label="Optional search key"
+          autocomplete="off"
+          maxlength="160"
+        />
+        <label for="language">Dictation language</label
+        ><select id="language">
+          <option value="en-IN">English · India</option>
+          <option value="hi-IN">Hindi</option>
+          <option value="ur-PK">Urdu</option>
+          <option value="en-US">English · US</option>
+        </select>
+        <p>
+          Browser speech services may process audio or text online. Dictation
+          fills the composer for review.
+        </p>
+      </details>
+      <button id="save" class="primary">Apply settings</button>
+    </dialog>
+    <dialog id="review">
+      <h2>Check public sources?</h2>
+      <p>
+        Edit the query before sending it to search services. Leave out personal
+        details.
+      </p>
+      <textarea
+        rows="3"
+        id="searchText"
+        maxlength="500"
+        aria-label="Public query"
+      ></textarea>
+      <p id="notice"></p>
+      <form method="dialog" class="row">
+        <button value="cancel">Cancel</button
+        ><button value="direct">Skip web</button
+        ><button class="primary" id="lookup" value="search">Search</button>
+      </form>
+    </dialog>
+    <dialog id="transfer">
+      <form method="dialog">
+        <button class="close" aria-label="Close transfer">×</button>
+      </form>
+      <h2>Transfer chat</h2>
+      <p>
+        Save an encrypted copy, then import it with the same passphrase. Only
+        the last 100 shareable messages are included. Attachments, tasks, memory
+        commands and keys stay behind.
+      </p>
+      <label for="pass">Transfer passphrase · 12+ characters</label
+      ><input type="password" id="pass" autocomplete="off" maxlength="180" />
+      <div class="row">
+        <button id="protect">Save encrypted copy</button
+        ><button id="restore">Import copy</button>
+      </div>
+      <input type="file" id="receive" accept=".optimus" hidden />
+      <p role="status" id="result"></p>
+    </dialog>
+    <dialog id="toolbox">
+      <form method="dialog">
+        <button class="close" aria-label="Close panel">×</button>
+      </form>
+      <h2 id="panelTitle"></h2>
+      <div id="toolsBody"></div>
+    </dialog>
+    <dialog id="chatOptions">
+      <form method="dialog">
+        <button class="close" aria-label="Close options">×</button>
+      </form>
+      <h2>Chat options</h2>
+      <div class="stack">
+        <button id="export"><i data-i="file"></i>Export chat as JSON</button>
+        <button id="secure"><i data-i="transfer"></i>Encrypted transfer</button>
+        <button id="delete"><i data-i="bin"></i>Delete chat</button>
+      </div>
+      <p>
+        Plain JSON is readable by anyone with the file. Use encrypted transfer
+        for private copies.
+      </p>
+    </dialog>
+    <dialog id="automation" class="plusPanel">
+      <form method="dialog">
+        <button class="close" aria-label="Close routines">×</button>
+      </form>
+      <div class="eyebrow">OPTIMUS · Companion</div>
+      <h2 id="routineTitle">Routines</h2>
+      <p id="routineScope"></p>
+      <div id="routineTabs">
+        <button id="routineList">Routines</button
+        ><button id="routineInbox">Inbox</button
+        ><button class="primary" id="routineAdd">
+          <i data-i="plus"></i>New
+        </button>
+      </div>
+      <div id="routineBody"></div>
+      <p id="routineStatus" role="status"></p>
+    </dialog>
+    <dialog id="guide" class="plusPanel">
+      <form method="dialog">
+        <button class="close" aria-label="Close screen guide">×</button>
+      </form>
+      <div class="eyebrow">OPTIMUS · Visual assistance</div>
+      <h2>Screen guide</h2>
+      <p>
+        Choose one window or screenshot. Capture stops after one frame. You
+        decide whether to send it to a vision model.
+      </p>
+      <div class="jobControls">
+        <button id="capture"><i data-i="screen"></i>Capture screen</button
+        ><button id="upload"><i data-i="file"></i>Choose image</button>
+      </div>
+      <input
+        type="file"
+        hidden
+        id="photo"
+        accept="image/jpeg,image/png,image/webp"
+      />
+      <div id="guideStage" hidden>
+        <div class="imageBox">
+          <canvas id="frame" width="1" height="1"></canvas
+          ><span id="mask" hidden></span><span id="guidePin" hidden></span>
+        </div>
+        <button id="clearFrame" class="subtle">Clear image</button>
+      </div>
+      <label for="guideQuestion">What are you trying to do?</label>
+      <textarea
+        id="guideQuestion"
+        rows="2"
+        maxlength="500"
+        placeholder="Show me where to change the settings."
+      ></textarea>
+      <div class="jobControls">
+        <button id="guideSettings">
+          <i data-i="gear"></i
+          ><span id="guideEngine">Model settings</span></button
+        ><button id="inspect" class="primary" disabled>Get guidance</button>
+      </div>
+      <p id="guideStatus" role="status"></p>
+      <div id="guideAdvice" class="job" hidden>
+        <small id="guideNumber"></small>
+        <p id="guideText"></p>
+        <div class="jobControls">
+          <button id="backStep">Previous</button
+          ><button id="nextStep">Next</button>
+        </div>
+      </div>
+      <details>
+        <summary>Control a browser tab with OPTIMUS</summary>
+        <p>
+          For key-free highlighting, scrolling, typing and reviewed clicks,
+          install the separate
+          <a
+            target="_blank"
+            rel="noopener noreferrer"
+            href="https://github.com/syedayaan110/OPTIMUS/tree/main/browser-guide"
+            >Chrome or Edge extension</a
+          >. It works only on a tab you select.
+        </p>
+      </details>
+    </dialog>
+  </body>
+</html>

@@ -4,14 +4,19 @@ body:
   - type: markdown
     attributes:
       value: |
-        For a quick review or suggestion, [comment on the preview](https://github.com/syedayaan110/OPTIMUS/issues/2).
+        For a quick review or suggestion, [comment on the notebook preview](https://github.com/syedayaan110/OPTIMUS/issues/2).
         This form is public. Use made-up entries. Omit names, credentials, private notes, device IDs and unredacted screenshots.
   - type: dropdown
     id: edition
     attributes:
       label: Where did you see the problem?
       options:
-        - Public browser preview
+        - Web chat 3.2 (shared AI)
+        - Web chat 3.2 (personal provider or browser model)
+        - Web search, tasks or routines
+        - Local chat launcher or Ollama
+        - Screen guide or optional tab extension
+        - Historical browser notebook
         - Local Python assistant
         - Android notebook preview
         - Windows notebook preview
@@ -22,7 +27,7 @@ body:
     id: device
     attributes:
       label: Device and software
-      description: Include your operating system, browser and build number if known.
+      description: Include the OS, browser, build and engine name if known. Leave out keys and account details.
   - type: textarea
     id: steps
     attributes:
@@ -40,6 +45,6 @@ body:
     id: actual
     attributes:
       label: What happened instead?
-      description: Did Undo or a refresh change anything?
+      description: Include any error text after removing personal information. Did refreshing or changing profiles affect the result?
     validations:
       required: true
