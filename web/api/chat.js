@@ -11,6 +11,36 @@ const FAST = providers.gateway.model,
 
 import { customEndpoint, upstream, extract } from "../upstream.js";
 export { customEndpoint };
+function modelOrder(provider, requested, adaptive, mode, preset) {
+  if (requested) return [requested];
+  if (provider === "gateway" && adaptive && mode !== "direct")
+    return [STRONG, FAST];
+  return [preset.model];
+}
+
+function chatPayload(provider, model, mode, m, shared) {
+  const deep = ["reason", "review", "research"].includes(mode);
+  const reasoning =
+    (provider === "openai" && /^(gpt-5-mini|o3|o4-mini)$/.test(model)) ||
+    (provider === "groq" && model.startsWith("openai/gpt-oss-"));
+  const budget = shared
+    ? Math.min(shared.tokenLimit, mode === "plan" ? 650 : deep ? 3600 : 1600)
+    : deep
+      ? 4800
+      : 2200;
+  return {
+    model,
+    messages: [
+      { role: "system", content: instruction(mode) },
+      ...m.map(({ role, content }) => ({ role, content })),
+    ],
+    ...(["openai", "groq"].includes(provider)
+      ? { max_completion_tokens: budget }
+      : { max_tokens: budget }),
+    ...(reasoning ? { reasoning_effort: deep ? "medium" : "low" } : {}),
+  };
+}
+
 export default async function handler(req, res) {
   return handleChat(req, res, null);
 }
@@ -90,42 +120,23 @@ export async function handleChat(req, res, shared) {
     m.at(-1).role !== "user"
   )
     return fail(400, "Invalid, sensitive or oversized conversation.");
-  const strong =
-    !shared &&
-    provider === "gateway" &&
-    !requested &&
-    adaptive &&
-    mode !== "direct";
+  const models = modelOrder(
+    provider,
+    requested,
+    !shared && adaptive,
+    mode,
+    preset,
+  );
   if (shared && !(await shared.gate())) return;
   const deadline = AbortSignal.any([
     AbortSignal.timeout(48000),
     ...(req.optimusAbort ? [req.optimusAbort] : []),
   ]);
-  for (const model of strong ? [STRONG, FAST] : [requested || preset.model]) {
+  for (const model of models) {
+    if (deadline.aborted)
+      return fail(504, "Model request cancelled or timed out.");
     try {
-      const deep = ["reason", "review", "research"].includes(mode);
-      const reasoning =
-        (provider === "openai" && /^(gpt-5-mini|o3|o4-mini)$/.test(model)) ||
-        (provider === "groq" && model.startsWith("openai/gpt-oss-"));
-      const budget = shared
-        ? Math.min(
-            shared.tokenLimit,
-            mode === "plan" ? 650 : deep ? 3600 : 1600,
-          )
-        : deep
-          ? 4800
-          : 2200;
-      const payload = {
-        model,
-        messages: [
-          { role: "system", content: instruction(mode) },
-          ...m.map(({ role, content }) => ({ role, content })),
-        ],
-        ...(["openai", "groq"].includes(provider)
-          ? { max_completion_tokens: budget }
-          : { max_tokens: budget }),
-        ...(reasoning ? { reasoning_effort: deep ? "medium" : "low" } : {}),
-      };
+      const payload = chatPayload(provider, model, mode, m, shared);
       const r = await upstream(base, provider, key, payload, deadline);
       if (shared && !r.ok) {
         if ([402, 429].includes(r.status))
@@ -150,11 +161,13 @@ export async function handleChat(req, res, shared) {
         );
       if (!r.ok) {
         if (
-          strong &&
+          models.length > 1 &&
           model === STRONG &&
           [404, 502, 503, 504].includes(r.status)
-        )
+        ) {
+          await r.body?.cancel().catch(() => {});
           continue;
+        }
         if ([400, 404, 422].includes(r.status))
           return fail(
             400,

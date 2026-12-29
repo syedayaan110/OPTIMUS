@@ -71,3 +71,32 @@ On the 3.2 Windows runner, a one-digit quick chat answer took 1.02 seconds on Mi
 - Model quality is hardware-dependent. Optional WebGPU inference, live paid Gateway and Brave requests, real phone battery use, microphone quality and paired-device behaviour need further testing. No new model weights were trained. No autonomous self-modification or new system permissions were added.
 
 For a regression in the hosted app, use the Vercel deployment history for the optimus-chat project, restore the last known good production version and repeat the live checks. For native regressions, preserve the encrypted notebook backup and retain the prior installer. Never remove an existing Android installation just to test the new build.
+
+## Engineering checks · 29 December 2026
+
+The [first reliability pass](https://github.com/syedayaan110/OPTIMUS/pull/10) separated provider credentials from saved settings and bounded the history sent to a model. The next pass separated input routing, model consent, the current turn and reply handling within the existing chat module. Search now has separate steps for choosing providers, filtering evidence, ranking sources and preparing the reply.
+
+### Measured changes
+
+The baseline for the request counts was [the merged reliability build](https://github.com/syedayaan110/OPTIMUS/commit/dc5e215f78ed39411914248a2ef1986afb620d23). Tests used fixtures, with zero external model calls.
+
+| Local check | Before | After |
+| --- | ---: | ---: |
+| Outbound requests for 120 identical Node.js release questions | 600 | 240 |
+| Release sources retained per successful question | 2 | 2 |
+| Display callbacks for 1,000 one-character chunks at one per simulated millisecond | 1,000 | 26 |
+| JavaScript tests | 98 | 105 |
+| Portable Python tests passed on Linux | 22 | 31 |
+| Python coverage including branches, rounded | 83% | 91% |
+
+The release test supplied a stable version, an LTS version and a matching tracker. The previous search also contacted Wikipedia and two news feeds. The new route checks the release publisher and tracker, then broadens the search if neither answers. A separate run of 500 mixed Python and Node.js questions in batches of 25 kept sources with the correct subject. Real search times and answer accuracy depend on live sources.
+
+The local browser model now updates the visible answer at most once per 40 milliseconds during a burst, followed by a final flush. The test checks the complete output. This reduces rendering work without measuring GPU inference speed. The citation checks reject changed numeric signs, changed percentages, duplicate source IDs and unrelated extra quotes. They cannot verify every interpretation.
+
+### Verification and limits
+
+- Run `npm test` from `web` for model routing, storage, citations, streaming, shared sessions and offline shell checks.
+- The four Chromium suites exercise desktop and phone layouts with controlled provider responses. A simulated storage failure should show that a setting only applies to the open tab.
+- The [CI workflow](../.github/workflows/ci.yml) checks 90% coverage for the Python package, runs the Windows offline reader separately, compiles the 3.2 Windows and Android client sources and compares release digests with the installation guides. The published installers retain their original versions.
+- Local Ollama now rejects oversized, malformed and truncated responses and tries a distinct configured local model when available. Logs record the failure class without prompts, model tags or response bodies.
+- Shared cloud chat still requires an operator-configured provider. This round used synthetic provider responses. It did not measure paid service reliability, physical phone performance or memory use on a low-spec laptop.

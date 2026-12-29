@@ -183,6 +183,28 @@ export function synthesisRequest(question, sources) {
     JSON.stringify({ question, evidence })
   );
 }
+// A verbatim quote containing "5%" does not support "-5%" or "50%".
+function quantities(text) {
+  return (
+    text
+      .replace(/−/g, "-")
+      .match(/-?\d+(?:[.,]\d+)*(?:\s*%)?/g)
+      ?.map((x) => x.replace(/\s/g, "")) || []
+  );
+}
+function supportsClaim(claim, quotes) {
+  const support = quotes.join(" ");
+  const supported = new Set(quantities(support));
+  if (quantities(claim).some((n) => !supported.has(n))) return false;
+  const keywords = terms(claim);
+  if (
+    !keywords.length ||
+    match(support, keywords) < Math.min(2, keywords.length)
+  )
+    return false;
+  // Reject citations that merely pad a finding with an unrelated passage.
+  return quotes.every((q) => match(q, keywords) > 0);
+}
 export function checkedSynthesis(raw, sources) {
   try {
     const data = JSON.parse(
@@ -218,6 +240,7 @@ export function checkedSynthesis(raw, sources) {
           !Number.isInteger(id) ||
           id < 1 ||
           id > 5 ||
+          ids.has(id) ||
           typeof quote !== "string" ||
           quote.trim().length < 20 ||
           !sources[id - 1]?.text.slice(0, 650).includes(quote)
@@ -227,15 +250,7 @@ export function checkedSynthesis(raw, sources) {
         ids.add(id);
         quotes.push(quote);
       }
-      const support = quotes.join(" ");
-      if (
-        (claim.match(/\d+(?:[.,]\d+)*/g) || []).some(
-          (n) => !(support.match(/\d+(?:[.,]\d+)*/g) || []).includes(n),
-        )
-      )
-        return "";
-      if (match(support, terms(claim)) < Math.min(2, terms(claim).length))
-        return "";
+      if (!supportsClaim(claim, quotes)) return "";
       if (
         /\b(disagree|contradict|conflict|inconsistent|differ)\w*/i.test(
           claim,

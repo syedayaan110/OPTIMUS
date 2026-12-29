@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import chat, { customEndpoint } from "./api/chat.js";
 import {
   modelRequest,
+  readLocalReply,
   savePreferences,
   providers,
   cleanReply,
@@ -412,4 +413,48 @@ test("oversized or sensitive current requests never silently fall back to a prev
     assert.throws(() =>
       modelContext([...sample, { role: "user", content }], "shared", []),
     );
+});
+
+test("WebGPU streaming coalesces rapid tokens and still delivers the exact final text", async () => {
+  const chunks = Array.from({ length: 1000 }, () => ({
+    choices: [{ delta: { content: "x" } }],
+  }));
+  const paints = [];
+  let elapsed = 0;
+  const result = await readLocalReply(
+    chunks,
+    (s) => paints.push(s),
+    new AbortController().signal,
+    () => elapsed++,
+  );
+  assert.equal(result, "x".repeat(1000));
+  assert.equal(paints.at(-1), result);
+  assert.ok(paints.length <= 26);
+});
+
+test("cancelled and empty browser streams never produce a completed answer", async () => {
+  const control = new AbortController();
+  const chunk = { choices: [{ delta: { content: "First" } }] };
+  await assert.rejects(readLocalReply([], null, control.signal), /No complete/);
+  await assert.rejects(
+    readLocalReply([chunk, chunk], () => control.abort(), control.signal),
+    { name: "AbortError" },
+  );
+});
+
+test("a personal model ID survives adaptive mode without an implicit substitution", async (t) => {
+  let calls = 0;
+  t.mock.method(globalThis, "fetch", async (_, options) => {
+    calls++;
+    assert.equal(JSON.parse(options.body).model, "chosen/model");
+    return new Response("", { status: 503 });
+  });
+  const result = await ask({
+    provider: "gateway",
+    model: "chosen/model",
+    adaptive: true,
+    mode: "reason",
+  });
+  assert.equal(result.status, 502);
+  assert.equal(calls, 1);
 });

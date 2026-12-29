@@ -5,6 +5,8 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    - cron: '21 4 * * 1'
 
 permissions:
   contents: read
@@ -21,13 +23,15 @@ jobs:
           cache: pip
       - name: Install portable test dependencies
         run: python -m pip install -r requirements.txt 'playwright>=1.48,<2' 'coverage>=7.10,<8' 'ruff>=0.8,<1'
+      - name: Verify local model adapter formatting
+        run: python -m ruff format --check optimus/router.py
       - name: Compile Python sources
         run: python -m compileall -q optimus desktop scripts tests
       - name: Check Python errors and run portable regression tests
         run: |
           python -m ruff check --select E9,F63,F7,F82 optimus desktop scripts tests web
           python -m coverage run --branch --source=optimus -m unittest -v tests.test_brain tests.test_entry tests.test_desktop tests.test_chat_input
-          python -m coverage report --fail-under=80
+          python -m coverage report --fail-under=90 --precision=2
 
   web-tests:
     runs-on: ubuntu-latest
@@ -42,7 +46,7 @@ jobs:
       - name: Check JavaScript logic and formatting
         run: |
           npx --yes eslint@9.39.5 --no-config-lookup --rule 'no-unreachable:error' --rule 'no-dupe-keys:error' --rule 'no-fallthrough:error' --rule 'no-constant-condition:error' web browser-guide
-          npx --yes prettier@3.10.3 --check web/public/*.js web/api/*.js web/retrieval.js web/companion.test.mjs
+          npx --yes prettier@3.10.3 --check web/public/*.js web/api/*.js web/retrieval.js web/companion.test.mjs web/test.mjs
       - run: npm test
         working-directory: web
       - uses: actions/setup-python@v7
@@ -61,3 +65,95 @@ jobs:
           python browser_test.py
           python companion_browser_test.py
           python routines_browser_test.py
+
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Test the Windows offline reader
+        run: |
+          python -m pip install -r requirements.txt 'playwright>=1.48,<2'
+          python -m playwright install chromium --only-shell
+          python -m unittest -v tests.test_desktop.DesktopTest.test_browser_live_engine_offline_html
+      - name: Get the sources for the published 3.2 client
+        uses: actions/checkout@v7
+        with:
+          ref: 2f5fb7b38a554d1eb601680cf0745a897d97f55f
+          path: native-release
+          persist-credentials: false
+          sparse-checkout: app/windows
+      - name: Compile the Windows client against the pinned WebView2 SDK
+        working-directory: native-release/app/windows
+        shell: pwsh
+        run: |
+          $url = 'https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/1.0.2903.40/microsoft.web.webview2.1.0.2903.40.nupkg'
+          Invoke-WebRequest -Uri $url -OutFile sdk.zip
+          if ((Get-FileHash sdk.zip -Algorithm SHA256).Hash -ne 'ef128016dd1e51c59178c827ed5b8aa3322c57afa8675d930f8109505542ad74') {
+            throw 'Unexpected WebView2 SDK'
+          }
+          Expand-Archive sdk.zip -DestinationPath sdk
+          $speech = "${env:ProgramFiles(x86)}\Reference Assemblies\Microsoft\Framework\.NETFramework\v4.8\System.Speech.dll"
+          $compiler = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          & $compiler /nologo /codepage:65001 /target:winexe /platform:x64 /out:OPTIMUS.exe /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Web.Extensions.dll "/r:$speech" /r:sdk/lib/net462/Microsoft.Web.WebView2.Core.dll /r:sdk/lib/net462/Microsoft.Web.WebView2.WinForms.dll *.cs
+          if ($LASTEXITCODE -ne 0 -or !(Test-Path OPTIMUS.exe)) { throw 'Windows build failed' }
+
+  release-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Compare published asset digests with installation guides
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python - <<'PY'
+          import json, os, pathlib, subprocess
+          for platform, count in (('windows', 2), ('android', 1)):
+              tag = platform + '-v3.2.0-preview1'
+              path = 'repos/' + os.environ['GITHUB_REPOSITORY'] + '/releases/tags/' + tag
+              release = json.loads(subprocess.check_output(['gh', 'api', path]))
+              guide = pathlib.Path('docs', platform.upper() + '_APP.md').read_text()
+              assets = [a for a in release['assets'] if a['name'].endswith(('.apk', '.exe'))]
+              assert not release['draft'] and len(assets) == count
+              for asset in assets:
+                  digest = asset['digest'].removeprefix('sha256:')
+                  assert len(digest) == 64 and digest in guide and asset['state'] == 'uploaded'
+                  print(asset['name'], asset['size'], 'bytes')
+          PY
+      - uses: actions/checkout@v7
+        with:
+          ref: 2f5fb7b38a554d1eb601680cf0745a897d97f55f
+          path: native-release
+          persist-credentials: false
+          sparse-checkout: app/android
+      - name: Compile and dex the published Android client
+        working-directory: native-release/app/android
+        run: |
+          sdk="$ANDROID_HOME/platforms/android-35/android.jar"
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          if [[ ! -f "$sdk" || ! -x "$tools/d8" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+          fi
+          mkdir classes dex
+          javac -encoding UTF-8 -source 8 -target 8 -classpath "$sdk" -d classes *.java
+          jar cf app.jar -C classes .
+          "$tools/d8" --min-api 28 --lib "$sdk" --output dex app.jar
+          test -s dex/classes.dex
+
+  dependency-review:
+    runs-on: ubuntu-latest
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Check Python requirements for published advisories
+        run: |
+          python -m pip install pip-audit
+          python -m pip_audit -r requirements.txt
