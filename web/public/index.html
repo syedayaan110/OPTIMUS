@@ -291,6 +291,16 @@
       </details>
       <button id="save" class="primary">Apply settings</button>
     </dialog>
+    <dialog id="freeConsent" aria-labelledby="freeConsentTitle">
+      <h2 id="freeConsentTitle">Use the free NVIDIA model?</h2>
+      <p>NVIDIA logs prompts and replies to improve its products. Vercel AI Gateway forwards the conversation. Keep personal details and private files out of this mode.</p>
+      <p>Only messages from this tab after approval and any reviewed public search excerpts are eligible. Saved preferences and earlier chats stay on this device. Reload to reset your choice.</p>
+      <p><a href="https://vercel.com/ai-gateway/models/nvidia/nemotron-3.5-lightning-free" target="_blank" rel="noopener noreferrer">Model and data policy</a></p>
+      <form method="dialog" class="row">
+        <button value="cancel" autofocus>Cancel</button>
+        <button class="primary" value="agree">Allow for this tab</button>
+      </form>
+    </dialog>
     <dialog id="review">
       <h2>Check public sources?</h2>
       <p>

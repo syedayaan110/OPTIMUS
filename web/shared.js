@@ -33,6 +33,9 @@ export function settings(env = process.env) {
     /^(?:tvly-|gh[pousr]_|github_pat_)/.test(key)
   )
     throw Error("Invalid key");
+  return configure(env, key);
+}
+function configure(env, key) {
   const detected = suggestProvider(key);
   const provider = env.OPTIMUS_PROVIDER?.trim().toLowerCase() || detected;
   if (
@@ -94,11 +97,46 @@ export function settings(env = process.env) {
     redis: url ? { url, token } : null,
   };
 }
+// Only Vercel supplies this credential. It can only reach the pinned Gateway
+// endpoint. Never adapt it to an owner-specified host, model, or vision route.
+export function requestSettings(req, env = process.env) {
+  const owner = settings(env);
+  if (
+    owner ||
+    env.OPTIMUS_SHARED_ENABLED === "0" ||
+    env.OPTIMUS_FREE_GATEWAY !== "1" ||
+    env.VERCEL !== "1" ||
+    req.optimusLocal
+  )
+    return owner;
+  const token = req.headers["x-vercel-oidc-token"] || env.VERCEL_OIDC_TOKEN;
+  if (
+    typeof token !== "string" ||
+    token.length > 8192 ||
+    !/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(token)
+  )
+    return null;
+  const model = "nvidia/nemotron-3.5-lightning-free";
+  const config = configure(
+    {
+      OPTIMUS_PROVIDER: "gateway",
+      OPTIMUS_MODEL: model,
+      OPTIMUS_MAX_TOKENS: "3600",
+      OPTIMUS_PER_MINUTE: env.OPTIMUS_PER_MINUTE,
+      OPTIMUS_DAILY_LIMIT: env.OPTIMUS_DAILY_LIMIT,
+      OPTIMUS_REDIS_URL: env.OPTIMUS_REDIS_URL,
+      OPTIMUS_REDIS_TOKEN: env.OPTIMUS_REDIS_TOKEN,
+    },
+    token,
+  );
+  return { ...config, name: "NVIDIA Free", logsPrompts: true };
+}
 export function publicSettings(config) {
   if (!config) return { enabled: false };
   const { name, model, visionModel, version } = config;
   return {
     enabled: true,
+    ...(config.logsPrompts ? { logsPrompts: true } : {}),
     name,
     model,
     visionModel,

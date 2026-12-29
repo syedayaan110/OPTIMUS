@@ -6,6 +6,14 @@ Try `17 times 9` or ask “What is the latest Node.js version?” and approve th
 
 If the host has no working key, calculations, tasks, daily briefings and selected live searches still work. See the [first-use walkthrough](../docs/BEGINNER_GUIDE.md#6-chat-32). Choose **In browser** for a local model on compatible WebGPU hardware. Different browser profiles have separate local histories. Anyone using the same profile can see saved history.
 
+## Free web chat
+
+With `OPTIMUS_FREE_GATEWAY=1` on Vercel and no owner key, the web app can request NVIDIA Nemotron 3.5 Lightning Free through Vercel AI Gateway. It uses the deployment identity. No permanent key is stored in the repository or given to visitors.
+
+**Use only public information.** [NVIDIA logs prompts and replies for product improvement](https://vercel.com/ai-gateway/models/nvidia/nemotron-3.5-lightning-free). The website asks for permission before sending a message. Approval ends on reload. This mode skips saved preferences, earlier sessions and file analysis. Approved research excerpts can be sent to the model. Provider availability and rate limits apply. There is no automatic paid model fallback.
+
+Choose **In browser** for local model chat. Packaged 3.2.1 clients lack the new consent form, so use the web link for the free endpoint. An owner-configured provider is still available to compatible installed clients. Set `OPTIMUS_SHARED_ENABLED=0` to turn both shared options off.
+
 ## Enable shared chat for all visitors
 
 These steps are for the deployment owner. Use a dedicated key that permits a public application. Limit its spend at the provider before sharing the site. For a free-only deployment, use a free-only account or model with paid fallback disabled.

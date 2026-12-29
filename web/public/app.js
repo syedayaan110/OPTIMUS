@@ -35,7 +35,28 @@ let size = "0.6B",
   shared = null;
 const isRemote = () => engine === "cloud" || engine === "shared";
 // A single capability check per load. Discovery never sends a key or conversation.
+const approvedTurns = new WeakSet();
+let approvedVersion = "";
+async function approveLogging(engineChoice) {
+  if (
+    engineChoice !== "shared" ||
+    !shared?.logsPrompts ||
+    approvedVersion === shared.version
+  )
+    return true;
+  const dlg = $("freeConsent");
+  if (dlg.open) return false;
+  dlg.returnValue = "cancel";
+  dlg.showModal();
+  return new Promise((resolve) => {
+    dlg.onclose = () => {
+      if (dlg.returnValue === "agree") approvedVersion = shared.version;
+      resolve(approvedVersion === shared.version);
+    };
+  });
+}
 const discovery = fetch("/api/shared", {
+  headers: { "X-Optimus-Consent-UI": "1" },
   cache: "no-store",
   redirect: "error",
   signal: AbortSignal.timeout(7000),
@@ -327,7 +348,9 @@ function drawEngine() {
       ? "Try on-device AI · No key needed"
       : "Choose a chat model";
   $("privacy").textContent = isShared
-    ? "Messages go to " + shared.name + " · History stays here"
+    ? shared.logsPrompts
+      ? "NVIDIA logs prompts and replies · Public topics only"
+      : "Messages go to " + shared.name + " · History stays here"
     : "Chat history stays in this browser";
 }
 function providerHint() {
@@ -479,12 +502,14 @@ $("test").onclick = async () => {
       )
     )
       return;
+    if (!(await approveLogging(v.engine))) return;
     testController = new AbortController();
     b.disabled = true;
     info.textContent = "Testing…";
-    const { path, headers, body } = modelRequest({ ...v, shared }, [
-      { role: "user", content: "Reply briefly with OK." },
-    ]);
+    const { path, headers, body } = modelRequest(
+      { ...v, shared, approvedVersion },
+      [{ role: "user", content: "Reply briefly with OK." }],
+    );
     const r = await fetch("/api/" + path, {
       method: "POST",
       redirect: "error",
@@ -881,7 +906,15 @@ async function infer(messages, mode, stream) {
     )
       throw Error("Open the local OPTIMUS launcher to use Ollama.");
     const request = modelRequest(
-      { engine, key, provider, model, shared, ollama: ollamaModel },
+      {
+        engine,
+        key,
+        provider,
+        model,
+        shared,
+        ollama: ollamaModel,
+        approvedVersion,
+      },
       messages,
       mode,
       adaptive,
@@ -1018,7 +1051,8 @@ async function documentAnswer(q) {
     file: true,
     label: "File excerpts · session only",
   };
-  if (!readyForAnalysis()) return answer;
+  if ((engine === "shared" && shared?.logsPrompts) || !readyForAnalysis())
+    return answer;
   if (
     isRemote() &&
     !confirm(
@@ -1211,7 +1245,12 @@ async function answerRequest({ input, action, calc, mode, q }, c, display) {
           label: "Plan unavailable",
         };
   }
-  const messages = modelContext(c.messages, engine, personal.preferences());
+  const logged = engine === "shared" && shared?.logsPrompts;
+  const messages = modelContext(
+    logged ? c.messages.filter((m) => approvedTurns.has(m)) : c.messages,
+    engine,
+    logged ? [] : personal.preferences(),
+  );
   const { answer, review } = await checkedAnswer(messages, mode, display);
   return {
     content:
@@ -1250,11 +1289,28 @@ $("composer").onsubmit = async (e) => {
   )
     return;
   const { action } = request;
+  const logged = engine === "shared" && shared?.logsPrompts;
+  if (
+    logged &&
+    !action &&
+    !request.calc &&
+    request.mode !== "document" &&
+    !(await approveLogging(engine))
+  ) {
+    status(
+      "Nothing sent to NVIDIA. Choose a local or personal model in Settings.",
+    );
+    return;
+  }
+  if (busy || input !== $("input").value.trim()) return;
   const { c, user, display } = beginTurn(request);
+  if (logged && !action && !request.calc && !file) approvedTurns.add(user);
   try {
     const result = await answerRequest(request, c, display);
     if (!cancelled) {
-      c.messages.push({ role: "assistant", ...result });
+      const turn = { role: "assistant", ...result };
+      c.messages.push(turn);
+      if (approvedTurns.has(user)) approvedTurns.add(turn);
       status(result.label);
       personal.speak(result.content);
     }
