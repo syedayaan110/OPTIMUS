@@ -26,6 +26,28 @@ def dictate(conn):
     text = " ".join(p.text.strip() for p in parts).strip()
     return "dictated", text[:2000]
 
+def wake_decision(result, classic=False):
+    """Final Vosk words only. Keep the Android and desktop wake checks aligned."""
+    wake, stop = ("hey computer", "stop computer") if classic else ("hey optimus", "stop listening")
+    text = result.get("text", "")
+    if text == stop:
+        return "stop"
+    stopping = text.endswith(" " + stop)
+    words = result.get("result", [])
+    if not stopping and (text != wake or len(words) != 2):
+        return ""
+    if len(words) < 2:
+        return ""
+    a,b=words[-2:]
+    if [a.get("word"),b.get("word")]!=(stop if stopping else wake).split():
+        return ""
+    if any(not 0.9 <= w.get("conf",0) <= 1 for w in (a,b)):
+        return ""
+    if b.get("start",float("inf"))-a.get("end",-1)>.30:
+        return ""
+    return "stop" if stopping else "wake"
+
+
 def listen(conn):
     import sounddevice as sd
     from vosk import Model, KaldiRecognizer, SetLogLevel
@@ -33,21 +55,29 @@ def listen(conn):
     if not path.is_dir():
         raise ValueError("Install the wake model first.")
     SetLogLevel(-1)
-    rec = KaldiRecognizer(Model(str(path.resolve())), 16000,
-                           json.dumps(["hey computer", "stop computer", "[unk]"]))
+    classic = os.getenv("OPTIMUS_CLASSIC_WAKE") == "1"
+    wake, stop = ("hey computer", "stop computer") if classic else ("hey optimus", "stop listening")
+    rec = KaldiRecognizer(Model(str(path.resolve())), 16000, json.dumps([wake, stop, "[unk]"]))
+    rec.SetWords(True)
     with sd.RawInputStream(samplerate=16000, blocksize=1600, channels=1, dtype="int16") as stream:
-        conn.send(("status", "Wake microphone active. Say hey computer or stop computer."))
-        last = ""
+        conn.send(("status", f"Wake microphone active. Say {wake} or {stop}."))
+        last_stop = False
         while True:
             block, overflow = stream.read(1600)
             if overflow:
                 rec.Reset()
+                last_stop = False
                 continue
             final = rec.AcceptWaveform(bytes(block))
-            phrase = json.loads(rec.Result() if final else rec.PartialResult()).get("text" if final else "partial", "")
-            if phrase in {"hey computer", "stop computer"} and phrase != last:
-                conn.send(("wake" if phrase == "hey computer" else "stop", None))
-            last = "" if final else phrase
+            if final:
+                decision = wake_decision(json.loads(rec.Result()),classic)
+                if decision and (decision != "stop" or not last_stop):
+                    conn.send((decision,None))
+                last_stop = False
+            elif not last_stop and json.loads(rec.PartialResult()).get("partial","")==stop:
+                conn.send(("stop",None))
+                last_stop = True
+
 
 def speak(message):
     import win32com.client

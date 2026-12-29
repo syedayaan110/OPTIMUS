@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<title>OPTIMUS · Local workspace</title>
+<link rel="stylesheet" href="/client.css">
+<link rel="icon" href="/mark.svg">
+<script src="/client.js" defer></script>
+</head>
+<body>
+<header><div class="brand"><img width="36" height="36" src="/mark.svg" alt=""> OPTIMUS <span>LOCAL</span></div>
+<div class="session"><button id="logout" hidden>End session</button> <button id="stop" disabled>■ &nbsp; Stop</button></div></header>
+<main>
+<section id="gate">
+<div class="orb" aria-hidden="true"></div>
+<div class="kicker">Private workspace</div>
+<h1>I’m OPTIMUS.</h1>
+<p>Use the session token shown in your terminal. The token changes each time the service starts.</p>
+<form id="unlock" autocomplete="off"><input id="secret" type="password" aria-label="Session token" placeholder="Session token" autocomplete="off" required><button class="primary">Unlock workspace</button></form>
+<p id="error" role="alert"></p>
+</section>
+<div id="desk" hidden>
+<section id="hero">
+<div class="orb" aria-hidden="true"></div>
+<div class="kicker" id="space">Private workspace</div>
+<h1>What are we working on?</h1>
+<nav id="modes" aria-label="Choose a mode"></nav>
+<form id="request" autocomplete="off">
+<textarea id="prompt" dir="auto" aria-label="Question or command" required maxlength="400" rows="3"></textarea>
+<div class="tools"><button class="primary" id="submit">Find sources</button><span id="researchOptions"><label><input type="checkbox" id="web"> Search web</label><label><input type="checkbox" id="select"> Ask Qwen to select quotes</label></span></div>
+</form><p id="help"></p>
+</section>
+<details class="panel" id="capture"><summary>Voice, screen &amp; image input</summary>
+<p>One capture at a time. Your browser asks for permission. Review the result here before copying any text. Capture ends when you switch tabs. No audio or image goes to a public website.</p>
+<div class="tools"><button id="dictate">Dictate · 12 s</button><button id="screen">Share one screen frame</button><button id="camera">Camera preview</button><button id="end" disabled>Stop capture</button><button id="speak">Read result aloud</button></div>
+<p id="recording" role="status">Microphone and camera off</p>
+<video id="video" autoplay muted playsinline hidden></video>
+<button id="frame" hidden>Read text from this frame</button>
+<label>Or choose a screenshot<input id="photo" type="file" accept="image/png,image/jpeg"></label>
+<textarea id="review" dir="auto" rows="3" aria-label="Recognised text for review" placeholder="Recognised words appear here. No automatic actions."></textarea>
+<button id="use">Copy reviewed text to question</button></details>
+<div class="grid">
+<div>
+<section class="panel"><div class="row"><h2 id="title">Results</h2><div><button id="word">DOCX</button> <button id="print">Print / PDF</button></div></div><div id="output" aria-live="polite">Start with a question about an indexed source or a saved note.</div>
+<div id="reviewBox" hidden>
+<ol id="steps" aria-label="Proposed actions"></ol>
+<p>Local changes only. Review expires after two minutes.</p>
+<button id="apply" hidden class="primary">Run this plan</button> <button id="discard">Cancel plan</button>
+</div>
+<button id="receipt" hidden>Check last receipt</button></section>
+<section class="panel">
+<div class="row"><h2>Private sources</h2><button id="reload">Refresh</button></div>
+<div id="sources"></div>
+<details><summary>Index text or a local file</summary>
+<form id="store" autocomplete="off">
+<label>Title<input type="text" id="name" required maxlength="100"></label>
+<label>Text<textarea id="body" dir="auto" required rows="4" maxlength="120000"></textarea></label>
+<input type="file" id="chosen" aria-label="Choose text file" accept=".txt,.md,.csv">
+<p>Text, Markdown or CSV. For other formats use the local document importer.</p>
+<button id="index">Save encrypted source</button> <button id="clear" type="button">Clear</button>
+</form>
+</details>
+</section>
+</div>
+<aside>
+<section class="panel"><h2>Workspace settings</h2>
+<p id="privacy"></p>
+<div class="tools"><button id="light" aria-pressed="false">Light theme</button>
+<button id="compact" aria-pressed="false">Low motion</button></div>
+</section>
+<section class="panel"><div class="row"><h2>On this device</h2><button id="refresh">Refresh</button></div><div id="hardware"></div><button id="unload">Unload &amp; clear chat</button></section>
+<section class="panel"><h2>Recent activity</h2><div id="events"></div></section>
+</aside>
+</div>
+</div>
+</main>
+<footer>OPTIMUS · Syed Mohammad Ayaan Hasan <span>Think Beyond. Execute Everything.</span></footer>
+</body></html>

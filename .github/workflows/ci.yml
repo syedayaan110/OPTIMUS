@@ -30,7 +30,7 @@ jobs:
       - name: Check Python errors and run portable regression tests
         run: |
           python -m ruff check --select E9,F63,F7,F82 optimus desktop scripts tests web
-          python -m coverage run --branch --source=optimus -m unittest -v tests.test_brain tests.test_entry tests.test_desktop tests.test_chat_input
+          python -m coverage run --branch --source=optimus -m unittest -v tests.test_brain tests.test_entry tests.test_desktop tests.test_chat_input tests.test_integrity
           python -m coverage report --fail-under=90 --precision=2
 
   web-tests:

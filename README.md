@@ -42,7 +42,7 @@ For the optional Node.js launcher, [download the source ZIP](https://github.com/
 | Chat 3.2 | Web research, shared or personal chat, Deep think and routines | [Open app](https://optimus-chat.vercel.app) · [Web guide](web/README.md) |
 | Original notebook demo | Historical disposable browser demo; separate from the current web app | [Notebook demo](https://optimus-ayaan.vercel.app/) |
 | Android 3.2 | Bundled 4B, encrypted notebook and workspace. Physical phone tests pending. | [Android install and verification](docs/ANDROID_APP.md) |
-| Local intelligence workspace | Draft development branch; not merged into main | [Draft PR](https://github.com/syedayaan110/OPTIMUS/pull/4) |
+| Local intelligence workspace | Python 3.14 preview for separate encrypted projects and reviewed changes | [Setup](docs/next/PROJECT_OVERVIEW.md) · [Test record](docs/next/TEST_REPORT.md) |
 
 ## Quick start on Windows
 
@@ -106,7 +106,8 @@ In the old app choose **Private notebook → Stats (Activity) → Save encrypted
 | [desktop/](desktop/) | Windows tray, approval previews, voice and supervised tools |
 | [web/](web/) | Chat 3.2 interface, [shared model access](web/api/shared.js), [research](web/api/research.js) and local launcher |
 | [browser-guide/](browser-guide/) | Optional Chrome and Edge extension for reviewed actions on a selected tab |
-| [Native source](https://github.com/syedayaan110/OPTIMUS/tree/preview/intelligence/app) | Android, Windows, local model runtimes and notebook pairing |
+| [app/](app/) | [Native app guide](app/README.md), Android, Windows, local model runtimes and notebook pairing |
+| [backend/](backend/) | Separate local workspace for reviewed actions, documents and project memory |
 | [tests/](tests/) | Portable and desktop test cases |
 | [docs/](docs/) | Architecture, threat model and reviewer guide |
 | [evidence/](evidence/) | Recorded checks and pending device gates |

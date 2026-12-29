@@ -4,6 +4,20 @@ from .actions import EXTERNAL, TOOLS, Rejected, apply, check_text, validate
 from .router import Router, rules
 
 
+def simulate(original, plan, running):
+    """Use the same validated private operations for CLI and browser."""
+    validate(plan)
+    state = copy.deepcopy(original)
+    reports = []
+    for op in plan:
+        running()
+        before = time.monotonic()
+        reports.append(apply(state, op))
+        if time.monotonic() - before > TOOLS[op["tool"]].timeout_s:
+            raise Rejected("Local tool exceeded its time budget.")
+    return state, reports
+
+
 class Assistant:
     def __init__(self, store, router=None):
         self.store = store
@@ -64,13 +78,7 @@ class Assistant:
             writes = any(TOOLS[p["tool"]].writes for p in plan)
             with self.store.transaction():
                 original = self.store.read()
-                state = copy.deepcopy(original)
-                reports = []
-                for op in plan:
-                    before = time.monotonic()
-                    reports.append(apply(state, op))
-                    if time.monotonic() - before > TOOLS[op["tool"]].timeout_s:
-                        raise Rejected("Local tool exceeded its time budget.")
+                state, reports = simulate(original, plan, running)
                 running()
                 if writes and not dry:
                     self.store.db.execute("INSERT OR REPLACE INTO vault VALUES ('undo',?)",
