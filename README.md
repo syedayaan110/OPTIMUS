@@ -4,7 +4,9 @@
 
 **[Launch OPTIMUS](https://optimus-chat.vercel.app)** · [Visitor guide](web/README.md) · [Set up a shared model](web/README.md#enable-shared-chat-for-all-visitors) · [Optional browser guide](browser-guide/README.md)
 
-OPTIMUS 3.2 helps you research a topic, ask questions about a file and follow up on a goal. The web app works without a login. When **Shared AI** appears, you can chat using the host’s model. Your browser profile stores your history. The selected model receives your question and recent context.
+I started OPTIMUS to keep my revision plans, reminders and notes together. In 3.2 you can also ask about a file, check a web source or turn a goal into a list of tasks.
+
+The web app works without a login. When **Shared AI** appears, you can chat using the host’s model. Your browser profile stores your history. The selected model receives your question and recent context.
 
 **Try it without a key.** Ask “What is the latest Node.js version?” Choose **Search** after reviewing the query, then check the release date in a numbered source. You can also type “Add task: revise integration” and open **Daily briefing** to see the task.
 
@@ -123,4 +125,6 @@ In the old app choose **Private notebook → Stats (Activity) → Save encrypted
 
 ## Contributing and provenance
 
-Use fictional data in issue reports. See the [reviewer guide](docs/reviewer-guide.md). This is an AI-assisted engineering project; pretrained model and dataset attribution is retained in the [previous full guide](README-previous.md). No new license is granted by this README.
+I’m [Syed Ayaan](https://github.com/syedayaan110), the maintainer of OPTIMUS. If something breaks, please include the app version, your operating system and a short example using fictional data. The [reviewer guide](docs/reviewer-guide.md) shows how to reproduce the tests.
+
+The installed apps use pretrained Qwen models. See the [model and dataset credits](README-previous.md#how-i-check-progress) for the earlier experiments. This README grants no additional license.
