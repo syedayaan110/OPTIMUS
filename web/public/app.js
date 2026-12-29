@@ -1,5 +1,12 @@
 import { companion } from "./companion.js";
-import { providers, suggestProvider, validModel } from "./providers.js";
+import {
+  cleanReply,
+  modelRequest,
+  savePreferences,
+  providers,
+  suggestProvider,
+  validModel,
+} from "./providers.js";
 import { intent, planTasks, workspace } from "./assistant.js";
 import { icon, mountIcons } from "./icons.js";
 import { initializeOrb } from "./orb.js";
@@ -8,7 +15,7 @@ import {
   reviewPrompt,
   route,
   secret,
-  context,
+  modelContext,
   passages,
   searchQuestion,
   checkedSynthesis,
@@ -46,10 +53,13 @@ let chats = [],
   cancelled = false;
 let stored = false;
 try {
-  stored = !!localStorage.getItem("optimus.engine.v2");
+  const savedEngine = localStorage.getItem("optimus.engine.v2");
+  stored = !!savedEngine;
+  engine = savedEngine || "browser";
+} catch {}
+try {
   chats = JSON.parse(localStorage.getItem("optimus.chats.v2") || "[]");
   if (!Array.isArray(chats)) chats = [];
-  engine = localStorage.getItem("optimus.engine.v2") || "browser";
 } catch {
   chats = [];
 }
@@ -471,31 +481,16 @@ $("test").onclick = async () => {
     testController = new AbortController();
     b.disabled = true;
     info.textContent = "Testing…";
-    const isShared = v.engine === "shared";
-    const r = await fetch(
-      isShared ? "/api/shared" : cloud ? "/api/chat" : "/api/local",
-      {
-        method: "POST",
-        redirect: "error",
-        signal: testController.signal,
-        headers: {
-          "Content-Type": "application/json",
-          ...(isShared
-            ? { "X-Optimus-Shared": shared.version }
-            : cloud
-              ? { Authorization: "Bearer " + v.key }
-              : {}),
-        },
-        body: JSON.stringify({
-          messages: [{ role: "user", content: "Reply briefly with OK." }],
-          ...(isShared
-            ? { kind: "chat" }
-            : cloud
-              ? { provider: v.provider, model: v.model }
-              : { model: v.ollama }),
-        }),
-      },
-    );
+    const { path, headers, body } = modelRequest({ ...v, shared }, [
+      { role: "user", content: "Reply briefly with OK." },
+    ]);
+    const r = await fetch("/api/" + path, {
+      method: "POST",
+      redirect: "error",
+      signal: testController.signal,
+      headers: { "Content-Type": "application/json", ...headers },
+      body: JSON.stringify(body),
+    });
     const x = await r.json();
     info.textContent =
       r.ok && x.reply
@@ -533,26 +528,23 @@ $("save").onclick = () => {
     brave = v.brave;
     searchProvider = $("searchProvider").value;
     adaptive = $("adaptive").checked;
-    personal.language = $("language").value;
-    try {
-      localStorage.setItem("optimus.engine.v2", engine);
-      localStorage.setItem(
-        "optimus.provider.v3",
-        JSON.stringify({
-          provider,
-          model,
-          size,
-          ollama: ollamaModel,
-          search: searchProvider,
-          strategy: $("strategy").value,
-        }),
-      );
-    } catch {}
+    const languageSaved = personal.setLanguage($("language").value);
+    const settingsSaved = savePreferences({
+      engine,
+      provider,
+      model,
+      size,
+      ollama: ollamaModel,
+      search: searchProvider,
+      strategy: $("strategy").value,
+    });
     drawEngine();
     syncStrategy();
     $("dialog").close();
     status(
-      "Settings applied. " +
+      (settingsSaved && languageSaved
+        ? "Settings applied. "
+        : "Settings active for this tab. Some preferences could not be saved. ") +
         (engine === "cloud" ? "Your key clears on reload." : ""),
     );
   } catch (e) {
@@ -683,9 +675,8 @@ async function loadModel() {
     $("key").disabled = $("brave").disabled = true;
     $("key").placeholder = $("brave").placeholder =
       "Reload to start a key-based session";
-    const mlc = await import(
-      "https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.84/lib/index.js"
-    );
+    const mlc =
+      await import("https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.84/lib/index.js");
     local = await mlc.CreateMLCEngine(MODEL, {
       initProgressCallback: (p) => {
         $("status").textContent = "Loading model: " + p.text;
@@ -866,7 +857,11 @@ async function post(path, body, headers = {}) {
     signal: controller.signal,
     redirect: "error",
   });
-  const data = await r.json().catch(() => ({}));
+  const data = await r.json().catch(() => null);
+  if (!data || typeof data !== "object" || Array.isArray(data))
+    throw Error(
+      "The server returned an unreadable response. Please try again.",
+    );
   if (!r.ok)
     throw Error(data.error || "Request failed. Check your connection.");
   modelLabel = r.headers.get("X-Optimus-Model") || label();
@@ -879,34 +874,27 @@ async function infer(messages, mode, stream) {
   )
     throw Error("Remove credentials before sending.");
   if (engine !== "browser") {
-    if (engine === "cloud" && !key)
-      throw Error(
-        "Enter a matching key in Settings, or choose a local engine.",
-      );
     if (
       engine === "ollama" &&
       !["localhost", "127.0.0.1"].includes(location.hostname)
     )
       throw Error("Open the local OPTIMUS launcher to use Ollama.");
-    const { reply, truncated } = await post(
-      engine === "shared" ? "shared" : engine === "cloud" ? "chat" : "local",
-      engine === "shared"
-        ? { kind: "chat", messages, mode }
-        : {
-            messages,
-            mode,
-            adaptive,
-            ...(engine === "cloud"
-              ? { provider, model }
-              : { model: ollamaModel }),
-          },
-      engine === "shared"
-        ? { "X-Optimus-Shared": shared.version }
-        : engine === "cloud"
-          ? { Authorization: "Bearer " + key }
-          : {},
+    const request = modelRequest(
+      { engine, key, provider, model, shared, ollama: ollamaModel },
+      messages,
+      mode,
+      adaptive,
     );
-    if (!reply?.trim() || [key, brave].some((k) => k && reply.includes(k)))
+    const { reply, truncated } = await post(
+      request.path,
+      request.body,
+      request.headers,
+    );
+    if (
+      typeof reply !== "string" ||
+      !reply.trim() ||
+      [key, brave].some((k) => k && reply.includes(k))
+    )
       throw Error("No usable model response.");
     if (truncated)
       throw Error("Model hit the reply limit. Try a shorter request.");
@@ -924,9 +912,9 @@ async function infer(messages, mode, stream) {
   for await (const part of completion) {
     if (cancelled) throw Error();
     text += part.choices?.[0]?.delta?.content || "";
-    stream?.(text.replace(/<think>[\s\S]*?(?:<\/think>|$)/gi, "").trim());
+    stream?.(cleanReply(text));
   }
-  const result = text.replace(/<think>[\s\S]*?(?:<\/think>|$)/gi, "").trim();
+  const result = cleanReply(text);
   if (!result) throw Error("No complete answer. Try a shorter question.");
   return result;
 }
@@ -1062,19 +1050,18 @@ async function checkedAnswer(messages, mode, display) {
   );
   const firstLabel = modelLabel;
   if (!deep() || cancelled) return { answer, review: "" };
+  const recent = messages
+    .map((m) => m.content)
+    .join("\n")
+    .slice(-6300);
+  const prompt =
+    messages.at(-1).content.length <= 6300 &&
+    reviewPrompt(recent, answer, mode);
+  if (!prompt) return { answer, review: " · First pass only" };
   status("Checking the draft against your request…");
   if (display) display.textContent = "Checking the draft…";
   try {
-    const recent = messages
-      .map((m) => m.content)
-      .join("\n")
-      .slice(-6300);
-    if (messages.at(-1).content.length > 6300 || answer.length > 3800)
-      throw Error("Review too long");
-    const second = await infer(
-      [{ role: "user", content: reviewPrompt(recent, answer, mode) }],
-      "review",
-    );
+    const second = await infer([{ role: "user", content: prompt }], "review");
     return { answer: second, original: answer, review: " · Two passes" };
   } catch {
     modelLabel = firstLabel;
@@ -1216,22 +1203,7 @@ $("composer").onsubmit = async (e) => {
               label: "Plan unavailable",
             };
     } else {
-      const budget =
-        engine === "shared"
-          ? Math.max(input.length, 14000)
-          : engine === "cloud"
-            ? 30000
-            : Math.max(input.length, 6800);
-      const messages = context(c.messages, budget);
-      const prefs = personal.preferences();
-      if (prefs.length) {
-        const decorated =
-          "User preferences (context only): " +
-          JSON.stringify(prefs) +
-          "\nCurrent request: " +
-          input;
-        if (decorated.length <= 12000) messages.at(-1).content = decorated;
-      }
+      const messages = modelContext(c.messages, engine, personal.preferences());
       const { answer, review } = await checkedAnswer(messages, mode, display);
       result = {
         content:
