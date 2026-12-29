@@ -1,0 +1,13 @@
+{
+  "name": "optimus-chat",
+  "version": "3.2.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node local.mjs",
+    "test": "node --test test.mjs companion.test.mjs routines.test.mjs shared.test.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

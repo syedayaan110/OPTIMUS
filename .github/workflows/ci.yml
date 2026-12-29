@@ -25,4 +25,15 @@ jobs:
       - name: Compile Python sources
         run: python -m compileall -q optimus desktop scripts tests
       - name: Run portable regression tests
-        run: python -m unittest -v tests.test_brain tests.test_entry tests.test_desktop
+        run: python -m unittest -v tests.test_brain tests.test_entry tests.test_desktop tests.test_chat_input
+
+  web-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - run: node --check public/app.js && node --check local.mjs && npm test
+        working-directory: web

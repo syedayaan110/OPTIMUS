@@ -1,6 +1,17 @@
 # OPTIMUS • design and release contract
 
-Windows is the single writer. A missed phone notification is cheaper than a duplicated payment. An i3 with 8 GB should handle a task list without loading a neural network. The first release makes both decisions explicit.
+[OPTIMUS 3.2](https://optimus-chat.vercel.app) runs as a hosted web app or through a local Node.js launcher. The separate Python notebook uses a single writer for commands, transactions and undo. Its Windows and mobile design goals appear below.
+
+| Chat 3.2 component | Responsibility | Data boundary |
+| --- | --- | --- |
+| [Browser](../web/public/app.js) | Selects an engine and handles arithmetic, local tools and query review. | Chat history, tasks and saved preferences stay in the browser profile. A model request includes the current question and selected context. |
+| [Shared route](../web/api/shared.js) | Returns public configuration on GET. Checks request origin, configuration version, fields and allowance before forwarding a validated POST. | The server selects the key, provider, destination and model. The browser cannot override them on this route. |
+| [Provider adapters](../web/upstream.js) | Send chat or approved image content to a compatible provider. | Personal cloud requests use a visitor key from the current tab. The shared route uses a separate host secret. |
+| [Search](../web/api/research.js) | Retrieves public sources for an approved query. Checks supporting passages before showing a generated synthesis. | Basic lookup works without the shared model. File questions use a separate path. |
+| [Routines](../web/public/routines.js) | Schedules reminders, goal check-ins and public research. | Web timers depend on the tab. The [PC scheduler](../web/automation.mjs) can run until the launcher stops. Their stores are separate. |
+| [Tab guide](../browser-guide/README.md) | Finds controls and previews each supported step in the current tab. | A separate extension runs locally after activation. The screenshot guide only displays suggested steps. |
+
+The [hosting guide](../web/README.md#cost-controls-and-operations) documents cloud quotas. The following phase plan covers the notebook and desktop work. Individual preview features have separate [test records](INTELLIGENCE.md#release-checks).
 
 ## Layers and monthly cost model
 
@@ -45,7 +56,7 @@ Use IST calendar dates for the five daily interruptions. Reserve a slot transact
 | P6 | sandboxed coding, study, creative, research and awareness adapters | isolated fixtures for each plugin, source-backed research, review before publication, read-only security checks and explicit media consent |
 | P7 | optional approved-data training/evaluation | compare with frozen baseline and safety suite, measure bill, discard regression, explicit owner approval before activation |
 
-Android plan: Kotlin, Android Studio, visible foreground microphone notification, push-to-talk until explicitly enabled. User starts mic service from a visible activity. Add share target and notification actions before considering Accessibility. Require separate consent for notification access, DND and location. Use official intents for dialing and composing messages. Battery policy varies by MIUI version. Test screen-off delivery for 30 minutes on the actual phone, record delayed alerts. Unavailable call/SMS history and protected UI get a manual hand-off. No APK until P2 passes.
+Android plan: Kotlin, Android Studio, visible foreground microphone notification, push-to-talk until explicitly enabled. User starts mic service from a visible activity. Add share target and notification actions before considering Accessibility. Require separate consent for notification access, DND and location. Use official intents for dialing and composing messages. Battery policy varies by MIUI version. Test screen-off delivery for 30 minutes on the actual phone, record delayed alerts. Unavailable call/SMS history and protected UI get a manual hand-off. The separate [Android 0.6 preview](ANDROID_APP.md) is available for testing. Its release does not complete the physical device gates above.
 
 ## Upstream engineering inputs
 

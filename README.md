@@ -1,240 +1,124 @@
-# OPTIMUS
+<p align="center"><a href="https://optimus-chat.vercel.app"><img src="assets/portfolio-banner.svg" width="100%" alt="Open OPTIMUS"></a></p>
 
-[Windows installers and checksums](https://github.com/syedayaan110/OPTIMUS/releases/tag/windows-v3.2.0-preview1) · [Windows setup](app/windows/RELEASE.md)
+# [OPTIMUS]
 
-[**Download OPTIMUS AI for Android · 1.94 GB**](https://github.com/syedayaan110/OPTIMUS/releases/download/android-v3.2.0-preview1/OPTIMUS-AI-3.2-Android.apk) · [Install the public preview](app/android/RELEASE.md)
+**[Launch OPTIMUS](https://optimus-chat.vercel.app)** · [Visitor guide](web/README.md) · [Set up a shared model](web/README.md#enable-shared-chat-for-all-visitors) · [Optional browser guide](browser-guide/README.md)
 
-**3.2 native preview** · Choose **Open workspace** in either app for Deep think, file analysis, shared or on-device models, and research routines. [Native guide](app/README.md)
+OPTIMUS 3.2 helps you research a topic, ask questions about a file and follow up on a goal. The web app works without a login. When **Shared AI** appears, you can chat using the host’s model. Your browser profile stores your history. The selected model receives your question and recent context.
 
-*Optimized Personal Thinking Intelligence and Multitasking Utility System*
+**Try it without a key.** Ask “What is the latest Node.js version?” Choose **Search** after reviewing the query, then check the release date in a numbered source. You can also type “Add task: revise integration” and open **Daily briefing** to see the task.
 
-**[Try OPTIMUS in your browser](https://optimus-chat.vercel.app/)** &nbsp; · &nbsp; [Leave a review](https://github.com/syedayaan110/OPTIMUS/issues/2) &nbsp; · &nbsp; [Report a bug](https://github.com/syedayaan110/OPTIMUS/issues/new?template=bug_report.yml) &nbsp; · &nbsp; [Browse the demo code](https://github.com/syedayaan110/OPTIMUS/tree/1fb165c2b2ce718ae0a60b563b84d1eddc7f04e5/demo)
+For the optional Node.js launcher, [download the source ZIP](https://github.com/syedayaan110/OPTIMUS/archive/refs/heads/main.zip), extract it and double-click **Start-OPTIMUS-Chat.cmd** with Node.js 22 or newer installed. Leave the terminal running for scheduled routines to continue after you close the tab.
 
-I’m [Ayaan Hasan](https://github.com/syedayaan110). I created OPTIMUS to keep track of coursework, notes and everyday spending in one place. I want to be able to type one line between classes, see exactly what will change and undo the whole thing if I get it wrong.
+[![CI](https://github.com/syedayaan110/OPTIMUS/actions/workflows/ci.yml/badge.svg)](https://github.com/syedayaan110/OPTIMUS/actions/workflows/ci.yml)
 
-My goal is to build the best personal assistant I can for everyday work on a phone and laptop. **The notebook is open for testing.** I’m working on making offline answers faster on Android, checking voice controls in real rooms and keeping two devices in sync when the connection drops.
+**Windows 3.2 preview** · [4B · 1.93 GB](https://github.com/syedayaan110/OPTIMUS/releases/download/windows-v3.2.0-preview1/OPTIMUS-AI-3.2-Windows-4B-x64.exe) · [Mini · 535 MB](https://github.com/syedayaan110/OPTIMUS/releases/download/windows-v3.2.0-preview1/OPTIMUS-AI-3.2-Windows-Mini-x64.exe) · [How to install](docs/WINDOWS_APP.md)
 
-## Local intelligence · 0.5 development branch
+[Android 3.2 preview](https://github.com/syedayaan110/OPTIMUS/releases/tag/android-v3.2.0-preview1) · [Detailed previous guide](README-previous.md)
 
-**[Engineering status for sections 44 and 45](docs/next/REQUIREMENTS.md)** · [Developer workflows](docs/next/WORKFLOWS.md) · [Repeat the tests](docs/next/VALIDATION.md) · [Linux test package](docs/next/PACKAGE.md)
+**Inside the installed apps** · Choose **Open workspace** for Deep think, files, reviewed web search, routines and the model selector. Choose **On device** for the included model. If the host enables Shared AI, the workspace can use it without a personal key. Workspace history is stored locally outside the encrypted notebook.
 
-I can now review a task and expense together, cancel the proposed changes, or check a receipt after a lost reply. If another tab changes my notebook, OPTIMUS asks for a new review. Academic, research, development and personal workspaces have separate encrypted notebooks.
+[Documentation index](docs/INDEX.md) · [Installation](#quick-start-on-windows) · [Architecture](#architecture) · [Verification](#verification-and-limitations) · [Contributing](CONTRIBUTING.md)
 
-For a conversation, [open Chat 2.0](https://optimus-chat.vercel.app/) or see its [setup and privacy limits](https://github.com/syedayaan110/OPTIMUS/tree/main/web). That separate app keeps browser history in plaintext. The sample notebook above resets on reload. Neither site can run this private workspace.
+## Start here if you're new
 
-[Open the setup guide](docs/next/PROJECT_OVERVIEW.md) · [Windows](docs/next/INSTALLATION_WINDOWS.md) · [Linux](docs/next/INSTALLATION_LINUX.md) · [Android status](docs/next/INSTALLATION_ANDROID.md) · [What passed](docs/next/TEST_REPORT.md)
+**[Read the beginner guide](docs/BEGINNER_GUIDE.md)** for a plain-English explanation, a no-install browser tour, Windows setup from scratch, sample commands with expected results, and troubleshooting.
 
-I’m testing a private workspace that runs Qwen3-4B through llama.cpp. I can ask it to find a passage in my documents and check the exact words before using the answer. The workspace supports Fast, Standard, Deep Thinking and Deep Research. Web lookup needs separate approval. My [CPU comparison](docs/next/PERFORMANCE_REPORT.md) shows why I keep simple commands independent of the model.
+1. [Open OPTIMUS](https://optimus-chat.vercel.app) to try the search example above. [The chat walkthrough](docs/BEGINNER_GUIDE.md#6-chat-32) explains how to choose a model.
+2. Try the [historical notebook demo](https://optimus-ayaan.vercel.app/) for a disposable example of commands and undo.
+3. Run the [local Python demo](#try-a-failed-transaction) to inspect how a failed write rolls back.
+4. Read the [architecture](docs/architecture.md) and [test results](docs/INTELLIGENCE.md#release-checks).
 
-[![Private workspace showing a grounded local document result](docs/next/workspace.webp)](docs/next/PROJECT_OVERVIEW.md)
+## Editions
 
-The browser preview below stays separate from the private workspace. Windows and Android hardware trials remain open. The source branch includes development launchers, with no signed production installers.
-
-## Try OPTIMUS
-
-[![OPTIMUS browser preview showing the command, sample notebook, task count and spending](docs/optimus-preview.webp)](https://optimus-chat.vercel.app/)
-
-[Open the live preview](https://optimus-chat.vercel.app/) on a phone or computer. No install, account or API key is needed. The example is already in the box.
-
-```text
-task Revise Python && expense 45 tea && prepare my week
-```
-
-1. Choose **Review plan**. You should see a task, an expense and a weekly plan. Nothing has changed yet.
-2. Choose **Run plan**. Look for *Revise Python* in the plan, three open tasks and ₹45 spent.
-3. Select **How much have I spent?** under the examples. Then choose **Undo**. You should be back to two tasks and ₹0.
-
-Try your own wording or the Hinglish example. **Use made-up details.** The preview works in this tab and resets on refresh. It can answer questions about the sample notebook. It has no access to your other apps, microphone or files.
-
-**What would make you come back tomorrow?** [Tell me what you tried and where you got stuck](https://github.com/syedayaan110/OPTIMUS/issues/2). GitHub requires a sign-in to comment. Reviews are public, and the app never attaches your notebook to them.
-
-## What you can use today
-
-| Edition | What you can test | Where to start |
-|---|---|---|
-| Browser preview 0.4 | Commands, notebook questions, flashcards, expenses, a weekly plan and one-step undo. Changes last until refresh. | [Live demo](https://optimus-chat.vercel.app/) · [Build and test](https://github.com/syedayaan110/OPTIMUS/tree/1fb165c2b2ce718ae0a60b563b84d1eddc7f04e5/demo) |
-| Python assistant | Persistent encrypted records in SQLite, transaction rollback, undo after restart and optional local models. Windows voice and desktop checks are still open. | [Windows setup](#quick-start-on-windows) · [Test a failed write](#try-a-failed-transaction) |
-| Android and Windows notebook | Android 3.2 bundles Qwen3-4B. Windows 3.2 offers the same model or a smaller 0.5B installation. Physical device trials remain open. | [Android setup and tests](docs/next/INSTALLATION_ANDROID.md) · [Native source](app/README.md) |
-
-## How I check progress
-
-[![Python CI](https://github.com/syedayaan110/OPTIMUS/actions/workflows/ci.yml/badge.svg)](https://github.com/syedayaan110/OPTIMUS/actions/workflows/ci.yml)
-
-- **Browser.** The [Chromium checks](https://github.com/syedayaan110/OPTIMUS/blob/1fb165c2b2ce718ae0a60b563b84d1eddc7f04e5/demo/test_public.py) cover a fresh visit through Undo, a rejected batch, note lookup, flashcard review and refresh. They passed at four screen widths from 360 to 1,344 pixels.
-- **Python.** [18 tests passed and one Windows test was skipped](https://github.com/syedayaan110/OPTIMUS/actions/runs/49050002330). One test includes 20 scripted outcomes, with 17 completions and three expected refusals.
-- **Language.** The [seven-category classifier](https://github.com/syedayaan110/OPTIMUS/blob/1fb165c2b2ce718ae0a60b563b84d1eddc7f04e5/app/training/README.md) matched 7,903 of 8,853 held-out English, Hindi and Urdu text requests (89.27%). That figure measures intent classification. Voice accuracy and end-to-end task completion need separate tests.
-
-I set the direction for OPTIMUS and use AI coding tools to help with implementation, debugging, tests and documentation. The [training notes](https://github.com/syedayaan110/OPTIMUS/blob/1fb165c2b2ce718ae0a60b563b84d1eddc7f04e5/app/training/README.md#data-and-attribution) credit Amazon MASSIVE and SLURP. The native experiments use a pretrained Qwen model.
-
-[Reviewer guide](docs/reviewer-guide.md) · [Architecture and costs](docs/architecture.md) · [Threat model](docs/threat-model.md) · [Test plan](#test-plan-and-evidence) · [Windows device checklist](evidence/device-gate-status.txt)
-
-## Try a failed transaction
-
-In the local Python edition, what happens if OPTIMUS records a ₹90 lunch and then tries to complete a task that doesn't exist? The whole batch fails. Reopen the database and the balance is still ₹45 for tea. One undo removes the tea and the original study task together.
-
-In a fresh Python 3.11 or 3.12 virtual environment, run these commands from the repository root.
-
-```bash
-python -m pip install -r requirements.txt
-python -m scripts.demo
-```
-
-[Read the actual output](evidence/offline-demo.txt) · [Inspect the demo](scripts/demo.py) · [Portable test results](evidence/portable-regression.txt)
-
-The demo creates a temporary database, disables optional language models and removes its files when it finishes. It works offline after dependency installation.
+| Edition | Status | Start here |
+| --- | --- | --- |
+| Windows app 3.2 | Bundled 4B or Mini, encrypted notebook and workspace. Unsigned preview installers. | [Downloads and checksums](https://github.com/syedayaan110/OPTIMUS/releases/tag/windows-v3.2.0-preview1) |
+| Python assistant | Main branch; deterministic tasks, encrypted state, undo and optional Ollama | [Windows setup](#quick-start-on-windows) |
+| Chat 3.2 | Web research, shared or personal chat, Deep think and routines | [Open app](https://optimus-chat.vercel.app) · [Web guide](web/README.md) |
+| Original notebook demo | Historical disposable browser demo; separate from the current web app | [Notebook demo](https://optimus-ayaan.vercel.app/) |
+| Android 3.2 | Bundled 4B, encrypted notebook and workspace. Physical phone tests pending. | [Android install and verification](docs/ANDROID_APP.md) |
+| Local intelligence workspace | Python 3.14 preview for separate encrypted projects and reviewed changes | [Setup](docs/next/PROJECT_OVERVIEW.md) · [Test record](docs/next/TEST_REPORT.md) |
 
 ## Quick start on Windows
 
-[Download the Python edition](https://github.com/syedayaan110/OPTIMUS/archive/refs/heads/main.zip), extract it and open `Start-OPTIMUS.cmd` from the extracted folder. The launcher uses the installed Python launcher and downloads dependencies on first use. For manual setup, follow the steps below.
+For the Windows app, [choose one installer](docs/WINDOWS_APP.md), open it and select **Install**. Open **OPTIMUS AI** from Start. Choose **Open workspace** for the full interface. Python, Ollama and API keys are optional for other editions. These installers run independently.
 
-1. For this PowerShell setup path, install 64-bit Python 3.11 from [Python for Windows](https://www.python.org/downloads/windows/) with its launcher and Tcl/Tk. Extract the entire ZIP into a user-writable directory. Open PowerShell in the folder containing this README. Use your standard Windows account.
-2. Check the project folder first. If the first line prints `False`, open the extracted folder that contains `Start-OPTIMUS.cmd` before continuing. Setup creates the environment and runs the text tests.
+### Python edition
 
-```powershell
-Test-Path .\scripts\Setup.ps1
-.\scripts\Setup.ps1
-.\.venv\Scripts\python.exe -m optimus
-```
-
-3. Try a real multi-step command. Inside OPTIMUS enter these lines one at a time. The last line displays the saved plan after you restart.
-
-```text
-remember study start = 22:00
-task Revise Python loops && task Solve three MT149 problems && expense 45 tea
-prepare my week
-show week
-```
-
-The weekly command reads pending tasks and spending, assigns up to fourteen 25-minute blocks over seven days in IST, and saves a private plan. Task entry order determines priority. Calendar availability is unknown. No calendar invitation is sent. Change the start with `remember study start = 21:30`. `undo` restores the state immediately before the latest successful write, including a multi-step write or weekly plan. `dry task Practice slicing` previews without applying a change. `audit` shows the latest 50 traces.
-
-Other examples include `yaad rakho city = Lucknow`, `kaam jodo Python revision`, `کام دکھاؤ`, `نوٹ کل ریاضی پڑھنا ہے`, `find notes ریاضی`, `kharcha kitna hai`, `draft Dear Professor, may I attend the lab session?` and `list drafts`. Exact rule verbs are in optimus/router.py. Arbitrary conversation needs a model.
-
-**If PowerShell blocks downloaded scripts**, review Setup.ps1, then use `Unblock-File .\scripts\Setup.ps1` if your account's policy allows it. For manual text-only setup, run these commands.
+Use Python 3.11 or 3.12. From PowerShell:
 
 ```powershell
+git clone https://github.com/syedayaan110/OPTIMUS.git
+cd OPTIMUS
 py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m unittest -v tests.test_brain
+.\.venv\Scripts\python.exe -m scripts.demo
 .\.venv\Scripts\python.exe -m optimus
 ```
 
-## Optional local natural-language model for the classic Python client
+Try these commands inside OPTIMUS:
 
-Install [Ollama](https://ollama.com/download/windows). For a private installation set the user environment variable `OLLAMA_NO_CLOUD=1` and restart the Ollama server so it inherits that setting. Use a genuinely local downloaded model. For an initial trial with this laptop:
-
-```powershell
-ollama pull qwen3:4b
-$env:OPTIMUS_FAST_MODEL = "qwen3:4b"
-.\.venv\Scripts\python.exe -m optimus
+```text
+task Revise Python && expense 45 tea
+prepare my week
+show week
+undo
 ```
 
-Enter `ask Explain a Python list in two sentences`. For model-suggested actions inspect the exact plan before approving. For a stronger model, install a second model that fits available memory and set `OPTIMUS_STRONG_MODEL` to its installed tag. Complexity routing tries that model for planning/coding questions. It falls back once if the alternative is configured. Two model tags are optional. Launch the tray from the shell with the same variables, or set them in your Windows user environment and sign back in for autostart. The local model API uses IPv4 loopback, disables proxies and rejects redirects. Chat is advisory. The startup examples select a small model for memory reasons. Its answers and multilingual quality need owner evaluation. The model is released after each request to favor idle RAM over cold-start latency.
+The current router defaults to `qwen3:4b`. Ollama is optional for deterministic commands; choose a model that fits your device and set `OPTIMUS_FAST_MODEL` to an installed tag. Keep the Ollama server local-only for private use. Model responses and model-proposed actions are not equivalent to validated task execution. See the [full Windows and voice setup](README-previous.md#windows-desktop-and-voice).
 
-## Windows desktop and voice
+## Try a failed transaction
+
+The demo checks rollback and undo using a temporary database. See the [reviewer guide](docs/reviewer-guide.md), [recorded output](evidence/offline-demo.txt) and [demo source](scripts/demo.py).
+
+## Chat 3.2
+
+Choose **Settings → Intelligence engine** to see which chat options are available. **Shared AI** uses the host’s quota. **Cloud** uses a personal key for the current tab. **In browser** runs Qwen3 on compatible WebGPU hardware. [Hosting your own copy](web/README.md#enable-shared-chat-for-all-visitors) requires server settings to enable shared chat.
+
+For **Local PC**, install Node.js 22 or newer and Ollama. Run `ollama pull qwen3:0.6b` once if this example model is missing.
 
 ```powershell
-.\scripts\Setup.ps1 -Desktop -VoiceModels
-.\.venv\Scripts\python.exe -m desktop
+ollama list
+$env:OPTIMUS_FAST_MODEL = "qwen3:0.6b"
+node web/local.mjs
 ```
 
-This installs Python packages, Chromium, the multilingual Whisper small weights and a small English Vosk model. It requires internet for installation and sufficient free disk space. Speech recognition runs on CPU afterward. For an alternate local model path set `OPTIMUS_STT_DIR` or `OPTIMUS_WAKE_DIR`. Keep the project as the working directory. Use the 64-bit interpreter for the worker memory limits.
-
-| Operation | How it works |
-|---|---|
-| Show text entry | Ctrl+Alt+Space or tray → Show. Closing the window hides it in the tray. |
-| Dictate | Click Dictate and wait for Listening. Click again to finish or speak for up to eight seconds. Review the transcript and press Run. Audio is held in memory. |
-| Wake | Click Wake mic and wait for active status. The installed English detector uses “hey optimus”. It opens dictation. The command can then be English, Hinglish or Urdu. |
-| Stop | Ctrl+Alt+Esc, STOP or the tray menu. With wake listening active, say “stop listening”. Voice recognition has detection latency. Stop closes supervised worker jobs and latches execution until Resume → Approve preview. |
-| Read aloud | Click Read aloud for the last textual result. Uses installed Windows voices. Turn wake listening off first. |
-| Desktop tools | Type `help`. List windows and system status run locally. Calculator, a one-time local screen preview and two official documentation pages require preview approval. A page can never initiate another tool. |
-| Low power | Click Low power to cancel active desktop work, turn off voice and browser workers, and use rules-only routing in the tray. The setting persists. |
-| Autostart | Rerun setup with `-Desktop -AutoStart`. This places a user startup shortcut. Remove OPTIMUS.lnk from `shell:startup` to disable. |
-| Clean exit | Tray → Exit latches stop. Reopen, Resume and approve before running the next command. |
-
-To inspect files, create a plain folder named `OptimusWorkspace` in your Windows user profile, or set `OPTIMUS_WORKSPACE` to a dedicated absolute directory. Copy in the files you want inspected. `list workspace files` lists regular files directly inside it. `find duplicates` checks equal-size candidates with SHA-256 and reports matching names. Both are read-only. The scanner skips links, directories and reparse points, bounds the entry count and read volume, and declines scans when a file changes.
-
-The foreground client starts with the signed-in user. Traditional Windows services cannot operate the interactive desktop directly. No elevated service is installed. Readable media goes only to the local preview. No clipboard, camera or continuous screen recording. Browser network access is limited to the two fixed documentation URLs, with no cookies or browser profile. Pages are rendered offline. If rendering fails, a plain HTML text reader displays the excerpt and source. Desktop preview approvals are one-use and bound to the action shown. Red operations are handed to the owner in the official app.
+Open `http://127.0.0.1:8787`. Browser history uses unencrypted localStorage. On-device model downloads require compatible hardware.
 
 ## Android
 
-[**Download OPTIMUS AI for Android · 1.94 GB**](https://github.com/syedayaan110/OPTIMUS/releases/download/android-v3.2.0-preview1/OPTIMUS-AI-3.2-Android.apk) · [Release notes](https://github.com/syedayaan110/OPTIMUS/releases/tag/android-v0.5.0-preview1) · [Setup and checks](docs/next/INSTALLATION_ANDROID.md)
+[Download experimental APK (1.94 GB)](https://github.com/syedayaan110/OPTIMUS/releases/download/android-v3.2.0-preview1/OPTIMUS-AI-3.2-Android.apk?download=1) · [Release notes and checksum](https://github.com/syedayaan110/OPTIMUS/releases/tag/android-v3.2.0-preview1)
 
-Open OPTIMUS AI and send a short message. The bundled model runs offline. Use **Private notebook** to save tasks, spending and notes. Android 9+ on 64-bit ARM or x86 is required. Allow 8 GB free before installation. This test build has a separate app ID and one-time signature. Back up before switching builds. Physical phone testing remains open.
+[Installation guide](docs/ANDROID_APP.md) · [Android source](https://github.com/syedayaan110/OPTIMUS/tree/android-v3.2.0-preview1/app/android)
 
-## Test plan and evidence
+In the old app choose **Private notebook → Stats (Activity) → Save encrypted backup**. In 3.2 choose **Restore encrypted backup** before creating a new notebook. Keep the old app until you verify the copy. Android 3.2 has a separate package and preview signature. Physical-device performance remains unverified.
 
-| Gate | Run | Evidence and interpretation |
-|---|---|---|
-| P0 | `python tests/gate0.py` | Checks named architecture and threat-model artifacts. |
-| P1 | `python -m unittest -v tests.test_brain tests.test_entry` | 20 scripted outcomes include 17 expected completions and 3 expected refusals. Additional tests exercise transaction rollback, undo, privacy, model fallback, HTTP wire format and CLI reopens. Model contract tests use fixtures. |
-| P2 portable | `python -m unittest -v tests.test_desktop` | Tests previews, stale approval rejection, cancellation logic, persistent stop, reader fallback and fetch contract. Tests using actual Windows or Chromium need the target environment. |
-| P2 device | `.\.venv\Scripts\python.exe -m scripts.device_gate` | Start with other OPTIMUS instances exited. Runner launches a fresh tray against a temporary DPAPI vault. Follow its prompts and retain evidence/windows-device.json. It exits nonzero on a failed or incomplete run. |
-| P3–P7 | See docs/architecture.md | Ordered acceptance criteria. They are planned work. |
+## Architecture
 
-The device runner measures peak idle working set across the tray process tree over ten seconds. It asks you to exercise real global shortcuts, cancel a running dictation, hear the stop phrase and check screen-preview expiry. It records only numeric voice errors, reference length and human judgments for three sample phrases. Roman and Devanagari Hinglish can represent the same speech and yield very different word error rates. Use a larger, independently transcribed regional sample for any dictation product comparison. The short device gate is a smoke test.
+| Path | Responsibility |
+| --- | --- |
+| [optimus/](optimus/) | Command routing, typed tools, transactional execution and state |
+| [desktop/](desktop/) | Windows tray, approval previews, voice and supervised tools |
+| [web/](web/) | Chat 3.2 interface, [shared model access](web/api/shared.js), [research](web/api/research.js) and local launcher |
+| [browser-guide/](browser-guide/) | Optional Chrome and Edge extension for reviewed actions on a selected tab |
+| [app/](app/) | [Native app guide](app/README.md), Android, Windows, local model runtimes and notebook pairing |
+| [backend/](backend/) | Separate local workspace for reviewed actions, documents and project memory |
+| [tests/](tests/) | Portable and desktop test cases |
+| [docs/](docs/) | Architecture, threat model and reviewer guide |
+| [evidence/](evidence/) | Recorded checks and pending device gates |
 
-The Linux benchmark excludes typing time, vault creation/unlock, cold model load and network. The 20-case suite is a regression fixture, distinct from the later frozen owner benchmark. The assembly has no paid API client. Logged API cost is exactly ₹0 for this build. Evidence does not establish week-over-week improvement, hosted costs, Windows latency, or a 2 GB idle measurement.
+## Verification and limitations
 
-## What could go wrong
+- [Web 3.2 CI](https://github.com/syedayaan110/OPTIMUS/actions/runs/52309852685) passed the Python and Node.js jobs. The web suite passed 86 tests. [Two browser profiles](web/shared_browser_test.py) exercised the shared route with a simulated provider.
+- [Seven public research checks](web/smoke.mjs) passed on 28 December 2026. [The verification report](docs/INTELLIGENCE.md#release-checks) separates live lookups from model tests.
+- [Windows installer tests](https://github.com/syedayaan110/OPTIMUS/actions/runs/52468653161) passed on Windows Server 2025 for both editions. Physical laptop trials remain open.
+- [Windows device status](evidence/device-gate-status.txt): physical device gate pending.
+- [Android emulator checks](https://github.com/syedayaan110/OPTIMUS/actions/runs/52468653123) covered the package, offline model, workspace launch, encrypted notebook and research. Physical phone tests remain open.
+- [Threat model](docs/threat-model.md): privacy and permission limits. No claims of unrestricted autonomous control or production security.
 
-| Symptom | Action |
-|---|---|
-| Windows key cannot decrypt database | Sign in as the original Windows user on the original machine. Preserve the original folder. Do not overwrite it by reinitializing. |
-| Voice worker exits or microphone is silent | Check Settings → Privacy → Microphone, desktop-app permission, default input and 16 kHz support. Use Dictate with wake disabled if the driver allows only one capture stream. |
-| Slow first transcript | Wait for local model loading. Use text for short commands. Never execute a questionable transcript. |
-| Wake or hotkey failure | Verify wake enabled and model installed. Another program can own the shortcut. Free the shortcut and relaunch; startup fails closed for desktop work. |
-| Model unavailable / timeout | Use `help` for deterministic commands. Check local model tag and that Ollama is running under your user. |
-| Reader cannot fetch | Check internet, allowlisted HTTPS source and timeout. Redirects and unexpected content are refused. Use the official site manually. |
-| Stop after an action already committed | Use `undo` for the latest private write after resuming. Close Calculator yourself. A completed fetch cannot be recalled. An external Ollama server may finish inference after client cancellation. |
-| Unexpected stop during desktop work | Inspect audit. A started trace without a completion means uncertain. Read state before retrying. |
-| Laptop offline, phone unavailable | Local text tools continue. Phone pairing and remote stop are pending. |
-| Lost data or too much history | With OPTIMUS closed, back up the whole brain folder privately. Encrypted state uses a single snapshot and one undo checkpoint. It is intended for small personal datasets. |
-| Text appears sensitive | Keep credentials in the OS vault. Known patterns are refused. No detector can identify every arbitrary secret entered as free text. Screenshot previews and window titles can reveal content already visible on your device. |
+<img src="assets/saiyan-divider.svg" width="100%" alt="Seven Dragon Balls section divider">
 
-Windows data defaults to `%LOCALAPPDATA%\OptimusBrain` outside this project. Payloads and audit entries are encrypted with AES-GCM; a current-user DPAPI envelope protects the data key. Non-Windows text mode prompts for a passphrase. Filesystem metadata, presence of the stop flag and record count are visible. The security boundary is the signed-in user's account. The audit stores time, tool names, status and available timing/cost fields. It omits raw command text, speech and outputs. Desktop child operations have start/end records; the owner can correlate by local time. Full argument replay, multi-device command IDs, cloud providers, semantic RAG, learned skills and the dashboard belong to subsequent work.
+## Contributing and provenance
 
-<details>
-<summary>Repository map</summary>
-
-```text
-OPTIMUS/
-  README.md
-  Start-OPTIMUS.cmd                  Windows text launcher
-  requirements.txt                  Text dependencies
-  requirements-desktop.txt          Windows integrations
-  optimus/
-    __init__.py
-    __main__.py                     Interactive CLI and one-shot command
-    actions.py                      Typed tools and task postconditions
-    core.py                         Plan, preview, transaction, undo and audit
-    router.py                       Offline rules, local model routing and fallback
-    store.py                        Encrypted SQLite state and audit
-  desktop/
-    __init__.py
-    __main__.py                     Tray, permission previews, kill latch and UI
-    files.py                        Bounded workspace listing and duplicate detection
-    hotkeys.py                      Global Windows shortcuts
-    plugins.py                      Desktop tools and isolated documentation reader
-    reader.py                       Lightweight HTML-to-text fallback
-    supervisor.py                   Windows Job Object and worker IPC
-    voice.py                        Wake, stop phrase, dictation, review and TTS
-  scripts/
-    __init__.py
-    demo.py                         Isolated offline transaction walkthrough
-    Setup.ps1                       User-level installation and optional autostart
-    models.py                       Explicit speech model downloads
-    device_gate.py                  Windows device acceptance and JSON receipt
-  tests/
-    __init__.py
-    gate0.py                        Design completeness check
-    test_brain.py                   Scripted outcomes, policy, encryption, rollback
-    test_entry.py                   CLI reopening, model wire protocol, word scoring
-    test_desktop.py                 Browser, approval binding and stop controls
-  docs/
-    architecture.md                 MVP/full choices, INR model and all phase gates
-    personality.txt                 Runtime personality
-    threat-model.md                 Threats, mitigations and recovery
-  evidence/                         Captured test output; device receipt on your run
-```
-
-</details>
+Use fictional data in issue reports. See the [reviewer guide](docs/reviewer-guide.md). This is an AI-assisted engineering project; pretrained model and dataset attribution is retained in the [previous full guide](README-previous.md). No new license is granted by this README.
