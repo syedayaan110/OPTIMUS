@@ -31,4 +31,6 @@ For a fresh test vault start with `python -m backend --workspace academic --offl
 | Execution | [Agent boundaries](AGENT_SYSTEM.md) · [Automation security](AUTOMATION_SECURITY.md) · [Privacy](PRIVACY_POLICY.md) · [Security review](SECURITY_REPORT.md) |
 | Delivery | [Tests](TEST_REPORT.md) · [Release checklist](RELEASE_CHECKLIST.md) · [Roadmap](ROADMAP.md) · [Changes](CHANGELOG.md) |
 
-I set the project direction and use AI coding assistance for implementation, debugging, tests and documentation. Key project-specific work includes the transaction and review flow, bilingual and multilingual evaluation, and the separation of web demonstrations from personal actions. Qwen, llama.cpp, Vosk, Whisper, Tesseract, MASSIVE and the open-source libraries are third-party work. No foundation model was trained from scratch here.
+For this workspace, I wanted to be able to review a change before saving it. A transaction groups the approved changes, so an error can roll back the whole batch. The project also tests commands in multiple languages and keeps the public demos separate from actions on personal data.
+
+The workspace uses pretrained models and third-party tools, including Qwen, llama.cpp, Vosk, Whisper and Tesseract. MASSIVE supplies multilingual evaluation data. The project does not train a foundation model from scratch.
