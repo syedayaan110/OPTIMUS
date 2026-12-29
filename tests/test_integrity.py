@@ -67,3 +67,24 @@ class IntegrityTest(unittest.TestCase):
             self.event()
             raise RuntimeError("interrupted")
         self.assertEqual(self.store.verify_audit(), 1)
+
+    def test_session_only_reopens_the_original_vault(self):
+        self.event()
+        key = self.store.session_key
+        reopened = Store(self.path, unlocked=key)
+        self.addCleanup(reopened.close)
+        self.assertEqual(reopened.verify_audit(), 1)
+        with tempfile.TemporaryDirectory() as other:
+            with self.assertRaisesRegex(ValueError, "missing"):
+                Store(other, unlocked=key)
+            with self.assertRaisesRegex(ValueError, "matching passphrase"):
+                Store(other, "short")
+            different = Store(other, self.phrase)
+            different.close()
+            with self.assertRaisesRegex(ValueError, "identity changed"):
+                Store(other, unlocked=key)
+
+    def test_unknown_vault_format_stops_reopen(self):
+        self.db.execute("UPDATE vault SET v=? WHERE k='key'", ('{"mode":"other"}',))
+        with self.assertRaisesRegex(ValueError, "Unknown vault format"):
+            Store(self.path, self.phrase)

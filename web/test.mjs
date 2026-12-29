@@ -392,3 +392,90 @@ test("time-sensitive roles use a dated office record and discard former holders"
   assert.match(data.reply, /Test name as head of government/);
   assert.equal(data.sources[0].url, "https://www.wikidata.org/wiki/Q123#P6");
 });
+
+test("specific release questions check both release sites without unrelated searches", async (t) => {
+  const hosts = [];
+  t.mock.method(globalThis, "fetch", async (url) => {
+    hosts.push(new URL(url).hostname);
+    if (url.includes("nodejs.org"))
+      return Response.json([
+        { version: "v7.0.0" },
+        { version: "v29.1.2" },
+        { version: "v99.0.0", date: "2999-01-01" },
+      ]);
+    if (url.includes("endoflife.date"))
+      return Response.json([
+        { latest: "9.0.0", latestReleaseDate: "2020-01-01" },
+        { latest: "29.1.2", latestReleaseDate: "2025-01-01" },
+      ]);
+    throw Error("Unexpected source");
+  });
+  const out = await research(
+    "What is the latest Node.js version?",
+    "private-search-key",
+  );
+  assert.deepEqual(hosts.sort(), ["endoflife.date", "nodejs.org"]);
+  assert.equal(out.sources.length, 2);
+  assert.ok(out.sources.every((s) => s.version === "v29.1.2"));
+  assert.doesNotMatch(out.reply, /undefined|newest LTS/);
+});
+
+test("failed release lookups fall back once and retain independent result labels", async (t) => {
+  const hosts = [];
+  t.mock.method(globalThis, "fetch", async (url) => {
+    hosts.push(new URL(url).hostname);
+    throw Error("offline");
+  });
+  const out = await research("latest Node.js version");
+  assert.equal(hosts.filter((x) => x === "nodejs.org").length, 1);
+  assert.ok(hosts.includes("en.wikipedia.org"));
+  assert.equal(out.sources.length, 0);
+  assert.match(out.reply, /could not verify/i);
+});
+
+test("citation checks reject altered signs, lost units and irrelevant extra quotes", () => {
+  const text = "The trial reported a change of −15% in enrollment.";
+  const unrelated = "A different article describes annual rainfall.";
+  const verify = (claim, evidence, rows = [{ text }]) =>
+    checkedSynthesis(JSON.stringify({ findings: [{ claim, evidence }] }), rows);
+  const evidence = [{ id: 1, quote: text }];
+  const claim = "The trial reported a change of -15% in enrollment.";
+  assert.ok(verify(claim, evidence));
+  for (const altered of [
+    claim.replace("-15%", "15%"),
+    claim.replace("-15%", "-15"),
+  ])
+    assert.equal(verify(altered, evidence), "");
+  assert.equal(verify(claim, [...evidence, ...evidence]), "");
+  assert.equal(
+    verify(
+      claim,
+      [...evidence, { id: 2, quote: unrelated }],
+      [{ text }, { text: unrelated }],
+    ),
+    "",
+  );
+});
+
+test("adaptive routing never retries authorization failures or quota limits", async (t) => {
+  let status,
+    calls = 0;
+  t.mock.method(globalThis, "fetch", async () => {
+    calls++;
+    return new Response("", { status });
+  });
+  for (status of [401, 403, 402, 429]) {
+    calls = 0;
+    const out = await call({
+      method: "POST",
+      headers: { authorization: "Bearer sample-local-fixture" },
+      body: {
+        messages: [{ role: "user", content: "Explain rain" }],
+        mode: "reason",
+        adaptive: true,
+      },
+    });
+    assert.equal(calls, 1);
+    assert.equal(out.status, [401, 403].includes(status) ? 401 : 429);
+  }
+});

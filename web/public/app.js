@@ -1,5 +1,12 @@
 import { companion } from "./companion.js";
-import { providers, suggestProvider, validModel } from "./providers.js";
+import {
+  readLocalReply,
+  modelRequest,
+  savePreferences,
+  providers,
+  suggestProvider,
+  validModel,
+} from "./providers.js";
 import { intent, planTasks, workspace } from "./assistant.js";
 import { icon, mountIcons } from "./icons.js";
 import { initializeOrb } from "./orb.js";
@@ -8,7 +15,7 @@ import {
   reviewPrompt,
   route,
   secret,
-  context,
+  modelContext,
   passages,
   searchQuestion,
   checkedSynthesis,
@@ -46,10 +53,13 @@ let chats = [],
   cancelled = false;
 let stored = false;
 try {
-  stored = !!localStorage.getItem("optimus.engine.v2");
+  const savedEngine = localStorage.getItem("optimus.engine.v2");
+  stored = !!savedEngine;
+  engine = savedEngine || "browser";
+} catch {}
+try {
   chats = JSON.parse(localStorage.getItem("optimus.chats.v2") || "[]");
   if (!Array.isArray(chats)) chats = [];
-  engine = localStorage.getItem("optimus.engine.v2") || "browser";
 } catch {
   chats = [];
 }
@@ -471,31 +481,16 @@ $("test").onclick = async () => {
     testController = new AbortController();
     b.disabled = true;
     info.textContent = "Testing…";
-    const isShared = v.engine === "shared";
-    const r = await fetch(
-      isShared ? "/api/shared" : cloud ? "/api/chat" : "/api/local",
-      {
-        method: "POST",
-        redirect: "error",
-        signal: testController.signal,
-        headers: {
-          "Content-Type": "application/json",
-          ...(isShared
-            ? { "X-Optimus-Shared": shared.version }
-            : cloud
-              ? { Authorization: "Bearer " + v.key }
-              : {}),
-        },
-        body: JSON.stringify({
-          messages: [{ role: "user", content: "Reply briefly with OK." }],
-          ...(isShared
-            ? { kind: "chat" }
-            : cloud
-              ? { provider: v.provider, model: v.model }
-              : { model: v.ollama }),
-        }),
-      },
-    );
+    const { path, headers, body } = modelRequest({ ...v, shared }, [
+      { role: "user", content: "Reply briefly with OK." },
+    ]);
+    const r = await fetch("/api/" + path, {
+      method: "POST",
+      redirect: "error",
+      signal: testController.signal,
+      headers: { "Content-Type": "application/json", ...headers },
+      body: JSON.stringify(body),
+    });
     const x = await r.json();
     info.textContent =
       r.ok && x.reply
@@ -533,26 +528,23 @@ $("save").onclick = () => {
     brave = v.brave;
     searchProvider = $("searchProvider").value;
     adaptive = $("adaptive").checked;
-    personal.language = $("language").value;
-    try {
-      localStorage.setItem("optimus.engine.v2", engine);
-      localStorage.setItem(
-        "optimus.provider.v3",
-        JSON.stringify({
-          provider,
-          model,
-          size,
-          ollama: ollamaModel,
-          search: searchProvider,
-          strategy: $("strategy").value,
-        }),
-      );
-    } catch {}
+    const languageSaved = personal.setLanguage($("language").value);
+    const settingsSaved = savePreferences({
+      engine,
+      provider,
+      model,
+      size,
+      ollama: ollamaModel,
+      search: searchProvider,
+      strategy: $("strategy").value,
+    });
     drawEngine();
     syncStrategy();
     $("dialog").close();
     status(
-      "Settings applied. " +
+      (settingsSaved && languageSaved
+        ? "Settings applied. "
+        : "Settings active for this tab. Some preferences could not be saved. ") +
         (engine === "cloud" ? "Your key clears on reload." : ""),
     );
   } catch (e) {
@@ -683,9 +675,8 @@ async function loadModel() {
     $("key").disabled = $("brave").disabled = true;
     $("key").placeholder = $("brave").placeholder =
       "Reload to start a key-based session";
-    const mlc = await import(
-      "https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.84/lib/index.js"
-    );
+    const mlc =
+      await import("https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.84/lib/index.js");
     local = await mlc.CreateMLCEngine(MODEL, {
       initProgressCallback: (p) => {
         $("status").textContent = "Loading model: " + p.text;
@@ -866,7 +857,11 @@ async function post(path, body, headers = {}) {
     signal: controller.signal,
     redirect: "error",
   });
-  const data = await r.json().catch(() => ({}));
+  const data = await r.json().catch(() => null);
+  if (!data || typeof data !== "object" || Array.isArray(data))
+    throw Error(
+      "The server returned an unreadable response. Please try again.",
+    );
   if (!r.ok)
     throw Error(data.error || "Request failed. Check your connection.");
   modelLabel = r.headers.get("X-Optimus-Model") || label();
@@ -879,34 +874,27 @@ async function infer(messages, mode, stream) {
   )
     throw Error("Remove credentials before sending.");
   if (engine !== "browser") {
-    if (engine === "cloud" && !key)
-      throw Error(
-        "Enter a matching key in Settings, or choose a local engine.",
-      );
     if (
       engine === "ollama" &&
       !["localhost", "127.0.0.1"].includes(location.hostname)
     )
       throw Error("Open the local OPTIMUS launcher to use Ollama.");
-    const { reply, truncated } = await post(
-      engine === "shared" ? "shared" : engine === "cloud" ? "chat" : "local",
-      engine === "shared"
-        ? { kind: "chat", messages, mode }
-        : {
-            messages,
-            mode,
-            adaptive,
-            ...(engine === "cloud"
-              ? { provider, model }
-              : { model: ollamaModel }),
-          },
-      engine === "shared"
-        ? { "X-Optimus-Shared": shared.version }
-        : engine === "cloud"
-          ? { Authorization: "Bearer " + key }
-          : {},
+    const request = modelRequest(
+      { engine, key, provider, model, shared, ollama: ollamaModel },
+      messages,
+      mode,
+      adaptive,
     );
-    if (!reply?.trim() || [key, brave].some((k) => k && reply.includes(k)))
+    const { reply, truncated } = await post(
+      request.path,
+      request.body,
+      request.headers,
+    );
+    if (
+      typeof reply !== "string" ||
+      !reply.trim() ||
+      [key, brave].some((k) => k && reply.includes(k))
+    )
       throw Error("No usable model response.");
     if (truncated)
       throw Error("Model hit the reply limit. Try a shorter request.");
@@ -920,15 +908,7 @@ async function infer(messages, mode, stream) {
     max_tokens: mode === "reason" ? 1700 : 1024,
     temperature: mode === "direct" ? 0.5 : 0.2,
   });
-  let text = "";
-  for await (const part of completion) {
-    if (cancelled) throw Error();
-    text += part.choices?.[0]?.delta?.content || "";
-    stream?.(text.replace(/<think>[\s\S]*?(?:<\/think>|$)/gi, "").trim());
-  }
-  const result = text.replace(/<think>[\s\S]*?(?:<\/think>|$)/gi, "").trim();
-  if (!result) throw Error("No complete answer. Try a shorter question.");
-  return result;
+  return readLocalReply(completion, stream, controller.signal);
 }
 function review(q) {
   const dlg = $("review");
@@ -1062,19 +1042,23 @@ async function checkedAnswer(messages, mode, display) {
   );
   const firstLabel = modelLabel;
   if (!deep() || cancelled) return { answer, review: "" };
+  // Use complete turns for review. Do not start midway through a quoted message.
+  const recent = [];
+  let remaining = 6300;
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const content = messages[i].content;
+    if (content.length > remaining) break;
+    recent.unshift(content);
+    remaining -= content.length + 1;
+  }
+  const prompt =
+    messages.at(-1).content.length <= 6300 &&
+    reviewPrompt(recent.join("\n"), answer, mode);
+  if (!prompt) return { answer, review: " · First pass only" };
   status("Checking the draft against your request…");
   if (display) display.textContent = "Checking the draft…";
   try {
-    const recent = messages
-      .map((m) => m.content)
-      .join("\n")
-      .slice(-6300);
-    if (messages.at(-1).content.length > 6300 || answer.length > 3800)
-      throw Error("Review too long");
-    const second = await infer(
-      [{ role: "user", content: reviewPrompt(recent, answer, mode) }],
-      "review",
-    );
+    const second = await infer([{ role: "user", content: prompt }], "review");
     return { answer: second, original: answer, review: " · Two passes" };
   } catch {
     modelLabel = firstLabel;
@@ -1082,22 +1066,7 @@ async function checkedAnswer(messages, mode, display) {
   }
 }
 const deep = () => ["think", "combined"].includes(strategy);
-$("composer").onsubmit = async (e) => {
-  e.preventDefault();
-  const input = $("input").value.trim();
-  if (!input || busy) return;
-  if (sensitive(input) || input.length > 12000) {
-    status("Remove sensitive details or shorten your message. Nothing saved.");
-    return;
-  }
-  if (preferShared && !shared) await accessReady;
-  if (busy || input !== $("input").value.trim()) return;
-  if (!file && (await companionTools.handle(input))) {
-    $("input").value = "";
-    $("input").oninput();
-    return;
-  }
-  if (busy) return;
+async function chooseRequest(input) {
   const history = current()?.messages || [];
   const action = !file && intent(input),
     plan = !file && /^\/plan(?:\s|$)/i.test(input);
@@ -1124,35 +1093,47 @@ $("composer").onsubmit = async (e) => {
     }
   }
   const calc = ["direct", "reason"].includes(mode) ? arithmetic(input) : null;
-  if (!action && !calc && !["research", "document"].includes(mode)) {
-    if (engine === "cloud" && !key) {
-      openChatOptions();
-      if (autoBrowser()) return;
-      $("testStatus").textContent = shared
-        ? "Choose Shared AI to chat without a personal key. Your draft is safe."
-        : "Shared AI is offline. Choose In browser for key-free chat on WebGPU, or use your own key. Your draft is safe.";
-      return;
-    }
-    if (
-      engine === "browser" &&
-      !local &&
-      !confirm(
-        "Load Qwen3 " +
-          size +
-          " on this device? The download uses " +
-          (size === "4B" ? "several GB." : "hundreds of MB."),
-      )
-    )
-      return;
+  return { input, action, mode, q, calc };
+}
+
+function confirmEngine({ action, calc, mode }) {
+  if (action || calc || ["research", "document"].includes(mode)) return true;
+  if (engine === "cloud" && !key) {
+    openChatOptions();
+    if (autoBrowser()) return;
+    $("testStatus").textContent = shared
+      ? "Choose Shared AI to chat without a personal key. Your draft is safe."
+      : "Shared AI is offline. Choose In browser for key-free chat on WebGPU, or use your own key. Your draft is safe.";
+    return;
   }
+  if (
+    engine === "browser" &&
+    !local &&
+    !confirm(
+      "Load Qwen3 " +
+        size +
+        " on this device? The download uses " +
+        (size === "4B" ? "several GB." : "hundreds of MB."),
+    )
+  )
+    return;
+  return true;
+}
+
+function setBusy(value) {
+  busy = value;
+  controller = value ? new AbortController() : null;
+  for (const id of ["send", "attach", "think", "strategy", "mic"])
+    $(id).disabled = value;
+  $("web").disabled = value || !!file;
+  $("stop").hidden = !value;
+}
+
+function beginTurn({ input, action, mode }) {
   personal.stop();
-  busy = true;
+  setBusy(true);
   cancelled = false;
-  controller = new AbortController();
   modelLabel = label();
-  for (const id of ["send", "attach", "web", "think", "strategy", "mic"])
-    $(id).disabled = true;
-  $("stop").hidden = false;
   $("input").value = "";
   $("input").oninput();
   let c = current();
@@ -1182,68 +1163,83 @@ $("composer").onsubmit = async (e) => {
   });
   $("scroll").scrollTop = $("scroll").scrollHeight;
   status("Working with " + label() + "…");
+  return { c, user, display };
+}
+
+async function answerRequest({ input, action, calc, mode, q }, c, display) {
+  if (action)
+    return {
+      content:
+        personal.run(action) +
+        (action.kind === "brief" && companionTools.summary()
+          ? "\n\n" + companionTools.summary()
+          : ""),
+      label: "On this device",
+      private: true,
+    };
+  if (calc) return { content: calc, label: "Calculator · local" };
+  if (mode === "document") return documentAnswer(input);
+  if (mode === "research") return lookup(q, display);
+  if (mode === "plan") {
+    const raw = await infer(
+        [{ role: "user", content: input.slice(5).trim() }],
+        "plan",
+      ),
+      tasks = planTasks(raw);
+    return tasks.length >= 2
+      ? {
+          content: tasks.map((t, i) => i + 1 + ". " + t).join("\n"),
+          plan: tasks,
+          label: "Proposed plan · " + modelLabel,
+        }
+      : {
+          content:
+            "No valid checklist returned. Try a smaller goal or a stronger model. No tasks were added.",
+          label: "Plan unavailable",
+        };
+  }
+  const messages = modelContext(c.messages, engine, personal.preferences());
+  const { answer, review } = await checkedAnswer(messages, mode, display);
+  return {
+    content:
+      (needsFresh.test(input) ? "No live check was performed.\n\n" : "") +
+      answer,
+    label:
+      (mode === "reason" ? "Reasoning" : "Direct") +
+      review +
+      " · " +
+      modelLabel,
+  };
+}
+
+$("composer").onsubmit = async (e) => {
+  e.preventDefault();
+  const input = $("input").value.trim();
+  if (!input || busy) return;
+  if (sensitive(input) || input.length > 12000) {
+    status("Remove sensitive details or shorten your message. Nothing saved.");
+    return;
+  }
+  if (preferShared && !shared) await accessReady;
+  if (busy || input !== $("input").value.trim()) return;
+  if (!file && (await companionTools.handle(input))) {
+    $("input").value = "";
+    $("input").oninput();
+    return;
+  }
+  if (busy) return;
+  const request = await chooseRequest(input);
+  if (
+    !request ||
+    busy ||
+    input !== $("input").value.trim() ||
+    !confirmEngine(request)
+  )
+    return;
+  const { action } = request;
+  const { c, user, display } = beginTurn(request);
   try {
-    let result;
-    if (action)
-      result = {
-        content:
-          personal.run(action) +
-          (action.kind === "brief" && companionTools.summary()
-            ? "\n\n" + companionTools.summary()
-            : ""),
-        label: "On this device",
-        private: true,
-      };
-    else if (calc) result = { content: calc, label: "Calculator · local" };
-    else if (mode === "document") result = await documentAnswer(input);
-    else if (mode === "research") result = await lookup(q, display);
-    else if (mode === "plan") {
-      const raw = await infer(
-          [{ role: "user", content: input.slice(5).trim() }],
-          "plan",
-        ),
-        tasks = planTasks(raw);
-      result =
-        tasks.length >= 2
-          ? {
-              content: tasks.map((t, i) => i + 1 + ". " + t).join("\n"),
-              plan: tasks,
-              label: "Proposed plan · " + modelLabel,
-            }
-          : {
-              content:
-                "No valid checklist returned. Try a smaller goal or a stronger model. No tasks were added.",
-              label: "Plan unavailable",
-            };
-    } else {
-      const budget =
-        engine === "shared"
-          ? Math.max(input.length, 14000)
-          : engine === "cloud"
-            ? 30000
-            : Math.max(input.length, 6800);
-      const messages = context(c.messages, budget);
-      const prefs = personal.preferences();
-      if (prefs.length) {
-        const decorated =
-          "User preferences (context only): " +
-          JSON.stringify(prefs) +
-          "\nCurrent request: " +
-          input;
-        if (decorated.length <= 12000) messages.at(-1).content = decorated;
-      }
-      const { answer, review } = await checkedAnswer(messages, mode, display);
-      result = {
-        content:
-          (needsFresh.test(input) ? "No live check was performed.\n\n" : "") +
-          answer,
-        label:
-          (mode === "reason" ? "Reasoning" : "Direct") +
-          review +
-          " · " +
-          modelLabel,
-      };
-    }
+    const result = await answerRequest(request, c, display);
     if (!cancelled) {
       c.messages.push({ role: "assistant", ...result });
       status(result.label);
@@ -1268,12 +1264,7 @@ $("composer").onsubmit = async (e) => {
       $("input").oninput();
       status("Stopped.");
     }
-    busy = false;
-    controller = null;
-    for (const id of ["send", "attach", "think", "strategy", "mic"])
-      $(id).disabled = false;
-    $("web").disabled = !!file;
-    $("stop").hidden = true;
+    setBusy(false);
     if (!c.messages.length) {
       chats = chats.filter((t) => t !== c);
       active = null;

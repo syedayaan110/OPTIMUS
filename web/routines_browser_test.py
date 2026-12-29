@@ -21,11 +21,17 @@ def exercise(browser, width, remote):
         path=route.request.url.split('example.test/')[1] or 'index.html'
         if path.startswith('api/'):return route.fallback()
         route.fulfill(path='public/'+path)
-    if remote:page.route('https://example.test/**',static)
+    if remote:
+        page.route("https://example.test/**", static)
+        page.route("https://example.test/api/shared", lambda r: r.fulfill(json={"enabled": False}))
     page.goto('https://example.test/' if remote else 'http://127.0.0.1:8787/')
     def submit(q):
-        page.fill('#input',q);page.press('#input','Enter')
-    def close():page.keyboard.press('Escape')
+        page.fill("#input", q)
+        assert page.input_value("#input") == q
+        page.press("#input", "Enter")
+    def close():
+        page.keyboard.press("Escape")
+        page.wait_for_selector("dialog[open]", state="detached")
     def schedule():
         page.click('#routineBody button.primary')
         page.wait_for_selector('.job')

@@ -1,15 +1,23 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import chat, { customEndpoint } from "./api/chat.js";
-import { providers, cleanReply, suggestProvider } from "./public/providers.js";
+import {
+  modelRequest,
+  readLocalReply,
+  savePreferences,
+  providers,
+  cleanReply,
+  suggestProvider,
+} from "./public/providers.js";
 import {
   route,
   secret,
   reviewPrompt,
+  modelContext,
   searchQuestion,
 } from "./public/intelligence.js";
 import { intent, planTasks } from "./public/assistant.js";
-import { webExcerpt, research } from "./retrieval.js";
+import { rankSources, webExcerpt, research } from "./retrieval.js";
 
 const ask = async (options, key = "synthetic-local-only", base) => {
   const result = { headers: {} };
@@ -236,4 +244,217 @@ test("time-sensitive headlines keep a visible uncertainty label", async (t) => {
   const r = await research("latest India news");
   assert.equal(r.sources[0].kind, "Headline only");
   assert.match(r.reply, /headlines only/);
+});
+
+const sample = [{ role: "user", content: "Explain rain" }];
+const connection = {
+  provider: "groq",
+  key: "example-credential",
+  brave: "example-search",
+  model: "test-model",
+  ollama: "local-model",
+  shared: { version: "fixture" },
+};
+
+test("shared and local chats omit all visitor credentials and overrides", () => {
+  const shared = modelRequest(
+    { ...connection, engine: "shared" },
+    sample,
+    "review",
+    true,
+  );
+  assert.deepEqual(shared, {
+    path: "shared",
+    headers: { "X-Optimus-Shared": "fixture" },
+    body: { messages: sample, kind: "chat", mode: "review" },
+  });
+  assert.deepEqual(modelRequest({ ...connection, engine: "ollama" }, sample), {
+    path: "local",
+    headers: {},
+    body: { messages: sample, model: "local-model" },
+  });
+});
+
+test("provider tests and normal chats use the same key only in the cloud header", () => {
+  for (const mode of [undefined, "reason"]) {
+    const r = modelRequest({ ...connection, engine: "cloud" }, sample, mode);
+    assert.equal(r.path, "chat");
+    assert.deepEqual(r.headers, { Authorization: "Bearer " + connection.key });
+    assert.equal(r.body.provider, "groq");
+    assert.equal(r.body.model, "test-model");
+    assert.equal(JSON.stringify(r.body).includes("example-"), false);
+  }
+  for (const engine of ["browser", "unknown", "shared", "cloud"])
+    assert.throws(() => modelRequest({ engine }, sample));
+});
+
+test("saved provider preferences exclude both model and search keys", () => {
+  const values = new Map();
+  const store = {
+    getItem: (k) => values.get(k) ?? null,
+    setItem: (k, v) => values.set(k, v),
+  };
+  assert.ok(savePreferences({ ...connection, engine: "cloud" }, () => store));
+  assert.equal(values.get("optimus.engine.v2"), "cloud");
+  assert.deepEqual(JSON.parse(values.get("optimus.provider.v3")), {
+    provider: "groq",
+    model: "test-model",
+    ollama: "local-model",
+  });
+});
+
+test("a blocked engine write preserves previous settings, even on first use", () => {
+  for (const previous of [null, '{"model":"old"}']) {
+    let current = previous;
+    const storage = {
+      getItem(k) {
+        return k === "optimus.engine.v2" ? "browser" : current;
+      },
+      setItem(k, value) {
+        if (k === "optimus.engine.v2") throw Error("Quota");
+        current = value;
+      },
+      removeItem() {
+        current = null;
+      },
+    };
+    assert.equal(
+      savePreferences({ engine: "shared" }, () => storage),
+      false,
+    );
+    assert.equal(current, previous);
+  }
+  assert.equal(
+    savePreferences({}, () => {
+      throw Error("Blocked");
+    }),
+    false,
+  );
+});
+
+test("preferences fit the conversation budget without modifying private history", () => {
+  const history = [
+    { role: "user", content: "a".repeat(6500) },
+    { role: "assistant", content: "b".repeat(6500) },
+    { role: "user", content: "private entry", private: true },
+    { role: "user", content: "file entry", file: true },
+    ...sample,
+  ];
+  const messages = modelContext(history, "shared", ["p".repeat(1900)]);
+  assert.deepEqual(
+    messages.map((m) => m.role),
+    ["user"],
+  );
+  assert.match(messages[0].content, /Current request: Explain rain$/);
+  assert.equal(history.at(-1).content, "Explain rain");
+  assert.deepEqual(
+    modelContext(sample, "browser", ["p".repeat(12000)]),
+    sample,
+  );
+  assert.throws(() => modelContext(history.slice(0, -1), "shared", []));
+});
+
+test("review keeps the full JSON or skips the second request", () => {
+  const question = 'A "quoted" question\n',
+    draft = "Line 1\nLine 2";
+  assert.deepEqual(
+    JSON.parse(reviewPrompt(question, draft).split("\n").at(-1)),
+    { question, draft },
+  );
+  assert.equal(reviewPrompt('"'.repeat(6000), draft), "");
+  assert.equal(reviewPrompt(question, "x".repeat(3801)), "");
+  assert.equal(reviewPrompt("x".repeat(6301), draft), "");
+});
+
+test("research ranks independent sites first and counts fragments only once", () => {
+  const rows = [
+    ["a", "/one#end", "Same page", 1],
+    ["a", "/one#intro", "Ocean currents", 8],
+    ["a", "/two", "Winter winds", 7],
+    ["b", "/three", "Mountain weather", 4],
+    ["c", "/four", "Ocean currents", 2],
+  ].map(([host, path, title, score]) => ({
+    url: "https://" + host + ".example" + path,
+    title,
+    score,
+  }));
+  const ranked = rankSources(Object.freeze(rows));
+  assert.deepEqual(
+    ranked.map((r) => r.title),
+    ["Ocean currents", "Mountain weather", "Winter winds"],
+  );
+  assert.equal(ranked[0].url, rows[1].url);
+  assert.ok(ranked.every((r) => !("score" in r)));
+});
+
+test("long histories stop at 12 eligible messages and never forward unknown roles", () => {
+  const stale = {
+    role: "user",
+    get content() {
+      throw Error("Visited stale history");
+    },
+  };
+  const turns = Array.from({ length: 12 }, (_, i) => ({
+    role: i === 11 ? "user" : i % 2 ? "assistant" : "user",
+    content: "Turn " + i,
+  }));
+  const history = [
+    stale,
+    ...turns.slice(0, -1),
+    { role: "system", content: "Unknown role" },
+    null,
+    turns.at(-1),
+  ];
+  assert.deepEqual(modelContext(history, "shared", []), turns);
+});
+
+test("oversized or sensitive current requests never silently fall back to a previous turn", () => {
+  for (const content of ["", "my password", "a".repeat(12001)])
+    assert.throws(() =>
+      modelContext([...sample, { role: "user", content }], "shared", []),
+    );
+});
+
+test("WebGPU streaming coalesces rapid tokens and still delivers the exact final text", async () => {
+  const chunks = Array.from({ length: 1000 }, () => ({
+    choices: [{ delta: { content: "x" } }],
+  }));
+  const paints = [];
+  let elapsed = 0;
+  const result = await readLocalReply(
+    chunks,
+    (s) => paints.push(s),
+    new AbortController().signal,
+    () => elapsed++,
+  );
+  assert.equal(result, "x".repeat(1000));
+  assert.equal(paints.at(-1), result);
+  assert.ok(paints.length <= 26);
+});
+
+test("cancelled and empty browser streams never produce a completed answer", async () => {
+  const control = new AbortController();
+  const chunk = { choices: [{ delta: { content: "First" } }] };
+  await assert.rejects(readLocalReply([], null, control.signal), /No complete/);
+  await assert.rejects(
+    readLocalReply([chunk, chunk], () => control.abort(), control.signal),
+    { name: "AbortError" },
+  );
+});
+
+test("a personal model ID survives adaptive mode without an implicit substitution", async (t) => {
+  let calls = 0;
+  t.mock.method(globalThis, "fetch", async (_, options) => {
+    calls++;
+    assert.equal(JSON.parse(options.body).model, "chosen/model");
+    return new Response("", { status: 503 });
+  });
+  const result = await ask({
+    provider: "gateway",
+    model: "chosen/model",
+    adaptive: true,
+    mode: "reason",
+  });
+  assert.equal(result.status, 502);
+  assert.equal(calls, 1);
 });

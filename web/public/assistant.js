@@ -543,9 +543,9 @@ export function workspace({ status, getChats, openChat, blocked, sensitive }) {
     get language() {
       return state.lang;
     },
-    set language(v) {
+    setLanguage(v) {
       state.lang = v;
-      save();
+      return save();
     },
     preferences: () =>
       state.share
