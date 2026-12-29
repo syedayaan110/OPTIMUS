@@ -71,6 +71,20 @@ def run(browser):
         page.wait_for_selector("#accessBadge")
         state=page.evaluate("JSON.stringify(localStorage)")
         assert "gsk_" not in state and ("red notebook" in state) == (not number)
+        # A successful save to one store must never mask a failure in the other.
+        blocked = "optimus.workspace.v3" if number else "optimus.provider.v3"
+        page.evaluate("""key => {
+            const write = Storage.prototype.setItem;
+            Storage.prototype.setItem = function (name, value) {
+                if (name === key) throw new DOMException("Full", "QuotaExceededError");
+                return write.call(this, name, value);
+            };
+        }""", blocked)
+        page.click("#mode")
+        page.click("#save")
+        assert "could not be saved" in page.inner_text("#status")
+        page.reload()
+        page.wait_for_selector("#accessBadge")
         if number:
             page.click("#screenQuick")
             page.set_input_files("#photo","public/icon-192.png")

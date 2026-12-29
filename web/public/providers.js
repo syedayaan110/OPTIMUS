@@ -76,3 +76,61 @@ export const cleanReply = (text) =>
   typeof text === "string"
     ? text.replace(/<think>[\s\S]*?(?:<\/think>|$)/gi, "").trim()
     : "";
+
+// Test and chat must agree about the endpoint and exactly which credentials it gets.
+export function modelRequest(config, messages, mode, adaptive) {
+  const { engine, shared, provider, model, ollama, key } = config;
+  const body = { messages };
+  if (mode !== undefined) body.mode = mode;
+  if (engine === "shared") {
+    if (!shared?.version)
+      throw Error("Shared AI is unavailable. Refresh to retry.");
+    return {
+      path: "shared",
+      headers: { "X-Optimus-Shared": shared.version },
+      body: { ...body, kind: "chat" },
+    };
+  }
+  if (adaptive !== undefined) body.adaptive = adaptive;
+  if (engine === "ollama")
+    return { path: "local", body: { ...body, model: ollama }, headers: {} };
+  if (engine !== "cloud") throw Error("Choose a supported model connection.");
+  if (!key)
+    throw Error("Enter a matching key in Settings, or choose a local engine.");
+  return {
+    path: "chat",
+    body: { ...body, provider, model },
+    headers: { Authorization: "Bearer " + key },
+  };
+}
+
+// Keep both existing storage keys readable by older installations.
+export function savePreferences(
+  config,
+  getStorage = () => globalThis.localStorage,
+) {
+  const { engine, provider, model, size, ollama, search, strategy } = config;
+  const prefKey = "optimus.provider.v3";
+  const engineKey = "optimus.engine.v2";
+  try {
+    const storage = getStorage();
+    const previous = storage.getItem(prefKey);
+    const changeEngine = storage.getItem(engineKey) !== engine;
+    storage.setItem(
+      prefKey,
+      JSON.stringify({ provider, model, size, ollama, search, strategy }),
+    );
+    if (changeEngine) {
+      try {
+        storage.setItem(engineKey, engine);
+      } catch {
+        if (previous === null) storage.removeItem(prefKey);
+        else storage.setItem(prefKey, previous);
+        return false;
+      }
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}

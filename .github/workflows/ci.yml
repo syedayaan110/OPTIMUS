@@ -20,16 +20,18 @@ jobs:
           python-version: '3.11'
           cache: pip
       - name: Install portable test dependencies
-        # Reader fixture imports Playwright; browser binaries are device-gate work.
-        run: python -m pip install -r requirements.txt 'playwright>=1.48,<2'
+        run: python -m pip install -r requirements.txt 'playwright>=1.48,<2' 'coverage>=7.10,<8' 'ruff>=0.8,<1'
       - name: Compile Python sources
         run: python -m compileall -q optimus desktop scripts tests
-      - name: Run portable regression tests
-        run: python -m unittest -v tests.test_brain tests.test_entry tests.test_desktop tests.test_chat_input
+      - name: Check Python errors and run portable regression tests
+        run: |
+          python -m ruff check --select E9,F63,F7,F82 optimus desktop scripts tests web
+          python -m coverage run --branch --source=optimus -m unittest -v tests.test_brain tests.test_entry tests.test_desktop tests.test_chat_input
+          python -m coverage report --fail-under=80
 
   web-tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v6
@@ -37,5 +39,25 @@ jobs:
           node-version: '22'
       - name: Check web and browser guide syntax
         run: git ls-files -z -- 'web/*.js' 'web/*.mjs' 'browser-guide/*.js' 'browser-guide/*.mjs' | xargs -0 -n 1 node --check
+      - name: Check JavaScript logic and formatting
+        run: |
+          npx --yes eslint@9.39.5 --no-config-lookup --rule 'no-unreachable:error' --rule 'no-dupe-keys:error' --rule 'no-fallthrough:error' --rule 'no-constant-condition:error' web browser-guide
+          npx --yes prettier@3.10.3 --check web/public/*.js web/api/*.js web/retrieval.js web/companion.test.mjs
       - run: npm test
         working-directory: web
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Run Chromium checks with local fixtures
+        working-directory: web
+        run: |
+          python -m pip install 'playwright>=1.48,<2'
+          python -m playwright install --with-deps chromium --only-shell
+          python shared_browser_test.py
+          HOME="$RUNNER_TEMP" node local.mjs &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          curl --retry 10 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8787/ -o /dev/null
+          python browser_test.py
+          python companion_browser_test.py
+          python routines_browser_test.py

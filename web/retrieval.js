@@ -941,9 +941,13 @@ export async function research(
         ),
       );
   let results = await collect(jobs);
-  if (key)
+  const credentials = [key, tavily].filter(Boolean);
+  if (credentials.length)
     results = results.filter(
-      (r) => ![r.url, r.title, r.text].some((s) => s.includes(key)),
+      (r) =>
+        ![r.url, r.title, r.text].some((s) =>
+          credentials.some((credential) => s.includes(credential)),
+        ),
     );
   const headlinesOnly = results.filter((r) => r.kind === "Headline only");
   results = results.filter((r) => r.kind !== "Headline only");
@@ -991,23 +995,7 @@ export async function research(
     )
   )
     results = headlinesOnly;
-  const used = new Set(),
-    titles = new Set(),
-    domains = new Set(),
-    first = [],
-    later = [];
-  for (const s of results.sort(
-    (a, b) => Number(!!b.version) - Number(!!a.version) || b.score - a.score,
-  )) {
-    const name = s.version ? s.url : terms(s.title).join(" ");
-    if (used.has(s.url) || titles.has(name)) continue;
-    used.add(s.url);
-    titles.add(name);
-    const host = new URL(s.url).hostname;
-    (domains.has(host) ? later : first).push(s);
-    domains.add(host);
-  }
-  const sources = [...first, ...later].slice(0, 6).map(({ score, ...s }) => s);
+  const sources = rankSources(results);
   return {
     sources,
     reply:
@@ -1016,4 +1004,26 @@ export async function research(
         : "") + summarize(sources, question),
     checked: new Date().toISOString(),
   };
+}
+
+export function rankSources(results) {
+  const used = new Set(),
+    titles = new Set(),
+    domains = new Set(),
+    first = [],
+    later = [];
+  for (const s of [...results].sort(
+    (a, b) => Number(!!b.version) - Number(!!a.version) || b.score - a.score,
+  )) {
+    const url = new URL(s.url);
+    url.hash = "";
+    const name = s.version ? url.href : terms(s.title).join(" ") || url.href;
+    if (used.has(url.href) || titles.has(name)) continue;
+    used.add(url.href);
+    titles.add(name);
+    const host = url.hostname;
+    (domains.has(host) ? later : first).push(s);
+    domains.add(host);
+  }
+  return [...first, ...later].slice(0, 6).map(({ score, ...s }) => s);
 }
