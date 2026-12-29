@@ -1,6 +1,6 @@
 <p align="center"><a href="https://optimus-chat.vercel.app"><img src="assets/portfolio-banner.svg" width="100%" alt="Open OPTIMUS"></a></p>
 
-# [OPTIMUS](https://optimus-chat.vercel.app)
+# [OPTIMUS]
 
 **[Launch OPTIMUS](https://optimus-chat.vercel.app)** · [Visitor guide](web/README.md) · [Set up a shared model](web/README.md#enable-shared-chat-for-all-visitors) · [Optional browser guide](browser-guide/README.md)
 
