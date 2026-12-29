@@ -26,6 +26,7 @@ AppMutex=Local\Ayaan.Optimus.Windows05
 Source: "..\dist\win\OPTIMUS.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\dist\win\*.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "WebView2-license.txt"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\workspace\*"; DestDir: "{app}\workspace"; Flags: ignoreversion
 Source: "..\web\*"; DestDir: "{app}\web"; Flags: ignoreversion
 Source: "..\dist\model\*"; DestDir: "{app}\model"; Flags: ignoreversion
 Source: "..\training\MASSIVE-*"; DestDir: "{app}\notices"; Flags: ignoreversion

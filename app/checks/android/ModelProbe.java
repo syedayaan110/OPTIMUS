@@ -69,6 +69,29 @@ public class ModelProbe extends Instrumentation {
         data.putString("stage",value);
         sendStatus(1,data);
     }
+    private android.webkit.WebView web;
+    private void locate(View node){
+        if(node instanceof android.webkit.WebView){web=(android.webkit.WebView)node;return;}
+        if(node instanceof ViewGroup){
+            ViewGroup g=(ViewGroup)node;
+            for(int i=0;i<g.getChildCount();i++)locate(g.getChildAt(i));
+        }
+    }
+    private void checkWorkspace()throws Exception{
+        Activity room=startActivitySync(new Intent().setClassName("in.ayaan.optimus.full32","in.ayaan.optimus.Workspace").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        waitForIdleSync();
+        runOnMainSync(()->locate(room.getWindow().getDecorView()));
+        if(web==null)throw new AssertionError("No workspace view");
+        java.util.concurrent.atomic.AtomicBoolean ok=new java.util.concurrent.atomic.AtomicBoolean();
+        String js="document.documentElement.dataset.workspace==='3.2' && typeof window.OptimusHost.send==='function' && document.getElementById('modelName').textContent.includes('4B')";
+        for(int i=0;i<100 && !ok.get();i++){
+            runOnMainSync(()->web.evaluateJavascript(js,value->ok.set("true".equals(value))));
+            SystemClock.sleep(300);
+        }
+        if(!ok.get())throw new AssertionError("Bundled workspace did not initialize offline");
+        runOnMainSync(()->room.finish());
+        step("PASS offline 3.2 workspace and Android bridge");
+    }
     private boolean online=false;
     @Override public void onCreate(Bundle args){
         super.onCreate(args);
@@ -147,6 +170,7 @@ public class ModelProbe extends Instrumentation {
             await("Ask OPTIMUS",5000);
             click("Today");
             await("Review",5000);
+            checkWorkspace();
             out.putString("result","ANDROID_FULL_PASS");
             finish(Activity.RESULT_OK,out);
         }catch(Throwable e){

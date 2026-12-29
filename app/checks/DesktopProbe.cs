@@ -63,6 +63,25 @@ class DesktopProbe {
         await Wait("session && session.db.items.length===2 && !busy",30);
         await Js("$('goChat').click()");
         await Wait("!$('conversation').hidden && !session && !$('turns').children.length",5);
+        await Js("sendNative('workspace')");
+        Form workspace=null;
+        for(int i=0;i<80 && workspace==null;i++){
+            await Task.Delay(150);
+            foreach(Form f in Application.OpenForms)
+                if(f.GetType().Name=="Workspace")workspace=f;
+        }
+        if(workspace==null)throw new Exception("Workspace did not open");
+        web=(WebView2)workspace.Controls[0];
+        try{
+            await Wait("document.documentElement.dataset.workspace==='3.2'",40);
+            await Js("document.getElementById('mode').click();document.getElementById('engine').value='browser';document.getElementById('save').click()");
+            await Wait("document.getElementById('modelName').textContent.indexOf('"+model+"')>=0",10);
+            await Js("document.getElementById('think').click();document.getElementById('routineBtn').click()");
+            await Wait("document.getElementById('think').getAttribute('aria-pressed')==='true' && document.querySelector('dialog[open]')",5);
+            await Js("document.querySelector('dialog[open]').close();window.nativeTest='';import('/native.js').then(function(m){return m.generate([{role:'user',content:'What is 2 + 2? Reply with just the digit.'}],'direct',null,new AbortController().signal)}).then(function(x){window.nativeTest=x})");
+            await Wait("window.nativeTest && window.nativeTest.trim().startsWith('4')",150);
+            Console.WriteLine("PASS installed workspace, Deep think control, routines and bundled inference");
+        }finally{workspace.Close();}
         Console.WriteLine("PASS stop, notebook plan, encrypted save, lock, reopen, chat isolation");
     }
     [STAThread]

@@ -1,12 +1,14 @@
 # OPTIMUS
 
-[Windows installers and checksums](https://github.com/syedayaan110/OPTIMUS/releases/tag/windows-v0.5.0-preview1) · [Windows setup](app/windows/RELEASE.md)
+[Windows installers and checksums](https://github.com/syedayaan110/OPTIMUS/releases/tag/windows-v3.2.0-preview1) · [Windows setup](app/windows/RELEASE.md)
 
-[**Download OPTIMUS AI for Android · 1.94 GB**](https://github.com/syedayaan110/OPTIMUS/releases/download/android-v0.5.0-preview1/OPTIMUS-AI-0.5-Android.apk) · [Install the public preview](docs/next/INSTALLATION_ANDROID.md)
+[**Download OPTIMUS AI for Android · 1.94 GB**](https://github.com/syedayaan110/OPTIMUS/releases/download/android-v3.2.0-preview1/OPTIMUS-AI-3.2-Android.apk) · [Install the public preview](app/android/RELEASE.md)
+
+**3.2 native preview** · Choose **Open workspace** in either app for Deep think, file analysis, shared or on-device models, and research routines. [Native guide](app/README.md)
 
 *Optimized Personal Thinking Intelligence and Multitasking Utility System*
 
-**[Try OPTIMUS in your browser](https://optimus-ayaan.vercel.app/)** &nbsp; · &nbsp; [Leave a review](https://github.com/syedayaan110/OPTIMUS/issues/2) &nbsp; · &nbsp; [Report a bug](https://github.com/syedayaan110/OPTIMUS/issues/new?template=bug_report.yml) &nbsp; · &nbsp; [Browse the demo code](https://github.com/syedayaan110/OPTIMUS/tree/1fb165c2b2ce718ae0a60b563b84d1eddc7f04e5/demo)
+**[Try OPTIMUS in your browser](https://optimus-chat.vercel.app/)** &nbsp; · &nbsp; [Leave a review](https://github.com/syedayaan110/OPTIMUS/issues/2) &nbsp; · &nbsp; [Report a bug](https://github.com/syedayaan110/OPTIMUS/issues/new?template=bug_report.yml) &nbsp; · &nbsp; [Browse the demo code](https://github.com/syedayaan110/OPTIMUS/tree/1fb165c2b2ce718ae0a60b563b84d1eddc7f04e5/demo)
 
 I’m [Ayaan Hasan](https://github.com/syedayaan110). I created OPTIMUS to keep track of coursework, notes and everyday spending in one place. I want to be able to type one line between classes, see exactly what will change and undo the whole thing if I get it wrong.
 
@@ -30,9 +32,9 @@ The browser preview below stays separate from the private workspace. Windows and
 
 ## Try OPTIMUS
 
-[![OPTIMUS browser preview showing the command, sample notebook, task count and spending](docs/optimus-preview.webp)](https://optimus-ayaan.vercel.app/)
+[![OPTIMUS browser preview showing the command, sample notebook, task count and spending](docs/optimus-preview.webp)](https://optimus-chat.vercel.app/)
 
-[Open the live preview](https://optimus-ayaan.vercel.app/) on a phone or computer. No install, account or API key is needed. The example is already in the box.
+[Open the live preview](https://optimus-chat.vercel.app/) on a phone or computer. No install, account or API key is needed. The example is already in the box.
 
 ```text
 task Revise Python && expense 45 tea && prepare my week
@@ -50,9 +52,9 @@ Try your own wording or the Hinglish example. **Use made-up details.** The previ
 
 | Edition | What you can test | Where to start |
 |---|---|---|
-| Browser preview 0.4 | Commands, notebook questions, flashcards, expenses, a weekly plan and one-step undo. Changes last until refresh. | [Live demo](https://optimus-ayaan.vercel.app/) · [Build and test](https://github.com/syedayaan110/OPTIMUS/tree/1fb165c2b2ce718ae0a60b563b84d1eddc7f04e5/demo) |
+| Browser preview 0.4 | Commands, notebook questions, flashcards, expenses, a weekly plan and one-step undo. Changes last until refresh. | [Live demo](https://optimus-chat.vercel.app/) · [Build and test](https://github.com/syedayaan110/OPTIMUS/tree/1fb165c2b2ce718ae0a60b563b84d1eddc7f04e5/demo) |
 | Python assistant | Persistent encrypted records in SQLite, transaction rollback, undo after restart and optional local models. Windows voice and desktop checks are still open. | [Windows setup](#quick-start-on-windows) · [Test a failed write](#try-a-failed-transaction) |
-| Android and Windows notebook | Android 0.5 bundles Qwen3-4B. Windows 0.5 offers the same model or a smaller 0.5B installation. Physical device trials remain open. | [Android setup and tests](docs/next/INSTALLATION_ANDROID.md) · [Native source](app/README.md) |
+| Android and Windows notebook | Android 3.2 bundles Qwen3-4B. Windows 3.2 offers the same model or a smaller 0.5B installation. Physical device trials remain open. | [Android setup and tests](docs/next/INSTALLATION_ANDROID.md) · [Native source](app/README.md) |
 
 ## How I check progress
 
@@ -155,7 +157,7 @@ The foreground client starts with the signed-in user. Traditional Windows servic
 
 ## Android
 
-[**Download OPTIMUS AI for Android · 1.94 GB**](https://github.com/syedayaan110/OPTIMUS/releases/download/android-v0.5.0-preview1/OPTIMUS-AI-0.5-Android.apk) · [Release notes](https://github.com/syedayaan110/OPTIMUS/releases/tag/android-v0.5.0-preview1) · [Setup and checks](docs/next/INSTALLATION_ANDROID.md)
+[**Download OPTIMUS AI for Android · 1.94 GB**](https://github.com/syedayaan110/OPTIMUS/releases/download/android-v3.2.0-preview1/OPTIMUS-AI-3.2-Android.apk) · [Release notes](https://github.com/syedayaan110/OPTIMUS/releases/tag/android-v0.5.0-preview1) · [Setup and checks](docs/next/INSTALLATION_ANDROID.md)
 
 Open OPTIMUS AI and send a short message. The bundled model runs offline. Use **Private notebook** to save tasks, spending and notes. Android 9+ on 64-bit ARM or x86 is required. Allow 8 GB free before installation. This test build has a separate app ID and one-time signature. Back up before switching builds. Physical phone testing remains open.
 

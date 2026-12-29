@@ -177,6 +177,10 @@ namespace Optimus {
                 id=r.id;
                 StopWork();
                 if(r.op=="stop")return;
+                if(r.op=="workspace"){
+                    BeginInvoke((Action)(()=>{using(var workspace=new Workspace(this))workspace.ShowDialog(this);}));
+                    return;
+                }
                 if(r.op=="desktopInfo"){
                     Post(new{id,op=r.op,model=ModelName()});
                     return;

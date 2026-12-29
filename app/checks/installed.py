@@ -25,7 +25,7 @@ def verify(edition,model,expected):
     os.environ["WEBVIEW2_USER_DATA_FOLDER"]=str(Path(os.environ["RUNNER_TEMP"])/("TestProfile"+edition))
     run(setup,"/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART",timeout=280)
     assert digest(APP/"model/qwen.gguf")==expected
-    for folder,target in [(ROOT/"web",APP/"web"),(OUT/"win",APP)]:
+    for folder,target in [(ROOT/"workspace",APP/"workspace"),(ROOT/"web",APP/"web"),(OUT/"win",APP)]:
         for original in folder.iterdir():
             if original.is_file():assert digest(original)==digest(target/original.name)
     for name in ("llama-LICENSE","LICENSE-LLVM-OpenMP","Qwen-LICENSE","chat.jinja","NOTICE.txt"):

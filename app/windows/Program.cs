@@ -7,6 +7,9 @@ using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
+[assembly: System.Reflection.AssemblyVersion("3.2.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersion("3.2.0-preview1")]
+
 namespace Optimus {
     sealed partial class Notebook : Form {
         const string Home = "https://optimus.invalid/index.html";

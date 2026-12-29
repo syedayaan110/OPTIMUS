@@ -10,6 +10,7 @@ out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
 mkdir -p dist "$out/classes" "$out/assets"
 cp web/weights.js "$out/assets/"
+cp -R workspace "$out/assets/"
 if [ -n "${ECJ:-}" ]; then
   java -jar "$ECJ" -nowarn -proc:none -1.8 -bootclasspath "$JAR:$BT/core-lambda-stubs.jar" -d "$out/classes" android/*.java
 else

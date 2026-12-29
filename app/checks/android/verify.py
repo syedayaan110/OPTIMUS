@@ -20,6 +20,8 @@ assert permissions=={"INTERNET","FOREGROUND_SERVICE","FOREGROUND_SERVICE_MICROPH
 with zipfile.ZipFile(apk) as z:
     assert len(z.namelist())==len(set(z.namelist()))
     assert not any(n.lower().endswith((".p12",".jks",".keystore",".env",".key",".sqlite3",".pem")) for n in z.namelist())
+    for f in (root/"workspace").iterdir():
+        if f.is_file():assert z.read("assets/workspace/"+f.name)==f.read_bytes()
     assert z.read("assets/weights.js")==(root/"web/weights.js").read_bytes()
     assert z.getinfo("assets/wake/am/final.mdl").file_size==15962575
     assert z.getinfo("assets/qwen.gguf").file_size==1886997792
@@ -28,7 +30,7 @@ with zipfile.ZipFile(apk) as z:
     with z.open("assets/qwen.gguf") as data:
         assert hashlib.file_digest(data,"sha256").hexdigest()=="0f16e5ebc31514dbdb0e0c736ed6d28c2b086de689afb0f1ab1f7a2ad2eff43e"
     dex=z.read("classes.dex")
-    for name in ("Main","Chat","Engine","WakeService","Peer","Assistant","Notebook"):
+    for name in ("Main","Workspace","Chat","Engine","WakeService","Peer","Assistant","Notebook"):
         assert ("Lin/ayaan/optimus/"+name+";").encode() in dex
     assert b"ModelProbe;" not in dex
     for abi,elf in [("arm64-v8a",183),("x86_64",62)]:

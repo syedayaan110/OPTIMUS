@@ -11,6 +11,7 @@
     <intent><action android:name="android.speech.RecognitionService"/></intent>
   </queries>
   <application android:label="OPTIMUS 3.2" android:extractNativeLibs="true" android:icon="@drawable/icon" android:allowBackup="false" android:usesCleartextTraffic="false" android:theme="@android:style/Theme.Material.NoActionBar">
+    <activity android:name="in.ayaan.optimus.Workspace" android:exported="false" android:configChanges="orientation|keyboardHidden|screenSize" android:windowSoftInputMode="adjustResize"/>
     <service android:name="in.ayaan.optimus.WakeService" android:exported="false" android:foregroundServiceType="microphone" android:stopWithTask="true"/>
     <activity android:name="in.ayaan.optimus.Main" android:exported="true" android:configChanges="orientation|keyboardHidden|screenSize" android:windowSoftInputMode="adjustResize">
       <intent-filter>

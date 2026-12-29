@@ -1,10 +1,8 @@
-# OPTIMUS · Android and Windows 0.5 previews
+# OPTIMUS · Android and Windows 3.2 previews
 
-[Windows installers and checksums](https://github.com/syedayaan110/OPTIMUS/releases/tag/windows-v0.5.0-preview1) · [Try the notebook online](https://optimus-ayaan.vercel.app/) · [Review it on GitHub](https://github.com/syedayaan110/OPTIMUS/issues/2) · [Read the test results](VERIFICATION.md)
+[Windows installers and checksums](https://github.com/syedayaan110/OPTIMUS/releases/tag/windows-v3.2.0-preview1) · [Try the notebook online](https://optimus-chat.vercel.app/) · [Review it on GitHub](https://github.com/syedayaan110/OPTIMUS/issues/2) · [Read the test results](VERIFICATION.md)
 
-I’m developing the Windows and Android editions alongside the [browser preview](../demo/README.md). Anyone can try the temporary notebook in a browser. The installation notes below are for people who build a native package from source or have a test copy. I haven’t published a stable installer.
-
-Ask questions about your notes, plan a week and review flashcards. Android and both Windows editions include a local language model. The old 0.4 Android conversation test timed out. See the [0.5 Android report](../docs/next/INSTALLATION_ANDROID.md) for the new app. Physical device tests remain open. A native Java app on Android and a WebView2 app on Windows share an encrypted backup format. Neither needs Python, an API key or a server.
+Choose **Open workspace** for the packaged 3.2 interface. It uses the bundled model, an optional shared server or a personal provider key. The workspace assets in `app/workspace` are adapted from the [3.2 web client](https://github.com/syedayaan110/OPTIMUS/tree/18e05a8cc80320771690a28c017a16e8e2c99949/web/public). They load from the installation, including offline. The native bridge handles model requests, cancellation and file exports chosen by the user. The private notebook is separate. See the [Android migration guide](android/RELEASE.md) and [Windows upgrade notes](windows/RELEASE.md).
 
 This is a separate notebook. It cannot connect to the Python assistant’s vault, send a message or operate other apps. Dictation and the optional wake listener require microphone access. The desktop control project still requires its Windows device check.
 
@@ -12,7 +10,7 @@ This is a separate notebook. It cannot connect to the Python assistant’s vault
 
 | Device | Steps | Limits |
 |---|---|---|
-| Android 9 or later, arm64-v8a or x86_64 | Check the package hash. Open the [Android APK](../docs/next/INSTALLATION_ANDROID.md) in Files and use Android’s installation prompt. Send a message or choose Private notebook to save records. | Allow 8 GB free before downloading. The APK has a temporary preview signature. Keep a backup before uninstalling or switching to a build with another signing key. The app can use the Internet for reviewed requests. Dictation asks for microphone permission and needs Android 12+ and an installed on-device recognizer. Text still works without a microphone. |
+| Android 9 or later, arm64-v8a or x86_64 | Check the package hash. Open the [Android APK](android/RELEASE.md) in Files and use Android’s installation prompt. Send a message or choose Private notebook to save records. | Allow 8 GB free before downloading. The APK has a temporary preview signature. Keep a backup before uninstalling or switching to a build with another signing key. The app can use the Internet for reviewed requests. Dictation asks for microphone permission and needs Android 12+ and an installed on-device recognizer. Text still works without a microphone. |
 | Windows 10 or 11 x64 | Choose one [Windows installer](windows/RELEASE.md), compare its SHA-256 and choose **Install**. Reopen **OPTIMUS AI** from Start. | Unsigned previews. Allow about 6 GB free for 4B or 2 GB for Mini. Requires .NET Framework 4.8, Microsoft Edge WebView2 Runtime and Visual C++ x64 runtime. |
 
 Use a unique passphrase of at least 12 characters and keep it somewhere safe. There is no recovery service. On Windows, run `Get-FileHash` followed by the path of the downloaded package to print its SHA-256 checksum.
@@ -103,6 +101,7 @@ node checks/engine.cjs
 node checks/model.cjs
 node checks/stress.cjs
 python checks/test_gateway.py
+python checks/workspace.py
 python -m pip install playwright
 python -m playwright install chromium
 python checks/browser.py
@@ -134,7 +133,7 @@ python checks/android/verify.py
 unset SIGN_PASS
 ```
 
-### Build the Windows 0.5 installers
+### Build the Windows 3.2 installers
 
 From the app folder in a clean checkout on x64 Windows, use Python 3.12, .NET Framework 4.8 with its targeting pack and Inno Setup 6. Run the following in PowerShell.
 
@@ -177,8 +176,8 @@ Use only a disposable emulator with your own test signing certificate and the ma
 ```sh
 bash checks/android/build.sh
 adb install dist/OptimusCheck.apk
-adb shell am instrument -w in.ayaan.optimus.full05.checks/in.ayaan.optimus.ModelProbe
-adb uninstall in.ayaan.optimus.full05.checks
+adb shell am instrument -w in.ayaan.optimus.full32.checks/in.ayaan.optimus.ModelProbe
+adb uninstall in.ayaan.optimus.full32.checks
 ```
 
 The test opens the launcher, asks for the sum of two and two, observes a reply of 4, stops a second request, creates a disposable notebook and locks and reopens it. Look for `result=ANDROID_FULL_PASS` and `firstAnswerMs`. An instrumentation exit code alone is insufficient. The [CI workflow](../.github/workflows/android-full.yml) builds the two CPU libraries independently and runs the packaged app with Wi-Fi and mobile data disabled on a disposable Android 12 emulator. A physical phone still needs the [device trial](DEVICES.md).

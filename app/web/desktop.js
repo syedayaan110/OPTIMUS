@@ -86,6 +86,10 @@ if(bridge){
       ready();status('Imported into this temporary chat.');
     }catch{$('moveFile').value='';$('moveStatus').textContent='Check the passphrase and chat file.';}
   };
+  $('workspace').onclick=()=>{
+    if(current)return status('Stop the current reply first.');
+    if(confirm('Workspace saves history on this device outside the encrypted notebook. It checks for Shared AI online. Check the model before sending. Choose On device for local answers.'))sendNative('workspace');
+  };
   $('goNotebook').onclick=()=>view(false);
   $('goChat').onclick=()=>{if(!busy)view(true);};
   $('resetChat').onclick=()=>view(true);

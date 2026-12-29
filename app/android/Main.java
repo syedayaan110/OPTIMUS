@@ -46,8 +46,8 @@ public final class Main extends Activity {
     private final ExecutorService requester=Executors.newSingleThreadExecutor();
     private int requestId;
     private EditText activeInput;
-    private static final java.util.concurrent.atomic.AtomicLong sequence=new java.util.concurrent.atomic.AtomicLong();
-    private static final ExecutorService inference=Executors.newSingleThreadExecutor();
+    static final java.util.concurrent.atomic.AtomicLong sequence=new java.util.concurrent.atomic.AtomicLong();
+    static final ExecutorService inference=Executors.newSingleThreadExecutor();
     private static java.lang.ref.WeakReference<Main> front=new java.lang.ref.WeakReference<>(null);
     private static boolean pendingWake;
     private long currentJob;
@@ -94,14 +94,23 @@ public final class Main extends Activity {
     private TextView generating;
     private String lastReply="",lastQuestion="";
     private byte[] pendingTransfer;
-    private static final int CHAT_OPEN=74,CHAT_SAVE=75;
+    private static final int CHAT_OPEN=74,CHAT_SAVE=75,WORKSPACE=76;
     private void quickChat(){openChat(null);}
     private void openChat(String[] imported){
         page();
         heading("How can I help?");
         TextView chip=label(body,"QWEN3  4B    /    LOCAL CHAT",12,GREEN);
         chip.setLetterSpacing(.10f);
-        label(body,"Chat stays on this screen. Open your private notebook to save tasks, notes, expenses and study cards.",15,MUTED);
+        button(body,"Open workspace",()->{
+            if(currentJob!=0){notice("Stop the current reply first.");return;}
+            dialog=new AlertDialog.Builder(this).setTitle("Open OPTIMUS 3.2?")
+                .setMessage("Quick chat clears. Workspace saves history on this device outside your notebook. It checks for Shared AI online. Check the model before sending. Choose On device for local answers.")
+                .setNegativeButton("Cancel",null).setPositiveButton("Open",(d,w)->{
+                    endWake();silence();startActivityForResult(new Intent(this,Workspace.class),WORKSPACE);
+                }).show();
+        },true);
+        label(body,"Deep think  ·  Files  ·  Routines  ·  Shared AI",13,MUTED);
+        label(body,"Quick chat below stays on this screen.",15,MUTED);
         LinearLayout line=row(body);
         button(line,"Private notebook",this::gate,false);
         button(line,"New chat",this::quickChat,false);
@@ -796,6 +805,7 @@ public final class Main extends Activity {
     }
     @Override protected void onActivityResult(int request,int result,Intent reply){
         super.onActivityResult(request,result,reply);
+        if(request==WORKSPACE){quickChat();return;}
         byte[] output=pendingTransfer;
         pendingTransfer=null;
         if(result!=RESULT_OK||reply==null)return;
