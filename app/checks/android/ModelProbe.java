@@ -78,7 +78,7 @@ public class ModelProbe extends Instrumentation {
         }
     }
     private void checkWorkspace()throws Exception{
-        Activity room=startActivitySync(new Intent().setClassName("in.ayaan.optimus.full32","in.ayaan.optimus.Workspace").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        Activity room=startActivitySync(new Intent().setClassName("in.ayaan.optimus.full321","in.ayaan.optimus.Workspace").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         waitForIdleSync();
         runOnMainSync(()->locate(room.getWindow().getDecorView()));
         if(web==null)throw new AssertionError("No workspace view");
@@ -104,7 +104,7 @@ public class ModelProbe extends Instrumentation {
             if(!android.os.Build.FINGERPRINT.contains("generic")&&!android.os.Build.MODEL.contains("sdk")&&!android.os.Build.PRODUCT.contains("sdk"))
                 throw new AssertionError("Use a disposable emulator only");
             Intent intent=new Intent(Intent.ACTION_MAIN).setClassName(
-                "in.ayaan.optimus.full32","in.ayaan.optimus.Main").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                "in.ayaan.optimus.full321","in.ayaan.optimus.Main").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             activity=startActivitySync(intent);
             waitForIdleSync();
             await("How can I help[?]",10000);

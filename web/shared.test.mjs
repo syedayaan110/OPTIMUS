@@ -18,6 +18,7 @@ function env(t, config = base) {
   const names = [
     "OPTIMUS_PROVIDER",
     "OPTIMUS_MODEL",
+    "OPTIMUS_REASONING_MODEL",
     "OPTIMUS_VISION_MODEL",
     "OPTIMUS_API_KEY",
     "OPTIMUS_SHARED_BASE_URL",
@@ -316,4 +317,33 @@ test("distributed limits send only counters and fail closed on store errors", as
   assert.equal((await enter(c, req, 0)).retry, 86400);
   response = Response.json({ error: "failed" });
   assert.equal((await enter(c, req, 0)).unavailable, true);
+});
+
+test("owner can reserve a second model for research and reasoning", async (t) => {
+  const config = { ...base, OPTIMUS_REASONING_MODEL: "deep-fixture" };
+  env(t, config);
+  const chosen = [];
+  t.mock.method(globalThis, "fetch", async (_, opts) => {
+    chosen.push(JSON.parse(opts.body).model);
+    return Response.json({ choices: [{ message: { content: "Answer" } }] });
+  });
+  assert.notEqual(settings(config).version, model.version);
+  assert.throws(() => settings({ ...base, OPTIMUS_REASONING_MODEL: key }));
+  for (const mode of [
+    "direct",
+    "plan",
+    "document",
+    "research",
+    "reason",
+    "review",
+  ])
+    assert.equal((await invoke({ ...msg, mode })).code, 200);
+  assert.deepEqual(chosen, [
+    model.model,
+    model.model,
+    model.model,
+    "deep-fixture",
+    "deep-fixture",
+    "deep-fixture",
+  ]);
 });

@@ -19,6 +19,7 @@ import {
   passages,
   searchQuestion,
   checkedSynthesis,
+  conflictingReports,
   synthesisRequest,
   instruction,
   current as needsFresh,
@@ -953,6 +954,18 @@ async function lookup(q, display) {
     checked,
     label: sources.length ? "Source excerpts" : "Unverified",
   };
+  const conflict = conflictingReports(sources);
+  if (conflict) {
+    result.label = "Source excerpts · possible disagreement";
+    result.content =
+      "Sources [" +
+      conflict[0] +
+      "] and [" +
+      conflict[1] +
+      "] report different figures. Check the dates and definitions before using either number.\n\n" +
+      data.reply;
+    return result;
+  }
   if (
     !sources.length ||
     ["Forecast", "Headline only"].includes(sources[0].kind) ||
@@ -1311,7 +1324,9 @@ const accessReady = discovery.then((info) => {
     shared = info;
     $("sharedOption").hidden = $("sharedOption").disabled = false;
     $("sharedName").textContent = info.name + " · Shared AI";
-    $("sharedModel").textContent = info.model;
+    $("sharedModel").textContent = info.reasoningModel
+      ? info.model + " · Deep: " + info.reasoningModel
+      : info.model;
     $("visionStatus").textContent = info.visionModel
       ? "Screenshots require approval and use " + info.visionModel + "."
       : "Screen help needs a separate vision model.";

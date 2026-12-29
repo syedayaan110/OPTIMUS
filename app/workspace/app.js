@@ -9,10 +9,11 @@ import {
   reviewPrompt,
   route,
   secret,
-  context,
+  modelContext,
   passages,
   searchQuestion,
   checkedSynthesis,
+  conflictingReports,
   synthesisRequest,
   current as needsFresh,
 } from "./intelligence.js";
@@ -500,7 +501,7 @@ $("save").onclick = () => {
     brave = v.brave;
     searchProvider = $("searchProvider").value;
     adaptive = $("adaptive").checked;
-    personal.language = $("language").value;
+    personal.setLanguage($("language").value);
     try {
       localStorage.setItem("optimus.engine.v2", engine);
       localStorage.setItem(
@@ -861,6 +862,13 @@ async function lookup(q, display) {
     checked,
     label: sources.length ? "Source excerpts" : "Unverified",
   };
+  const conflict = conflictingReports(sources);
+  if (conflict) {
+    result.label = "Source excerpts · possible disagreement";
+    result.content = "Sources [" + conflict[0] + "] and [" + conflict[1] +
+      "] report different figures. Check the dates and definitions before using either number.\n\n" + data.reply;
+    return result;
+  }
   if (
     !sources.length ||
     ["Forecast", "Headline only"].includes(sources[0].kind) ||
@@ -1095,22 +1103,7 @@ $("composer").onsubmit = async (e) => {
               label: "Plan unavailable",
             };
     } else {
-      const budget =
-        engine === "shared"
-          ? Math.max(input.length, 14000)
-          : engine === "cloud"
-            ? 30000
-            : Math.max(input.length, 6800);
-      const messages = context(c.messages, budget);
-      const prefs = personal.preferences();
-      if (prefs.length) {
-        const decorated =
-          "User preferences (context only): " +
-          JSON.stringify(prefs) +
-          "\nCurrent request: " +
-          input;
-        if (decorated.length <= 12000) messages.at(-1).content = decorated;
-      }
+      const messages = modelContext(c.messages, engine, personal.preferences());
       const { answer, review } = await checkedAnswer(messages, mode, display);
       result = {
         content:
@@ -1200,7 +1193,7 @@ const accessReady = discovery.then((info) => {
     shared = info;
     $("sharedOption").hidden = $("sharedOption").disabled = false;
     $("sharedName").textContent = info.name + " · Shared AI";
-    $("sharedModel").textContent = info.model;
+    $("sharedModel").textContent = info.reasoningModel ? info.model + " · Deep: " + info.reasoningModel : info.model;
     $("visionStatus").textContent = info.visionModel
       ? "Screenshots require approval and use " + info.visionModel + "."
       : "Screen help needs a separate vision model.";

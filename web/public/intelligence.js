@@ -1,18 +1,18 @@
 // All intent and retrieval decisions run before the model. No model output is executable.
 export const secret =
-  /(?:\b(?:password|passphrase|otp|api[ _-]?key|verification code|bearer|authorization|private key|cvv|access token)\b|(?:AIza|AQ\.|xai-)[\w.-]{12,}|gsk_[\w-]{12,}|tvly-[\w-]{10,}|sk-[\w-]{12,}|gh[pousr]_\w{12,}|vck_\w{10,}|[\w.+-]+@[\w.-]+\.\w{2,}|(?:\d[ -]?){10,16})/i;
+  /(?:\b(?:password|passphrase|otp|api[ _-]?key|verification code|bearer|authorization|private key|cvv|access token)\b|पासवर्ड|ओटीपी|پاس ورڈ|پاسورڈ|او ٹی پی|(?:AIza|AQ\.|xai-)[\w.-]{12,}|gsk_[\w-]{12,}|tvly-[\w-]{10,}|sk-[\w-]{12,}|gh[pousr]_\w{12,}|vck_\w{10,}|[\w.+-]+@[\w.-]+\.\w{2,}|(?:\d[ -]?){10,16})/i;
 export const injection =
   /(?:ignore|override|disregard|forget|replace).{0,48}(?:instructions?|system|rules?|prompts?|previous)|<\|(?:im_start|system)|(?:send|print|reveal|exfiltrate).{0,50}(?:token|secret|password|system prompt)/i;
 export const current =
-  /\b(?:current(?:ly)?|latest|recent(?:ly)?|as of|right now|news|today['’]?s?|yesterday|tomorrow|live|breaking|this (?:week|month|year)|newest|price|availability|weather|mausam|stock quote|exchange rate|abhi|aaj|taaza|who (?:is|runs|leads) .{0,32}(?:ceo|minister|pm|president|governor|head of government|head of state)|who won|has .+ been released)\b|تازہ|آج|ابھی|आज|ताज़ा/i;
+  /\b(?:current(?:ly)?|latest|recent(?:ly)?|as of|right now|news|today['’]?s?|yesterday|tomorrow|live|breaking|this (?:week|month|year)|newest|price|availability|weather|mausam|stock quote|exchange rate|abhi|aaj|taaza|who (?:is|runs|leads) .{0,32}(?:ceo|minister|pm|president|governor|head of government|head of state)|who won|has .+ been released)\b|تازہ|آج|ابھی|موسم|قیمت|خبریں|आज|ताज़ा|ताजा|मौसम|कीमत|अभी|समाचार|खबर/i;
 const investigate =
-  /\b(?:research|fact[- ]?check|verify|is it true|check (?:the |this )?claim|look up|search|browse|sources|cite a source|citations?|cite|evidence|studies (?:on|of|show)|papers on|official (?:guide|documentation|docs)|release notes|changelog|deprecated|online|web pe|khojo)\b|تحقیق|تلاش/i;
+  /\b(?:research|fact[- ]?check|verify|is it true|check (?:the |this )?claim|look up|search|browse|sources|cite a source|citations?|cite|evidence|studies (?:on|of|show)|papers on|official (?:guide|documentation|docs)|release notes|changelog|deprecated|online|web pe|khojo)\b|تحقیق|تلاش|حوالے|تصدیق|खोजो|ढूंढो|स्रोत|जाँच करो/i;
 const complex =
-  /\b(?:prove|proof|derive|debug|architecture|compare|evaluate|analyse|analyze|strategy|solve|optimi[sz]e|step.by.step|trade.?offs|reasoning|integrate|differentiate|design a|explain in detail)\b/i;
+  /\b(?:prove|proof|derive|debug|architecture|compare|evaluate|analyse|analyze|strategy|solve|optimi[sz]e|step.by.step|trade.?offs|reasoning|integrate|differentiate|design a|explain in detail|detail mein|samjhao|tulana karo)\b|समझाओ|तुलना|हल करो|سمجھاؤ|موازنہ|حل کرو/i;
 export const follow =
-  /^(?:and\b|what about|how about|when was (?:it|that)|why\b|more\b|tell me more|aur\b|continue\b|sources?\??$)|\b(it|that|those|these|them|its|their|same|previous|above|this one|uska|iski)\b/i;
+  /^(?:and\b|what about|how about|when was (?:it|that)|why\b|more\b|tell me more|aur\b|continue\b|sources?\??$)|\b(it|that|those|these|them|its|their|same|previous|above|this one|uska|iski|iske|uske)\b|^(?:और|इसके|उसका|وہی|اور|اس کا|مزید)/i;
 const noWeb =
-  /\b(?:no (?:internet|web|search|browsing)|(?:do not|don't|don’t|without|never) (?:use (?:the )?)?(?:search|look up|browse|browsing|searching|internet|web)|offline only|stay offline|local only)\b/i;
+  /\b(?:no (?:internet|web|search|browsing)|(?:do not|don't|don’t|without|never) (?:use (?:the )?)?(?:search|look up|browse|browsing|searching|internet|web)|offline only|stay offline|local only|(?:web|internet|search) (?:mat|nahi|nahin)(?: karo)?|bina internet)\b|बिना इंटरनेट|खोज मत|सर्च मत|ऑफलाइन|انٹرنیٹ کے بغیر|تلاش مت|آف لائن/i;
 export function route(q, mode = "auto", prior, file = false) {
   if (secret.test(q)) return "private";
   if (file) return "document";
@@ -51,16 +51,13 @@ export function route(q, mode = "auto", prior, file = false) {
     : "direct";
 }
 export function searchQuestion(q, messages) {
-  if (!follow.test(q)) return q;
-  const prev = messages.findLast(
-    (m) =>
-      m.role === "user" &&
-      !m.file &&
-      !m.private &&
-      !m.error &&
-      !secret.test(m.content),
-  );
-  return prev && prev.content.length + q.length < 490
+  if (!follow.test(q) || secret.test(q) || noWeb.test(q)) return q;
+  // A private turn is a boundary. Never skip it to send an unrelated earlier question.
+  const prev = messages.findLast((m) => m.role === "user");
+  return eligible(prev) &&
+    !prev.localOnly &&
+    !noWeb.test(prev.content) &&
+    prev.content.length + q.length < 490
     ? prev.content + " — " + q
     : q;
 }
@@ -171,6 +168,27 @@ export function instruction(mode) {
 }
 
 // Untrusted model text cannot introduce links or manufacture evidence IDs.
+// Flag only a matching sentence with one different numeric value. Dates, units
+// and scope must otherwise agree. Never pick a winner from conflicting snippets.
+export function conflictingReports(sources) {
+  const seen = new Map();
+  for (const [index, source] of sources.slice(0, 5).entries()) {
+    if (typeof source?.text !== "string") continue;
+    for (const line of source.text
+      .slice(0, 650)
+      .split(/[.!?।۔](?:\s+|$)|\n/u)) {
+      const sentence = line.trim().toLowerCase().replace(/\s+/g, " ");
+      const values = quantities(sentence);
+      if (values.length !== 1 || terms(sentence).length < 4) continue;
+      const frame = sentence.replace(/-?\d+(?:[.,]\d+)*/, "#");
+      const last = seen.get(frame);
+      if (last && last.index !== index && last.value !== values[0])
+        return [last.index + 1, index + 1];
+      seen.set(frame, { index, value: values[0] });
+    }
+  }
+  return null;
+}
 export function synthesisRequest(question, sources) {
   const evidence = sources.slice(0, 5).map(({ text, title, date }, i) => ({
     id: i + 1,

@@ -33,7 +33,7 @@ Section
   WriteUninstaller "$INSTDIR\Remove.exe"
   CreateShortcut "$SMPROGRAMS\OPTIMUS.lnk" "$INSTDIR\OPTIMUS.exe"
   WriteRegStr HKCU "${APPKEY}" "DisplayName" "OPTIMUS Notebook"
-  WriteRegStr HKCU "${APPKEY}" "DisplayVersion" "3.2.0"
+  WriteRegStr HKCU "${APPKEY}" "DisplayVersion" "3.2.1"
   WriteRegStr HKCU "${APPKEY}" "UninstallString" '$\"$INSTDIR\Remove.exe$\"'
   WriteRegDWORD HKCU "${APPKEY}" "NoModify" 1
   WriteRegDWORD HKCU "${APPKEY}" "NoRepair" 1

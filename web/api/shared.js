@@ -76,7 +76,11 @@ export default async function handler(req, res) {
       }
     : {
         provider: c.provider,
-        model: c.model,
+        model:
+          c.reasoningModel &&
+          ["reason", "research", "review"].includes(data.mode)
+            ? c.reasoningModel
+            : c.model,
         mode: data.mode,
         messages: data.messages,
       };

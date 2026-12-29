@@ -1,7 +1,7 @@
 name: Encrypted notebook interoperability
 on:
   push:
-    branches: [preview/intelligence]
+    branches: [main]
     paths:
       - '.github/workflows/notebook-interoperability.yml'
       - 'app/android/*.java'

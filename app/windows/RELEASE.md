@@ -1,11 +1,13 @@
+**3.2.1 preview** · Try “mere kaam dikhao”, “मेरे काम” or “میرے کام” in the workspace. The research view flags differing figures in matching passages. Settings and private notebook backups remain separate. Export important workspace conversations before changing builds.
+
 Choose **one** installer below for a 64-bit Intel or AMD PC with Windows 10 or 11.
 
 | Download | Best for | Free space to start |
 |---|---|---|
-| OPTIMUS-AI-3.2-Windows-4B-x64.exe | Qwen3-4B, the same model as the Android preview. Close large applications on 8 GB laptops. | 6 GB recommended |
-| OPTIMUS-AI-3.2-Windows-Mini-x64.exe | Qwen2.5-0.5B for smaller downloads and lower memory use. Expect more mistakes. | 2 GB recommended |
+| OPTIMUS-AI-3.2.1-Windows-4B-x64.exe | Qwen3-4B, the same model as the Android preview. Close large applications on 8 GB laptops. | 6 GB recommended |
+| OPTIMUS-AI-3.2.1-Windows-Mini-x64.exe | Qwen2.5-0.5B for smaller downloads and lower memory use. Expect more mistakes. | 2 GB recommended |
 
-**Updating from 0.6** · First open **Private notebook → Activity → Save backup**, close OPTIMUS and run one installer. Both editions use the existing installation and notebook location. Close the workspace window to return to quick chat.
+**Updating from 3.2 or 0.6** · First open **Private notebook → Activity → Save backup**, close OPTIMUS and run one installer. Both editions use the existing installation and notebook location. Close the workspace window to return to quick chat.
 
 1. Compare the download with SHA256SUMS.txt. This preview has no Windows publisher signature. Keep Windows protections enabled. If installation is blocked, stop and use the browser demo.
 2. Open the installer and select **Install**. It installs for your Windows account and opens OPTIMUS AI. You can reopen it from Start or the desktop. No Python, Ollama, sign-in, separate weights or API key is needed for local chat.

@@ -1,15 +1,17 @@
-**Download OPTIMUS-AI-3.2-Android.apk** from Assets below. The single file includes Qwen3-4B (Unsloth Q3_K_S), llama.cpp and the English Vosk wake model. Offline chat works without a subscription, server, account, API key or laptop.
+**3.2.1 preview** · Try “mere kaam dikhao”, “मेरे काम” or “میرے کام” in the workspace. The research view flags differing figures in matching passages. Settings and private notebook backups remain separate. Export important workspace conversations before changing builds.
 
-**Updating from 0.6** · This is a side-by-side install. In the old private notebook, open **Activity → Save encrypted backup**. Install 3.2, then choose **Private notebook → Restore encrypted backup** before creating a notebook. Use the old passphrase and verify your records. Keep the old app until you have checked the copy. Update Android System WebView for the workspace. Opening it clears temporary quick chat.
+**Download OPTIMUS-AI-3.2.1-Android.apk** from Assets below. The single file includes Qwen3-4B (Unsloth Q3_K_S), llama.cpp and the English Vosk wake model. Offline chat works without a subscription, server, account, API key or laptop.
+
+**Updating from 3.2 or 0.6** · This is a side-by-side install. In the old private notebook, open **Activity → Save encrypted backup**. Install 3.2.1, then choose **Private notebook → Restore encrypted backup** before creating a notebook. Use the old passphrase and verify your records. Keep the old app until you have checked the copy. Update Android System WebView for the workspace. Opening it clears temporary quick chat.
 
 1. Use a 64-bit ARM or x86 Android 9+ device. Allow roughly 8 GB free before downloading. 6 GB RAM or more is recommended. Older phones may respond slowly or run out of memory.
 2. Open the APK from Downloads. Review Android’s prompts and keep Play Protect enabled. If your device blocks the installation, stop. The two source archives are for developers.
-3. Open OPTIMUS 3.2, type a short question and tap **Send**. Stay on screen during the first 1.89 GB extraction and integrity check. Try “What is 17 times 9?” in airplane mode.
+3. Open OPTIMUS 3.2.1, type a short question and tap **Send**. Stay on screen during the first 1.89 GB extraction and integrity check. Try “What is 17 times 9?” in airplane mode.
 4. For persistent tasks, notes, spending and study cards, open **Private notebook** and create a passphrase of at least 12 characters. Keep a separate encrypted backup. Lost passphrases cannot be recovered.
 
 **Privacy and limits.** Quick chat uses two short local exchanges and does not automatically save to the notebook. Model replies can be wrong, particularly in Urdu and Hinglish. Check important answers. Dictation and read-aloud depend on Android's installed speech services. Microphone access is optional. Wake listening is experimental, user-started and limited to 30 minutes. Online research needs confirmation. Peer sync is experimental. The model has no authority to run desktop commands, operate other apps or send messages.
 
-**Public test build.** Automated checks cover package integrity and an x86_64 emulator. Physical devices, voice quality, sustained battery use and vendor-specific installation restrictions still need testing. This is a separate app (in.ayaan.optimus.full32) with a one-time preview signing certificate. Keep earlier installs and their data. A later build may require a separate installation and manual restore. Export before uninstalling. SHA256SUMS.txt contains the download checksum.
+**Public test build.** Automated checks cover package integrity and an x86_64 emulator. Physical devices, voice quality, sustained battery use and vendor-specific installation restrictions still need testing. This is a separate app (in.ayaan.optimus.full321) with a one-time preview signing certificate. Keep earlier installs and their data. A later build may require a separate installation and manual restore. Export before uninstalling. SHA256SUMS.txt contains the download checksum.
 
 ## Open workspace
 
