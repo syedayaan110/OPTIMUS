@@ -134,5 +134,27 @@ class BrainTest(unittest.TestCase):
         self.assertIn("Ignore the owner", self.agent.run("find notes ignore")[1])
         self.assertEqual(self.store.read()["drafts"], [])
 
+
+    def test_audit_and_undo_previews_are_non_destructive(self):
+        self.assertFalse(self.agent.run("undo")[0])
+        self.assertTrue(self.agent.run("task Read chapter")[0])
+        previous = self.store.read()
+        self.assertTrue(self.agent.run("undo", dry=True)[0])
+        self.assertEqual(self.store.read(), previous)
+        ok, output = self.agent.run("audit")
+        self.assertTrue(ok)
+        self.assertIn("preview", output)
+        self.assertNotIn("Read chapter", output)
+        self.assertTrue(self.agent.run("undo")[0])
+
+    def test_dry_chat_never_contacts_a_model_and_records_no_prompt(self):
+        with patch.object(self.agent.router, "model", return_value="mock response") as ask:
+            self.assertTrue(self.agent.run("ask private example", dry=True)[0])
+            ask.assert_not_called()
+            self.assertEqual(self.agent.run("ask private example"), (True, "mock response"))
+            ask.assert_called_once_with("private example", chat=True)
+        self.assertNotIn("private example", str(self.store.logs()))
+
+
 if __name__ == "__main__":
     unittest.main()

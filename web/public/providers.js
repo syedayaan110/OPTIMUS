@@ -134,3 +134,34 @@ export function savePreferences(
     return false;
   }
 }
+
+// WebGPU can emit hundreds of chunks per second. Repaint at most 25 times
+// per second and always return the complete, cleaned final answer.
+export async function readLocalReply(
+  completion,
+  display,
+  signal,
+  now = () => performance.now(),
+) {
+  let raw = "",
+    painted = "",
+    next = 0;
+  for await (const part of completion) {
+    signal.throwIfAborted();
+    const delta = part.choices?.[0]?.delta?.content;
+    if (typeof delta !== "string" || !delta) continue;
+    raw += delta;
+    if (!display) continue;
+    const time = now();
+    if (time < next) continue;
+    next = time + 40;
+    const text = cleanReply(raw);
+    if (text && text !== painted) display(text);
+    painted = text;
+  }
+  signal.throwIfAborted();
+  const result = cleanReply(raw);
+  if (!result) throw Error("No complete answer. Try a shorter question.");
+  if (result !== painted) display?.(result);
+  return result;
+}

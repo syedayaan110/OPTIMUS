@@ -433,17 +433,36 @@ async function newsIndex(words, signal) {
     })
     .slice(0, 5);
 }
+function newestFirst(a, b) {
+  const parts = (v) => v.replace(/^v/, "").split(".").map(Number);
+  const left = parts(a),
+    right = parts(b);
+  return right[0] - left[0] || right[1] - left[1] || right[2] - left[2];
+}
+
+// Only accelerate a single, unambiguous release question. Keep general search
+// for comparisons, release notes, compatibility, and missing primary data.
+function releaseQuestion(question) {
+  return (
+    /^(?:(?:what(?:'s| is)|show me|tell me) )?(?:the )?(?:(?:latest|current|newest|stable) )?(?:version of )?(?:python|node\.?js)(?: (?:latest|current|newest|stable))?(?: (?:version|release))?[?.!]?$/i.test(
+      question.trim(),
+    ) && /\b(?:version|release|latest|newest|stable|current)\b/i.test(question)
+  );
+}
+
 async function lifecycle(q, w, signal) {
   const python = /\bpython\b/i.test(q),
     slug = python ? "python" : "nodejs",
     subject = python ? "Python" : "Node.js";
   const url = "https://endoflife.date/api/" + slug + ".json";
   const series = await json(url, signal);
-  const row = series.find(
-    (x) =>
-      /^\d+\.\d+\.\d+$/.test(x.latest) &&
-      Date.parse(x.latestReleaseDate) <= Date.now(),
-  );
+  const row = series
+    .filter(
+      (x) =>
+        /^\d+\.\d+\.\d+$/.test(x.latest) &&
+        Date.parse(x.latestReleaseDate) <= Date.now(),
+    )
+    .sort((a, b) => newestFirst(a.latest, b.latest))[0];
   if (!row) return [];
   const version = (python ? "" : "v") + row.latest;
   const text =
@@ -516,7 +535,14 @@ async function versions(q, w, signal) {
   if (/\bnode\.?js\b/i.test(q)) {
     const url = "https://nodejs.org/dist/index.json",
       releases = await json(url, signal);
-    const stable = releases.filter((r) => /^v\d+\.\d+\.\d+$/.test(r.version));
+    const stable = releases
+      .filter(
+        (r) =>
+          /^v\d+\.\d+\.\d+$/.test(r.version) &&
+          (!r.date || Date.parse(r.date) <= Date.now()),
+      )
+      .sort((a, b) => newestFirst(a.version, b.version));
+    if (!stable.length) return [];
     const current = stable[0],
       lts = stable.find((r) => r.lts);
     return source(
@@ -524,9 +550,8 @@ async function versions(q, w, signal) {
       url,
       "Node.js lists " +
         current.version +
-        " as the newest release and " +
-        lts.version +
-        " as the newest LTS release.",
+        " as the newest release" +
+        (lts ? " and " + lts.version + " as the newest LTS release." : "."),
       "Official",
       w,
       current.date,
@@ -807,7 +832,6 @@ export async function research(
       /\b(news|headlines|breaking|today|latest|yesterday|recent|aaj|abhi)\b|تازہ|خبریں|آج/i.test(
         question,
       );
-  const jobs = [];
   const timeSensitive =
     current.test(question) &&
     !/\b(research|historical|study|studies|papers|climate|science)\b/i.test(
@@ -825,6 +849,41 @@ export async function research(
         : "I could not retrieve an hourly forecast for that place and time. Use “weather in London” with one city name for the current hour.",
     };
   }
+  const direct = releaseQuestion(question);
+  if (direct) {
+    const releases = omitCredentials(
+      await collect([
+        versions(question, w, signal),
+        lifecycle(question, w, signal),
+      ]),
+      key,
+      tavily,
+    );
+    if (releases.length) return report(rankSources(releases), question, false);
+  }
+  if (signal.aborted) throw signal.reason;
+  const jobs = searchJobs(question, w, signal, { timeSensitive, news, direct });
+  let providerFailed = false;
+  if (key || tavily)
+    jobs.push(
+      (key
+        ? broad(question, w, signal, key)
+        : tavilySearch(question, w, signal, tavily)
+      ).catch(() => {
+        providerFailed = true;
+        return [];
+      }),
+    );
+  const rows = omitCredentials(await collect(jobs), key, tavily);
+  return report(
+    selectSources(rows, question, w, timeSensitive, news),
+    question,
+    providerFailed,
+  );
+}
+
+function searchJobs(question, w, signal, { timeSensitive, news, direct }) {
+  const jobs = [];
   if (
     /\b(india|indian)\b/i.test(question) &&
     /\b(prime minister|pm)\b/i.test(question)
@@ -858,7 +917,12 @@ export async function research(
         !timeSensitive && !news && !/\b(version|pypi|npm)\b/i.test(question),
       ),
     );
-    if (/\b(version|latest|release|stable|npm|pypi)\b/i.test(question)) {
+    if (
+      !direct &&
+      /\b(version|latest|newest|current|release|stable|npm|pypi)\b/i.test(
+        question,
+      )
+    ) {
       jobs.push(versions(question, w, signal));
       if (
         /\b(python|node\.?js)\b/i.test(question) &&
@@ -914,17 +978,6 @@ export async function research(
     )
       jobs.push(crossref(w, signal), papers(w, signal));
   }
-  let providerFailed = false;
-  if (key || tavily)
-    jobs.push(
-      (key
-        ? broad(question, w, signal, key)
-        : tavilySearch(question, w, signal, tavily)
-      ).catch(() => {
-        providerFailed = true;
-        return [];
-      }),
-    );
   if (news && !/\b(version|npm|pypi|stable|weather)\b/i.test(question)) {
     jobs.push(newsIndex(w, signal));
   }
@@ -940,15 +993,22 @@ export async function research(
           signal,
         ),
       );
-  let results = await collect(jobs);
+  return jobs;
+}
+
+function omitCredentials(results, key, tavily) {
   const credentials = [key, tavily].filter(Boolean);
-  if (credentials.length)
-    results = results.filter(
-      (r) =>
-        ![r.url, r.title, r.text].some((s) =>
-          credentials.some((credential) => s.includes(credential)),
-        ),
-    );
+  return !credentials.length
+    ? results
+    : results.filter(
+        (r) =>
+          ![r.url, r.title, r.text].some((s) =>
+            credentials.some((credential) => s.includes(credential)),
+          ),
+      );
+}
+
+function selectSources(results, question, w, timeSensitive, news) {
   const headlinesOnly = results.filter((r) => r.kind === "Headline only");
   results = results.filter((r) => r.kind !== "Headline only");
   if (
@@ -995,7 +1055,10 @@ export async function research(
     )
   )
     results = headlinesOnly;
-  const sources = rankSources(results);
+  return rankSources(results);
+}
+
+function report(sources, question, providerFailed) {
   return {
     sources,
     reply:

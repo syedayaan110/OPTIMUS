@@ -55,5 +55,70 @@ class EntryTest(unittest.TestCase):
         self.assertEqual(errors("کل صبح", "کل صبح"), (0,2))
         self.assertEqual(errors("Study now", ""), (2,2))
 
+
+
+class LocalModelTest(unittest.TestCase):
+    def test_multiline_reply_and_real_request_without_structured_format(self):
+        router = Router("fast", "")
+        raw = json.dumps({"done": True, "message": {"content": "Line one\nLine two"}}).encode()
+        with patch.object(router.http, "open") as send:
+            send.return_value.__enter__.return_value.read.return_value = raw
+            self.assertEqual(router.model("hello", chat=True), "Line one\nLine two")
+            self.assertNotIn("format", json.loads(send.call_args.args[0].data))
+
+    def test_bad_model_packets_fail_with_a_controlled_error(self):
+        packets = [
+            b"x" * 65537, b"not JSON", b"null", b"[]", b'{"done":false}',
+            b'{"done":true,"message":null}',
+            b'{"done":true,"done_reason":"length","message":{"content":"incomplete"}}',
+            b'{"done":true,"message":{"content":"  "}}',
+            b'{"done":true,"message":{"content":"bad\\u0001text"}}',
+        ]
+        for raw in packets:
+            with self.subTest(raw=raw[:60]), self.assertRaises(ValueError):
+                Router._reply(raw)
+
+    def test_first_model_failure_uses_distinct_local_fallback(self):
+        router = Router("fast", "strong")
+        with patch.object(router, "request", side_effect=[OSError("private-text"), "Answer"]) as ask:
+            with self.assertLogs("optimus.router", level="INFO") as log:
+                self.assertEqual(router.model("Compare two methods", chat=True), "Answer")
+        self.assertEqual([call.args[0] for call in ask.call_args_list], ["strong", "fast"])
+        self.assertNotIn("private-text", str(log.output))
+        self.assertEqual(len(router.history), 2)
+
+    def test_model_failure_keeps_history_unchanged_and_never_retries_same_name(self):
+        router = Router("same", "same")
+        with patch.object(router, "request", return_value="{}") as request:
+            with self.assertRaises(ValueError):
+                router.model("make a plan")
+        request.assert_called_once()
+        self.assertFalse(router.history)
+
+    def test_only_five_completed_chat_turns_are_retained(self):
+        router = Router("fast", "")
+        with patch.object(router, "request", return_value="Answer"):
+            for index in range(8):
+                router.model(f"question {index}", chat=True)
+        self.assertEqual(len(router.history), 10)
+        self.assertEqual(router.history[0]["content"], "question 3")
+        self.assertEqual(len(router._messages("tasks", chat=False)), 2)
+
+    def test_remote_backed_tag_is_rejected_before_network_access(self):
+        router = Router("cloud:demo", "")
+        with patch.object(router.http, "open") as send, self.assertRaises(ValueError):
+            router.model("hello", chat=True)
+        send.assert_not_called()
+
+    def test_interactive_help_and_exit(self):
+        with tempfile.TemporaryDirectory() as home, patch("getpass.getpass", return_value="unit test phrase"):
+            with patch.object(sys, "argv", ["optimus", "--home", home]), redirect_stdout(io.StringIO()) as output:
+                with patch("builtins.input", side_effect=["help", "exit"]):
+                    self.assertEqual(main(), 0)
+                with patch("builtins.input", side_effect=EOFError):
+                    self.assertEqual(main(), 0)
+                self.assertIn("OPTIMUS ready", output.getvalue())
+
+
 if __name__ == "__main__":
     unittest.main()
