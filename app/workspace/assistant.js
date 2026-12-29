@@ -36,11 +36,23 @@ export function intent(raw) {
   );
   if (timer && /focus|timer/i.test(q))
     return { kind: "focus", minutes: Number(timer[1]) };
+  if (
+    /^(?:mere (?:tasks|kaam)(?: dikhao)?|मेरे काम(?: दिखाओ)?|میرے کام(?: دکھاؤ)?)[.?!۔؟]?$/iu.test(
+      q,
+    )
+  )
+    return { kind: "tasks" };
+  if (/^(?:aaj ka plan|आज का प्लान|آج کا منصوبہ)[.?!۔؟]?$/iu.test(q))
+    return { kind: "brief" };
+  if (/^(?:kya yaad hai|क्या याद है|کیا یاد ہے)[.?!۔؟]?$/iu.test(q))
+    return { kind: "memory" };
   const task = q.match(
-    /^(?:\/task|add (?:a )?task|create (?:a )?task|add to my (?:tasks|to-do list))[:\s]+(.+)$/i,
+    /^(?:\/task|kaam jodo|काम जोड़ो|کام شامل کرو|add (?:a )?task|create (?:a )?task|add to my (?:tasks|to-do list))[:\s]+(.+)$/i,
   );
   if (task) return { kind: "task", text: task[1].trim() };
-  const memory = q.match(/^(?:\/remember|remember(?: that)?)[:\s]+(.+)$/i);
+  const memory = q.match(
+    /^(?:\/remember|yaad rakho|याद रखो|یاد رکھو|remember(?: that)?)[:\s]+(.+)$/i,
+  );
   if (memory) return { kind: "remember", text: memory[1].trim() };
   return null;
 }
@@ -103,7 +115,19 @@ export function workspace({ status, getChats, openChat, blocked, sensitive }) {
   try {
     const data = JSON.parse(localStorage.getItem(path));
     if (data && Array.isArray(data.tasks) && Array.isArray(data.memory))
-      state = { ...state, ...data };
+      state = {
+        ...state,
+        name: typeof data.name === "string" ? data.name.slice(0, 60) : "",
+        lang: typeof data.lang === "string" ? data.lang : state.lang,
+        end: Number.isFinite(data.end) ? data.end : 0,
+        share: data.share === true,
+        tasks: data.tasks
+          .filter((t) => typeof t?.text === "string")
+          .slice(-200),
+        memory: data.memory
+          .filter((t) => typeof t?.text === "string" && t.text.length <= 180)
+          .slice(-200),
+      };
   } catch {}
   const dialog = $("toolbox"),
     body = $("toolsBody");
@@ -543,9 +567,9 @@ export function workspace({ status, getChats, openChat, blocked, sensitive }) {
     get language() {
       return state.lang;
     },
-    set language(v) {
+    setLanguage(v) {
       state.lang = v;
-      save();
+      return save();
     },
     preferences: () =>
       state.share

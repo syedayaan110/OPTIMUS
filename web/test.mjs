@@ -479,3 +479,56 @@ test("adaptive routing never retries authorization failures or quota limits", as
     assert.equal(out.status, [401, 403].includes(status) ? 401 : 429);
   }
 });
+
+test("multilingual intent benchmark and local-only instructions", async () => {
+  const { route, searchQuestion } = await import("./public/intelligence.js");
+  const { intent } = await import("./public/assistant.js");
+  for (const [input, expected] of [
+    ["मौसम कैसा है", "research"],
+    ["کل کا موسم", "research"],
+    ["aaj mausam kaisa hai", "research"],
+    ["समझाओ", "reason"],
+    ["compare both", "reason"],
+    ["فرق سمجھاؤ", "reason"],
+    ["आज सर्च मत करो", "direct"],
+    ["abhi web mat use karo", "direct"],
+    ["آج تلاش مت کرو", "direct"],
+    ["पासवर्ड 1234", "private"],
+    ["میرا پاس ورڈ", "private"],
+  ])
+    assert.equal(route(input), expected, input);
+  for (const [input, expected] of [
+    ["mere kaam dikhao", "tasks"],
+    ["मेरे काम", "tasks"],
+    ["میرے کام دکھاؤ", "tasks"],
+    ["یاد رکھو جواب چھوٹا ہو", "remember"],
+    ["याद रखो छोटे उत्तर", "remember"],
+    ["yaad rakho short answers", "remember"],
+    ["آج کا منصوبہ", "brief"],
+  ])
+    assert.equal(intent(input)?.kind, expected, input);
+  const turns = [
+    { role: "user", content: "Delhi weather" },
+    { role: "user", content: "local diary", localOnly: true },
+  ];
+  assert.equal(searchQuestion("और कल?", turns), "और कल?");
+  assert.equal(
+    searchQuestion("اور کل؟", turns.slice(0, 1)),
+    "Delhi weather — اور کل؟",
+  );
+});
+test("matching source language with conflicting figures stays unresolved", async () => {
+  const { conflictingReports } = await import("./public/intelligence.js");
+  const report = (value) => ({
+    text: "The regional railway carried " + value + " passengers daily.",
+  });
+  assert.deepEqual(conflictingReports([report(150), report(170)]), [1, 2]);
+  assert.equal(conflictingReports([report(150), report(150)]), null);
+  assert.equal(
+    conflictingReports([
+      report(150),
+      { text: "The regional railway carried 170 passengers weekly." },
+    ]),
+    null,
+  );
+});

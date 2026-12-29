@@ -176,8 +176,8 @@ Use only a disposable emulator with your own test signing certificate and the ma
 ```sh
 bash checks/android/build.sh
 adb install dist/OptimusCheck.apk
-adb shell am instrument -w in.ayaan.optimus.full32.checks/in.ayaan.optimus.ModelProbe
-adb uninstall in.ayaan.optimus.full32.checks
+adb shell am instrument -w in.ayaan.optimus.full321.checks/in.ayaan.optimus.ModelProbe
+adb uninstall in.ayaan.optimus.full321.checks
 ```
 
 The test opens the launcher, asks for the sum of two and two, observes a reply of 4, stops a second request, creates a disposable notebook and locks and reopens it. Look for `result=ANDROID_FULL_PASS` and `firstAnswerMs`. An instrumentation exit code alone is insufficient. The [CI workflow](../.github/workflows/android-full.yml) builds the two CPU libraries independently and runs the packaged app with Wi-Fi and mobile data disabled on a disposable Android 12 emulator. A physical phone still needs the [device trial](DEVICES.md).

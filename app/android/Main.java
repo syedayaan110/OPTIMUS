@@ -103,7 +103,7 @@ public final class Main extends Activity {
         chip.setLetterSpacing(.10f);
         button(body,"Open workspace",()->{
             if(currentJob!=0){notice("Stop the current reply first.");return;}
-            dialog=new AlertDialog.Builder(this).setTitle("Open OPTIMUS 3.2?")
+            dialog=new AlertDialog.Builder(this).setTitle("Open OPTIMUS 3.2.1?")
                 .setMessage("Quick chat clears. Workspace saves history on this device outside your notebook. It checks for Shared AI online. Check the model before sending. Choose On device for local answers.")
                 .setNegativeButton("Cancel",null).setPositiveButton("Open",(d,w)->{
                     endWake();silence();startActivityForResult(new Intent(this,Workspace.class),WORKSPACE);
@@ -207,7 +207,7 @@ public final class Main extends Activity {
         });
         button(audio,"Read aloud",()->speak(lastReply),false);
         label(body,"No API key or account. First reply unpacks 1.89 GB. Keep this screen open. Answers may be wrong. Two short local exchanges are used for context. Research asks before sending your question online.",13,MUTED);
-        label(body,"3.2  ·  ANDROID PREVIEW",11,GREEN);
+        label(body,"3.2.1  ·  ANDROID PREVIEW",11,GREEN);
     }
     private void generate(EditText input,TextView result){
         String question=input.getText().toString().trim();

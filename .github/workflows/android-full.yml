@@ -1,7 +1,7 @@
 name: Android full preview
 on:
   push:
-    branches: [preview/intelligence]
+    branches: [main]
     paths:
       - 'app/workspace/**'
       - 'app/android/**'
@@ -101,14 +101,14 @@ jobs:
       - name: Install and test offline generation, stop and encrypted notebook
         run: bash app/checks/android/emulator.sh
       - name: Publish the verified public preview
-        if: github.repository == 'syedayaan110/OPTIMUS' && github.ref == 'refs/heads/preview/intelligence' && startsWith(github.event.head_commit.message, 'Publish OPTIMUS 3.2 preview')
+        if: github.repository == 'syedayaan110/OPTIMUS' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Release OPTIMUS 3.2.1 preview')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
           cd app/dist
-          mv OPTIMUS.apk OPTIMUS-AI-3.2-Android.apk
-          sha256sum OPTIMUS-AI-3.2-Android.apk | tee SHA256SUMS.txt
-          gh release create android-v3.2.0-preview1 OPTIMUS-AI-3.2-Android.apk SHA256SUMS.txt \
+          mv OPTIMUS.apk OPTIMUS-AI-3.2.1-Android.apk
+          sha256sum OPTIMUS-AI-3.2.1-Android.apk | tee SHA256SUMS.txt
+          gh release create android-v3.2.1-preview1 OPTIMUS-AI-3.2.1-Android.apk SHA256SUMS.txt \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
-            --title 'OPTIMUS AI for Android · 3.2 preview' --notes-file ../android/RELEASE.md
+            --title 'OPTIMUS AI for Android · 3.2.1 preview' --notes-file ../android/RELEASE.md

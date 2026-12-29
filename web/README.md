@@ -156,3 +156,15 @@ Run these checks from the `web` folder with Node.js 22 or newer. The Python brow
 | Public research | `node smoke.mjs https://optimus-chat.vercel.app` | Sends seven fixed public queries. Without a URL the script uses the local launcher. |
 
 See the [3.2 web and native release checks](../docs/INTELLIGENCE.md#release-checks). Manrope is distributed under [the SIL Open Font License](public/manrope-license.txt).
+
+## 3.2.1 API and release notes
+
+The v3.2.1 endpoints keep their existing paths. `GET /api/shared` returns availability and, when enabled, the provider label, model and configuration version. Set `OPTIMUS_REASONING_MODEL` only when your provider offers a second model you want to use for reasoning, research and review. Direct replies, plans and file questions use the default model. Choose model prices with your provider. The router does not retrieve prices. Keep model secrets in server settings.
+
+Send a same-origin `POST /api/shared` with the returned version in `X-Optimus-Shared`, a kind of `chat`, a mode and an array of user and assistant messages. Refresh configuration after a revision change. Respect HTTP 429 and avoid automatic retries. Check research excerpts against the original sources. Matching sentences with different figures now retain both citations for review.
+
+### Roadmap
+
+- Measure answer correctness on reviewed multilingual questions using a configured provider. Intent tests currently assess routing only.
+- Validate wake, voice, recovery, battery and long offline sessions on Windows and physical Android hardware.
+- Establish a stable signing identity before enabling in-place native upgrades. Keep encrypted backups separate from the device.

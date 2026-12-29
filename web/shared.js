@@ -50,8 +50,9 @@ export function settings(env = process.env) {
     throw Error("Check endpoint");
   const name = provider === "custom" ? new URL(base).hostname : preset.name;
   const model = env.OPTIMUS_MODEL?.trim() || preset.model;
+  const reasoningModel = env.OPTIMUS_REASONING_MODEL?.trim() || "";
   const visionModel = env.OPTIMUS_VISION_MODEL?.trim() || "";
-  for (const id of [model, ...(visionModel ? [visionModel] : [])])
+  for (const id of [model, ...[visionModel, reasoningModel].filter(Boolean)])
     if (
       !validModel(id) ||
       secret.test(id) ||
@@ -73,7 +74,9 @@ export function settings(env = process.env) {
     throw Error("Check quota store");
   // A public version tag prevents an old tab from silently switching providers.
   const version = createHash("sha256")
-    .update(JSON.stringify([provider, base, model, visionModel]))
+    .update(
+      JSON.stringify([provider, base, model, visionModel, reasoningModel]),
+    )
     .digest("hex")
     .slice(0, 20);
   return {
@@ -83,6 +86,7 @@ export function settings(env = process.env) {
     name,
     model,
     visionModel,
+    reasoningModel,
     tokenLimit,
     minute,
     daily,
@@ -93,7 +97,14 @@ export function settings(env = process.env) {
 export function publicSettings(config) {
   if (!config) return { enabled: false };
   const { name, model, visionModel, version } = config;
-  return { enabled: true, name, model, visionModel, version };
+  return {
+    enabled: true,
+    name,
+    model,
+    visionModel,
+    version,
+    ...(config.reasoningModel ? { reasoningModel: config.reasoningModel } : {}),
+  };
 }
 function visitor(req) {
   const address =

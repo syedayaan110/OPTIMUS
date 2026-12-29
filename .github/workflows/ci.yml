@@ -57,6 +57,9 @@ jobs:
         run: |
           python -m pip install 'playwright>=1.48,<2'
           python -m playwright install --with-deps chromium --only-shell
+          cmp public/intelligence.js ../app/workspace/intelligence.js
+          cmp public/assistant.js ../app/workspace/assistant.js
+          python ../app/checks/workspace.py
           python shared_browser_test.py
           HOME="$RUNNER_TEMP" node local.mjs &
           server=$!
@@ -79,10 +82,9 @@ jobs:
           python -m pip install -r requirements.txt 'playwright>=1.48,<2'
           python -m playwright install chromium --only-shell
           python -m unittest -v tests.test_desktop.DesktopTest.test_browser_live_engine_offline_html
-      - name: Get the sources for the published 3.2 client
+      - name: Get the Windows sources from this revision
         uses: actions/checkout@v7
         with:
-          ref: 2f5fb7b38a554d1eb601680cf0745a897d97f55f
           path: native-release
           persist-credentials: false
           sparse-checkout: app/windows
@@ -126,11 +128,10 @@ jobs:
           PY
       - uses: actions/checkout@v7
         with:
-          ref: 2f5fb7b38a554d1eb601680cf0745a897d97f55f
           path: native-release
           persist-credentials: false
           sparse-checkout: app/android
-      - name: Compile and dex the published Android client
+      - name: Compile and dex the current Android client
         working-directory: native-release/app/android
         run: |
           sdk="$ANDROID_HOME/platforms/android-35/android.jar"
@@ -157,3 +158,24 @@ jobs:
         run: |
           python -m pip install pip-audit
           python -m pip_audit -r requirements.txt
+
+  production:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check availability, response shape and latency
+        run: |
+          python - <<'PY'
+          import json, time, urllib.request
+          samples = []
+          for _ in range(3):
+              start = time.monotonic()
+              with urllib.request.urlopen("https://optimus-chat.vercel.app/api/shared", timeout=15) as response:
+                  data = json.load(response)
+                  assert isinstance(data.get("enabled"), bool)
+              samples.append(round(1000 * (time.monotonic() - start)))
+          print("Public endpoint response times (ms)", samples)
+          if sorted(samples)[1] > 5000:
+              raise SystemExit("Median probe time exceeded five seconds")
+          PY
