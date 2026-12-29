@@ -151,4 +151,4 @@ Run these checks from the `web` folder with Node.js 22 or newer. The Python brow
 | Local browser workflows | Start `node local.mjs` separately. Run `python browser_test.py`, `python companion_browser_test.py` and `python routines_browser_test.py`. | Local tasks, consent, model selection, scheduling and screen guidance with test data |
 | Public research | `node smoke.mjs https://optimus-chat.vercel.app` | Sends seven fixed public queries. Without a URL the script uses the local launcher. |
 
-See the [3.2 release checks and earlier native results](../docs/INTELLIGENCE.md#release-checks). Manrope is distributed under [the SIL Open Font License](public/manrope-license.txt).
+See the [3.2 web and native release checks](../docs/INTELLIGENCE.md#release-checks). Manrope is distributed under [the SIL Open Font License](public/manrope-license.txt).

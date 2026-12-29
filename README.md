@@ -8,13 +8,15 @@ OPTIMUS 3.2 helps you research a topic, ask questions about a file and follow up
 
 **Try it without a key.** Ask “What is the latest Node.js version?” Choose **Search** after reviewing the query, then check the release date in a numbered source. You can also type “Add task: revise integration” and open **Daily briefing** to see the task.
 
-For the local app, [download the source ZIP](https://github.com/syedayaan110/OPTIMUS/archive/refs/heads/main.zip), extract it and double-click **Start-OPTIMUS-Chat.cmd** with Node.js 22 or newer installed. Leave the terminal running for scheduled routines to continue after you close the tab.
+For the optional Node.js launcher, [download the source ZIP](https://github.com/syedayaan110/OPTIMUS/archive/refs/heads/main.zip), extract it and double-click **Start-OPTIMUS-Chat.cmd** with Node.js 22 or newer installed. Leave the terminal running for scheduled routines to continue after you close the tab.
 
 [![CI](https://github.com/syedayaan110/OPTIMUS/actions/workflows/ci.yml/badge.svg)](https://github.com/syedayaan110/OPTIMUS/actions/workflows/ci.yml)
 
-**Windows app** · [4B · 1.93 GB](https://github.com/syedayaan110/OPTIMUS/releases/download/windows-v0.6.0-preview1/OPTIMUS-AI-0.6-Windows-4B-x64.exe) · [Mini · 535 MB](https://github.com/syedayaan110/OPTIMUS/releases/download/windows-v0.6.0-preview1/OPTIMUS-AI-0.6-Windows-Mini-x64.exe) · [How to install](docs/WINDOWS_APP.md)
+**Windows 3.2 preview** · [4B · 1.93 GB](https://github.com/syedayaan110/OPTIMUS/releases/download/windows-v3.2.0-preview1/OPTIMUS-AI-3.2-Windows-4B-x64.exe) · [Mini · 535 MB](https://github.com/syedayaan110/OPTIMUS/releases/download/windows-v3.2.0-preview1/OPTIMUS-AI-3.2-Windows-Mini-x64.exe) · [How to install](docs/WINDOWS_APP.md)
 
-[Android preview release](https://github.com/syedayaan110/OPTIMUS/releases/tag/android-v0.6.0-preview1) · [Detailed previous guide](README-previous.md)
+[Android 3.2 preview](https://github.com/syedayaan110/OPTIMUS/releases/tag/android-v3.2.0-preview1) · [Detailed previous guide](README-previous.md)
+
+**Inside the installed apps** · Choose **Open workspace** for Deep think, files, reviewed web search, routines and the model selector. Choose **On device** for the included model. If the host enables Shared AI, the workspace can use it without a personal key. Workspace history is stored locally outside the encrypted notebook.
 
 [Documentation index](docs/INDEX.md) · [Installation](#quick-start-on-windows) · [Architecture](#architecture) · [Verification](#verification-and-limitations) · [Contributing](CONTRIBUTING.md)
 
@@ -31,16 +33,16 @@ For the local app, [download the source ZIP](https://github.com/syedayaan110/OPT
 
 | Edition | Status | Start here |
 | --- | --- | --- |
-| Windows app 0.6 | Offline chat and encrypted notebook. Both unsigned preview installers include a model. | [Downloads and checksums](https://github.com/syedayaan110/OPTIMUS/releases/tag/windows-v0.6.0-preview1) |
+| Windows app 3.2 | Bundled 4B or Mini, encrypted notebook and workspace. Unsigned preview installers. | [Downloads and checksums](https://github.com/syedayaan110/OPTIMUS/releases/tag/windows-v3.2.0-preview1) |
 | Python assistant | Main branch; deterministic tasks, encrypted state, undo and optional Ollama | [Windows setup](#quick-start-on-windows) |
 | Chat 3.2 | Web research, shared or personal chat, Deep think and routines | [Open app](https://optimus-chat.vercel.app) · [Web guide](web/README.md) |
 | Original notebook demo | Historical disposable browser demo; separate from the current web app | [Notebook demo](https://optimus-ayaan.vercel.app/) |
-| Android 0.6 | Experimental prerelease; real-device validation pending | [Android install and verification](docs/ANDROID_APP.md) |
+| Android 3.2 | Bundled 4B, encrypted notebook and workspace. Physical phone tests pending. | [Android install and verification](docs/ANDROID_APP.md) |
 | Local intelligence workspace | Draft development branch; not merged into main | [Draft PR](https://github.com/syedayaan110/OPTIMUS/pull/4) |
 
 ## Quick start on Windows
 
-For the Windows app, [choose one installer](docs/WINDOWS_APP.md), open it and select **Install**. Open **OPTIMUS AI** from Start and send a question. Python, Ollama and API keys are optional for other editions. These installers run independently.
+For the Windows app, [choose one installer](docs/WINDOWS_APP.md), open it and select **Install**. Open **OPTIMUS AI** from Start. Choose **Open workspace** for the full interface. Python, Ollama and API keys are optional for other editions. These installers run independently.
 
 ### Python edition
 
@@ -86,11 +88,11 @@ Open `http://127.0.0.1:8787`. Browser history uses unencrypted localStorage. On-
 
 ## Android
 
-[Download experimental APK (1.94 GB)](https://github.com/syedayaan110/OPTIMUS/releases/download/android-v0.6.0-preview1/OPTIMUS-AI-0.6-Android.apk) · [Release notes and checksum](https://github.com/syedayaan110/OPTIMUS/releases/tag/android-v0.6.0-preview1)
+[Download experimental APK (1.94 GB)](https://github.com/syedayaan110/OPTIMUS/releases/download/android-v3.2.0-preview1/OPTIMUS-AI-3.2-Android.apk?download=1) · [Release notes and checksum](https://github.com/syedayaan110/OPTIMUS/releases/tag/android-v3.2.0-preview1)
 
-[Installation guide](docs/ANDROID_APP.md) · [Android source](https://github.com/syedayaan110/OPTIMUS/tree/android-v0.6.0-preview1/app/android)
+[Installation guide](docs/ANDROID_APP.md) · [Android source](https://github.com/syedayaan110/OPTIMUS/tree/android-v3.2.0-preview1/app/android)
 
-Keep any older preview installed and back up its notebook. Android 0.6 has a separate package and preview signature. Physical-device performance remains unverified.
+In the old app choose **Private notebook → Stats (Activity) → Save encrypted backup**. In 3.2 choose **Restore encrypted backup** before creating a new notebook. Keep the old app until you verify the copy. Android 3.2 has a separate package and preview signature. Physical-device performance remains unverified.
 
 ## Architecture
 
@@ -109,9 +111,9 @@ Keep any older preview installed and back up its notebook. Android 0.6 has a sep
 
 - [Web 3.2 CI](https://github.com/syedayaan110/OPTIMUS/actions/runs/52309852685) passed the Python and Node.js jobs. The web suite passed 86 tests. [Two browser profiles](web/shared_browser_test.py) exercised the shared route with a simulated provider.
 - [Seven public research checks](web/smoke.mjs) passed on 28 December 2026. [The verification report](docs/INTELLIGENCE.md#release-checks) separates live lookups from model tests.
-- [Windows installer tests](https://github.com/syedayaan110/OPTIMUS/actions/runs/50279143212) passed on Windows Server 2025 for both editions. Physical laptop trials remain open.
+- [Windows installer tests](https://github.com/syedayaan110/OPTIMUS/actions/runs/52468653161) passed on Windows Server 2025 for both editions. Physical laptop trials remain open.
 - [Windows device status](evidence/device-gate-status.txt): physical device gate pending.
-- [Android emulator checks](https://github.com/syedayaan110/OPTIMUS/actions/runs/50279988016): emulator evidence is not real-device validation.
+- [Android emulator checks](https://github.com/syedayaan110/OPTIMUS/actions/runs/52468653123) covered the package, offline model, workspace launch, encrypted notebook and research. Physical phone tests remain open.
 - [Threat model](docs/threat-model.md): privacy and permission limits. No claims of unrestricted autonomous control or production security.
 
 <img src="assets/saiyan-divider.svg" width="100%" alt="Seven Dragon Balls section divider">

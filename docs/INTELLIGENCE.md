@@ -1,4 +1,4 @@
-# OPTIMUS intelligence release · 28 December 2026
+# OPTIMUS intelligence release · 29 December 2026
 
 [Open OPTIMUS](https://optimus-chat.vercel.app) · [Setup](../web/README.md) · [3.2 source](https://github.com/syedayaan110/OPTIMUS/tree/f8f1e38d24d1e3ff7cb107496f49ecff0758ee5d/web) · [Earlier code review](https://github.com/syedayaan110/OPTIMUS/pull/8)
 
@@ -6,7 +6,7 @@
 
 Chat 3.2 adds a server-configured model for public visitors. When the host enables it, visitors can ask questions without an individual account or key. Chat history remains local to each browser profile. The host’s quota is shared.
 
-The [earlier release](https://github.com/syedayaan110/OPTIMUS/blob/70e4600dafad7f706fe1060a6e2d25d8e35d0769/docs/INTELLIGENCE.md) documented the previous research engine and native tests. Windows and Android previews retain separate versions, source tags and device requirements.
+The [earlier release](https://github.com/syedayaan110/OPTIMUS/blob/70e4600dafad7f706fe1060a6e2d25d8e35d0769/docs/INTELLIGENCE.md) documented the previous research engine and native tests. The standalone [Windows](WINDOWS_APP.md) and [Android](ANDROID_APP.md) 3.2 previews package the workspace alongside quick chat. They share the hosted endpoints and keep separate local history. The bundled models are unchanged.
 
 | Stage | Implementation and risk | Verification and status |
 |---|---|---|
@@ -30,7 +30,7 @@ The [earlier release](https://github.com/syedayaan110/OPTIMUS/blob/70e4600dafad7
 
 ## Release checks
 
-The first four rows describe the 28 December checks for web 3.2. Earlier Python, browser, Ollama and native results follow for comparison.
+The first four rows describe the 28 December checks for web 3.2. The 29 December native results follow the earlier Python, browser and Ollama checks.
 
 | Test | Result | Scope |
 |---|---|---|
@@ -43,15 +43,16 @@ The first four rows describe the 28 December checks for web 3.2. Earlier Python,
 | [Earlier live checks](../web/smoke.mjs) | 7/7 passed in one production run | Python and Node releases, MDN, sleep and memory research, an outdated release claim, a Lucknow forecast and an unknown topic. This checks response structure and evidence availability. |
 | Earlier production browser | Passed | Mobile viewport, deterministic 17 × 9, approved search, two release listings and a clickable source. Live queries also checked npm metadata and public office records. |
 | Ollama on a Linux CPU | Passed with limitations | Qwen3 0.6B answered a factual question, a follow-up, a spending question and a CSV question. One attempted research synthesis failed citation checks and the app displayed extracts. Larger models can still fail these checks. |
-| [Windows installers](https://github.com/syedayaan110/OPTIMUS/actions/runs/50279143212) | Passed | Two model packages on Windows Server 2025. Tested launch, local inference, cancellation, a live research link, transfer controls, encrypted storage, unlock and removal. Physical Windows 10/11 testing remains open. |
-| [Android preview](https://github.com/syedayaan110/OPTIMUS/actions/runs/50279988016) | Emulator checks passed | ARM64 and x86_64 builds, APK verification, a browser-generated encrypted transfer and an Android round trip. The x86_64 emulator generated offline, cancelled work and locked and reopened a notebook. A separate online pass received live research with a citation. The first offline answer took 49.7 s on the emulator including model preparation. Physical ARM64 testing remains open. |
-| [Notebook interoperability](https://github.com/syedayaan110/OPTIMUS/actions/runs/50281030110) | Passed | The JVM and desktop JavaScript exchanged an encrypted backup and verified changes. A Java phone client and C# desktop host exercised the sync protocol over loopback, including wrong keys, tampering, replay, ties, edits, duplicate delivery, stale saves, deletion and stop. |
+| [Packaged workspace UI](https://github.com/syedayaan110/OPTIMUS/blob/preview/intelligence/app/checks/workspace.py) | Passed in Chromium | Desktop and mobile widths, local reply and cancellation, search approval, evidence rendering and two-pass shared chat. Host and API responses simulated in this test. |
+| [Windows installers](https://github.com/syedayaan110/OPTIMUS/actions/runs/52468653161) | Passed | Two model packages on Windows Server 2025. Tested workspace startup, local inference in quick chat and workspace, routine and Deep think controls, cancellation, a live research link, transfer controls, encrypted storage, unlock and removal. Physical Windows 10/11 testing remains open. |
+| [Android preview](https://github.com/syedayaan110/OPTIMUS/actions/runs/52468653123) | Emulator checks passed | ARM64 and x86_64 builds, APK verification, a browser-generated encrypted transfer and an Android round trip. The x86_64 emulator generated offline, cancelled work and locked and reopened a notebook. A separate online pass received live research with a citation. It also opened the packaged workspace offline and checked the Android bridge. The first offline answer took 32.5 seconds including model preparation. Physical ARM64 testing remains open. |
+| [Notebook interoperability](https://github.com/syedayaan110/OPTIMUS/actions/runs/52468653138) | Passed | The JVM and desktop JavaScript exchanged an encrypted backup and verified changes. A Java phone client and C# desktop host exercised the sync protocol over loopback, including wrong keys, tampering, replay, ties, edits, duplicate delivery, stale saves, deletion and stop. |
 
 Run `npm test` inside the web folder. To check the public site, run `node smoke.mjs https://optimus-chat.vercel.app`. Omitting the URL targets the local launcher. The [web guide](../web/README.md#verification) explains how to reproduce the visitor and local browser checks.
 
 ## Latency and cost
 
-The Windows runner answered a one-digit calculation in 1.30 s on Mini and 5.07 s on 4B. A separate Ollama API run with Qwen3 0.6B took 2.89 s for a short fact, 10.66 s for a spending problem with reasoning and 0.89 s for a document lookup. A cold browser-to-Ollama turn took 6.29 s. These are observations from individual test runs. No sub-three-second median or overall accuracy target has been established on the owner's hardware.
+On the 3.2 Windows runner, a one-digit quick chat answer took 1.02 seconds on Mini and 3.04 seconds on 4B. A separate Ollama API run with Qwen3 0.6B took 2.89 s for a short fact, 10.66 s for a spending problem with reasoning and 0.89 s for a document lookup. A cold browser-to-Ollama turn took 6.29 s. These are observations from individual test runs. No sub-three-second median or overall accuracy target has been established on the owner's hardware.
 
 | Component | Estimated incremental monthly cost | Assumptions |
 |---|---|---|
