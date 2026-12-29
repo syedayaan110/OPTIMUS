@@ -9,3 +9,5 @@ This development branch is for one owner. Keep both local servers on loopback. D
 ## Shared service
 
 The hosted web service is public. Use a dedicated provider key with a spending cap. Configure the shared quota store for limits across server instances. Rotate a disclosed key at its provider and redeploy. Never upload a signing key or model token to a repository. Browser preferences and chat history are stored separately from the encrypted notebook. Disable preference sharing on a shared device and clear local data before handing it over.
+
+The free hosted model requires approval in each new browser session. The deployment identity is sent only to the Vercel AI Gateway endpoint. The provider logs prompts and replies. Avoid confidential data. The local notebook and personal model modes remain separate.

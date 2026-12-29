@@ -1,6 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { settings, publicSettings, limiter } from "./shared.js";
+import {
+  requestSettings,
+  settings,
+  publicSettings,
+  limiter,
+} from "./shared.js";
 import shared from "./api/shared.js";
 import chat from "./api/chat.js";
 import { secret, instruction } from "./public/intelligence.js";
@@ -16,6 +21,9 @@ const msg = {
 const origin = "https://optimus.test";
 function env(t, config = base) {
   const names = [
+    "VERCEL",
+    "OPTIMUS_FREE_GATEWAY",
+    "VERCEL_OIDC_TOKEN",
     "OPTIMUS_PROVIDER",
     "OPTIMUS_MODEL",
     "OPTIMUS_REASONING_MODEL",
@@ -346,4 +354,55 @@ test("owner can reserve a second model for research and reasoning", async (t) =>
     "deep-fixture",
     "deep-fixture",
   ]);
+});
+
+test("hosted free chat is opt-in, pins the provider and keeps project identity private", async (t) => {
+  const token = "test.header.signature";
+  const options = {
+    VERCEL: "1",
+    OPTIMUS_FREE_GATEWAY: "1",
+    OPTIMUS_PROVIDER: "custom",
+    OPTIMUS_SHARED_BASE_URL: "https://example.invalid",
+    OPTIMUS_MODEL: "wrong",
+    OPTIMUS_VISION_MODEL: "wrong",
+    OPTIMUS_REASONING_MODEL: "wrong",
+  };
+  env(t, options);
+  const request = {
+    headers: { "x-vercel-oidc-token": token, "x-optimus-consent-ui": "1" },
+  };
+  assert.equal(requestSettings({ ...request, optimusLocal: true }), null);
+  assert.equal(requestSettings({ headers: {} }), null);
+  assert.equal(
+    requestSettings(request, { ...options, OPTIMUS_SHARED_ENABLED: "0" }),
+    null,
+  );
+  assert.equal(
+    requestSettings(request, {
+      ...base,
+      ...{ VERCEL: "1", OPTIMUS_FREE_GATEWAY: "1" },
+    }).provider,
+    "groq",
+  );
+  const status = await invoke(null, request.headers, "GET");
+  assert.equal(status.body.logsPrompts, true);
+  assert.equal(status.body.model, "nvidia/nemotron-3.5-lightning-free");
+  assert.equal(status.body.visionModel, "");
+  assert.ok(!JSON.stringify(status).includes(token));
+  const hdr = { ...request.headers, "x-optimus-shared": status.body.version };
+  assert.equal((await invoke(msg, hdr)).code, 403);
+  const calls = [];
+  t.mock.method(globalThis, "fetch", async (url, opts) => {
+    calls.push(url);
+    assert.equal(opts.headers.Authorization, "Bearer " + token);
+    assert.equal(JSON.parse(opts.body).model, status.body.model);
+    assert(!opts.body.includes(token));
+    return Response.json({ choices: [{ message: { content: "Test reply" } }] });
+  });
+  const answer = await invoke(msg, {
+    ...hdr,
+    "x-optimus-consent": "nvidia-logging-v1",
+  });
+  assert.equal(answer.body.reply, "Test reply");
+  assert.deepEqual(calls, ["https://ai-gateway.vercel.sh/v1/chat/completions"]);
 });

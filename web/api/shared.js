@@ -1,4 +1,4 @@
-import { settings, publicSettings, limiter } from "../shared.js";
+import { requestSettings, publicSettings, limiter } from "../shared.js";
 import { handleChat } from "./chat.js";
 import { handleVision } from "./vision.js";
 
@@ -17,11 +17,20 @@ export default async function handler(req, res) {
     return fail(403, "Open the OPTIMUS site.");
   let c;
   try {
-    c = settings();
+    c = requestSettings(req);
   } catch {
     return fail(503, "Shared AI setup is incomplete. Try a personal engine.");
   }
-  if (req.method === "GET") return res.status(200).json(publicSettings(c));
+  if (req.method === "GET") {
+    // Previously packaged clients have no consent UI. Keep their local engine active.
+    if (
+      c?.logsPrompts &&
+      req.headers["sec-fetch-site"] === "same-origin" &&
+      req.headers["x-optimus-consent-ui"] !== "1"
+    )
+      return res.status(200).json({ enabled: false });
+    return res.status(200).json(publicSettings(c));
+  }
   if (!c) return fail(503, "Shared AI is offline. Try a personal engine.");
   const origin = (req.optimusLocal ? "http://" : "https://") + req.headers.host;
   if (
@@ -34,6 +43,11 @@ export default async function handler(req, res) {
     return fail(
       409,
       "The shared model changed. Refresh and review your model settings.",
+    );
+  if (c.logsPrompts && req.headers["x-optimus-consent"] !== "nvidia-logging-v1")
+    return fail(
+      403,
+      "Open the updated web app to review NVIDIA’s data policy before sending.",
     );
   let data;
   try {

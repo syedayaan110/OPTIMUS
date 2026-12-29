@@ -87,7 +87,12 @@ export function modelRequest(config, messages, mode, adaptive) {
       throw Error("Shared AI is unavailable. Refresh to retry.");
     return {
       path: "shared",
-      headers: { "X-Optimus-Shared": shared.version },
+      headers: {
+        "X-Optimus-Shared": shared.version,
+        ...(shared.logsPrompts && config.approvedVersion === shared.version
+          ? { "X-Optimus-Consent": "nvidia-logging-v1" }
+          : {}),
+      },
       body: { ...body, kind: "chat" },
     };
   }
