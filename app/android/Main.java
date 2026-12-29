@@ -198,7 +198,7 @@ public final class Main extends Activity {
         });
         button(audio,"Read aloud",()->speak(lastReply),false);
         label(body,"No API key or account. First reply unpacks 1.89 GB. Keep this screen open. Answers may be wrong. Two short local exchanges are used for context. Research asks before sending your question online.",13,MUTED);
-        label(body,"0.6  ·  ANDROID PREVIEW",11,GREEN);
+        label(body,"3.2  ·  ANDROID PREVIEW",11,GREEN);
     }
     private void generate(EditText input,TextView result){
         String question=input.getText().toString().trim();

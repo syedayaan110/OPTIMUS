@@ -3,6 +3,7 @@ on:
   push:
     branches: [preview/intelligence]
     paths:
+      - 'app/workspace/**'
       - 'app/windows/**'
       - 'app/web/**'
       - 'app/checks/**'
@@ -45,10 +46,10 @@ jobs:
       - name: Verify installed UI, model, cancellation, encrypted notebook and uninstall
         run: python -u app/checks/installed.py
       - name: Publish both installers after successful tests
-        if: github.repository == 'syedayaan110/OPTIMUS' && github.ref == 'refs/heads/preview/intelligence' && startsWith(github.event.head_commit.message, 'Publish OPTIMUS 0.6 preview')
+        if: github.repository == 'syedayaan110/OPTIMUS' && github.ref == 'refs/heads/preview/intelligence' && startsWith(github.event.head_commit.message, 'Publish OPTIMUS 3.2 preview')
         working-directory: app/dist
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create windows-v0.6.0-preview1 OPTIMUS-AI-0.6-Windows-4B-x64.exe OPTIMUS-AI-0.6-Windows-Mini-x64.exe SHA256SUMS.txt --repo "$env:GITHUB_REPOSITORY" --target "$env:GITHUB_SHA" --prerelease --title 'OPTIMUS AI for Windows · 0.6 preview' --notes-file ../windows/RELEASE.md
+          gh release create windows-v3.2.0-preview1 OPTIMUS-AI-3.2-Windows-4B-x64.exe OPTIMUS-AI-3.2-Windows-Mini-x64.exe SHA256SUMS.txt --repo "$env:GITHUB_REPOSITORY" --target "$env:GITHUB_SHA" --prerelease --title 'OPTIMUS AI for Windows · 3.2 preview' --notes-file ../windows/RELEASE.md

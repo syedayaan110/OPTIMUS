@@ -47,7 +47,7 @@ adb install --no-incremental --streaming app/dist/OPTIMUS.apk
 adb install --no-incremental app/dist/OptimusCheck.apk
 adb shell svc wifi disable
 adb shell svc data disable
-timeout 490 adb shell am instrument -w in.ayaan.optimus.full06.checks/in.ayaan.optimus.ModelProbe | tee "$RUNNER_TEMP/probe.log"
+timeout 490 adb shell am instrument -w in.ayaan.optimus.full32.checks/in.ayaan.optimus.ModelProbe | tee "$RUNNER_TEMP/probe.log"
 grep -q 'result=ANDROID_FULL_PASS' "$RUNNER_TEMP/probe.log"
 # Restore network only after proving bundled generation without connectivity.
 adb shell svc data enable
@@ -56,5 +56,5 @@ for i in {1..20}; do
   if adb shell dumpsys connectivity | grep 'VALIDATED' >/dev/null; then break; fi
   sleep 2
 done
-timeout 120 adb shell am instrument -w -e online yes in.ayaan.optimus.full06.checks/in.ayaan.optimus.ModelProbe | tee "$RUNNER_TEMP/online.log"
+timeout 120 adb shell am instrument -w -e online yes in.ayaan.optimus.full32.checks/in.ayaan.optimus.ModelProbe | tee "$RUNNER_TEMP/online.log"
 grep -q 'result=ANDROID_RESEARCH_PASS' "$RUNNER_TEMP/online.log"
