@@ -14,7 +14,7 @@ The Android 0.5 preview runs offline without an API key. Use a 64-bit ARM or x86
 
 **[Try OPTIMUS in your browser](https://optimus-ayaan.vercel.app/)** &nbsp; · &nbsp; [Leave a review](https://github.com/syedayaan110/OPTIMUS/issues/2) &nbsp; · &nbsp; [Report a bug](https://github.com/syedayaan110/OPTIMUS/issues/new?template=bug_report.yml) &nbsp; · &nbsp; [Browse the demo code](https://github.com/syedayaan110/OPTIMUS/tree/1fb165c2b2ce718ae0a60b563b84d1eddc7f04e5/demo)
 
-I’m [Ayaan Hasan](https://github.com/syedayaan110). I created OPTIMUS to keep track of coursework, notes and everyday spending in one place. I want to be able to type one line between classes, see exactly what will change and undo the whole thing if I get it wrong.
+I’m [Syed Ayaan](https://github.com/syedayaan110). I started OPTIMUS to keep track of coursework, notes and everyday spending in one place. I want to be able to type one line between classes, see exactly what will change and undo the whole thing if I get it wrong.
 
 My goal is to build the best personal assistant I can for everyday work on a phone and laptop. **The notebook is open for testing.** I’m working on making offline answers faster on Android, checking voice controls in real rooms and keeping two devices in sync when the connection drops.
 
@@ -60,7 +60,7 @@ The Linux suite passed 34 tests with one Windows-only skip. I’m keeping the de
 - **Python.** [18 tests passed and one Windows test was skipped](https://github.com/syedayaan110/OPTIMUS/actions/runs/49050002330). One test includes 20 scripted outcomes, with 17 completions and three expected refusals.
 - **Language.** The [seven-category classifier](https://github.com/syedayaan110/OPTIMUS/blob/1fb165c2b2ce718ae0a60b563b84d1eddc7f04e5/app/training/README.md) matched 7,903 of 8,853 held-out English, Hindi and Urdu text requests (89.27%). That figure measures intent classification. Voice accuracy and end-to-end task completion need separate tests.
 
-I set the direction for OPTIMUS and use AI coding tools to help with implementation, debugging, tests and documentation. The [training notes](https://github.com/syedayaan110/OPTIMUS/blob/1fb165c2b2ce718ae0a60b563b84d1eddc7f04e5/app/training/README.md#data-and-attribution) credit Amazon MASSIVE and SLURP. The native experiments use a pretrained Qwen model.
+My aim was to check how well the app understood everyday commands in more than one language. The [training notes](https://github.com/syedayaan110/OPTIMUS/blob/1fb165c2b2ce718ae0a60b563b84d1eddc7f04e5/app/training/README.md#data-and-attribution) credit Amazon MASSIVE and SLURP. The native experiments use a pretrained Qwen model.
 
 [Reviewer guide](docs/reviewer-guide.md) · [Architecture and costs](docs/architecture.md) · [Threat model](docs/threat-model.md) · [Test plan](#test-plan-and-evidence) · [Windows device checklist](evidence/device-gate-status.txt)
 
