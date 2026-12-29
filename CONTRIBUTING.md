@@ -1,9 +1,15 @@
-# Contributing to OPTIMUS
+# Contributing and reporting issues
 
-Start with a [review](https://github.com/syedayaan110/OPTIMUS/issues/2) or a [small reproducible bug](https://github.com/syedayaan110/OPTIMUS/issues/new?template=bug_report.yml). Please use fictional data. For security issues read [SECURITY.md](SECURITY.md).
+[Project overview](README.md) · [Report a bug](https://github.com/syedayaan110/OPTIMUS/issues/new?template=bug_report.yml) · [Security reporting](SECURITY.md)
 
-Work on a branch. Include the affected edition, before and after behaviour and a focused regression test. Keep input from files, websites and models outside the tool authority boundary. Do not include real vaults, API tokens, downloaded weights, raw datasets, signing material or generated installation packages. Identify third-party origins and terms. Keep the portable and real-device evidence separate.
+Please open an issue describing the behavior, expected result, environment and minimal reproduction before proposing a substantial change. Use fictional data and redact credentials, private paths, logs and personal information.
 
-[Run the portable checks](docs/next/TEST_REPORT.md#reproduce) · [Check target hardware](docs/next/FIELD_TRIAL.md)
+- For Python behavior, use the disposable demo and portable tests described in the [reviewer guide](docs/reviewer-guide.md).
+- For Chat 3.2, run `npm test` in `web/`. For shared access changes, run the [two-profile browser check](web/README.md#verification) with port 8787 free. Report simulated replies, live search and live provider calls separately.
+- Include the selected engine, the failure message and whether the problem persists in a clean profile. Never include a key, authorization header, environment dump or conversation export.
+- For the local workspace, follow the [portable checks](docs/next/TEST_REPORT.md#reproduce). For Android and Windows, use the [native app guide](app/README.md) and [hardware checks](docs/next/FIELD_TRIAL.md). Identify the device and report emulator and physical hardware results separately.
+- Work on a branch. Name the affected edition, describe the behaviour before and after the change, and add a focused regression test. State what remains unverified.
+- Treat content from files, websites and model replies as data. Keep approval checks in place for actions.
+- Leave private notebooks, downloaded weights, raw datasets, signing material and built installers out of commits. Attribute third-party components and retain their licence notices.
 
-A public source repository does not by itself grant a redistribution licence. An explicit project licence is still an owner decision. Third-party components keep their own terms.
+These guidelines describe issue reporting and review. They do not grant a new software license or change existing rights.

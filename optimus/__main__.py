@@ -4,6 +4,7 @@ import os
 import sys
 from pathlib import Path
 from .core import Assistant
+from .chat_input import route_input
 from .store import Store
 
 HELP = """Offline commands
@@ -14,8 +15,7 @@ HELP = """Offline commands
   draft Dear Professor, ...             list drafts
   prepare my week / show week           audit / undo
   dry task Practice slicing             exit
-Chain commands with a space on each side of &&. Use ask followed by a
-question for a configured local LLM. Type personal text interactively."""
+Chain commands with a space on each side of &&. Normal questions go to the local LLM. Use plan: for an explicit model plan. Type personal text interactively."""
 def default_home():
     return Path(os.getenv("LOCALAPPDATA", str(Path.home()))) / "OptimusBrain"
 
@@ -42,7 +42,7 @@ def main():
                 ok, result = True, HELP
             else:
                 dry = cmd.lower().startswith("dry ")
-                ok, result = agent.run(cmd[4:] if dry else cmd, dry=dry, approve=confirm)
+                ok, result = agent.run(cmd[4:] if dry else route_input(cmd), dry=dry, approve=confirm)
             print(result)
             if args.command is not None:
                 return 0 if ok else 2

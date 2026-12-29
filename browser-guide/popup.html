@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>OPTIMUS · Tab guide</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header>
+      <img src="icon.png" width="34" alt="" /><b>OPTIMUS</b
+      ><small>Tab guide</small>
+    </header>
+    <p id="host"></p>
+    <label for="cmd">What should I do here?</label>
+    <textarea
+      rows="3"
+      id="cmd"
+      placeholder="Type Python into Search then highlight Filters"
+      maxlength="420"
+    ></textarea>
+    <div class="buttons">
+      <button id="voice">Dictate</button
+      ><button id="preview">Show target</button>
+    </div>
+    <div id="progress" role="status"></div>
+    <div id="options"></div>
+    <div class="buttons">
+      <button id="stop">Stop</button
+      ><button id="approve" hidden>Approve step</button>
+    </div>
+    <details>
+      <summary>What can I say?</summary>
+      <p>
+        Try “highlight Search”, “scroll down”, “click Next” or “type optics into
+        Search”. Join up to six steps with “then”.
+      </p>
+      <p>
+        Every step needs your click. Moving to a different page ends the
+        sequence. Escape cancels. No automatic form submission. Typing on a site
+        may trigger its own suggestions or autosave.
+      </p>
+    </details>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

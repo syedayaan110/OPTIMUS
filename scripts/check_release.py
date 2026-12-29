@@ -2,6 +2,7 @@
 
 import re
 import subprocess
+import zlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -36,7 +37,28 @@ def inspect(path: Path, raw: bytes) -> bool:
         or path.name.startswith(".env.")
     ):
         return False
-    if b"\x00" in raw[:8192]:
+    if path.suffix.lower() == ".png":
+        # Verify the web icons and guide screenshots before allowing binary data.
+        if not raw.startswith(b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR"):
+            return False
+        pos = 8
+        image = False
+        while pos + 12 <= len(raw):
+            end = pos + 8 + int.from_bytes(raw[pos : pos + 4], "big")
+            if end + 4 > len(raw):
+                return False
+            chunk = raw[pos + 4 : end]
+            if zlib.crc32(chunk) != int.from_bytes(raw[end : end + 4], "big"):
+                return False
+            if any(re.search(pattern, chunk[4:]) for pattern in PATTERNS):
+                return False
+            pos = end + 4
+            if chunk[:4] == b"IDAT":
+                image = True
+            if chunk[:4] == b"IEND":
+                return image and chunk == b"IEND" and pos == len(raw)
+        return False
+    elif b"\x00" in raw[:8192]:
         return path.suffix.lower() in {".webp", ".woff2"}
     return not any(re.search(pattern, raw) for pattern in PATTERNS)
 
