@@ -1,0 +1,59 @@
+@font-face{font-family:Inter;src:url(inter.woff2)}
+@font-face{font-family:Noto;src:url(noto-sans-arabic.woff2)}
+:root{color-scheme:dark;--bg:#0c1118;--card:#151d29;--muted:#a2b3c8;--teal:#70edc6;--rule:#2b3749}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:radial-gradient(ellipse at 80% -25%,#153c42,transparent 60%),var(--bg);color:#f4f6fe;font:15px/1.55 Inter,Noto,sans-serif;min-height:100vh;overflow-wrap:anywhere}
+header,.brand,.row,.right,nav,.chips,.buttons{display:flex;align-items:center;flex-wrap:wrap}
+header,main{max-width:840px;margin:auto;padding:20px}
+header,.row{justify-content:space-between}
+header{border-bottom:1px solid var(--rule)}
+.brand{font-size:14px;font-weight:bold;letter-spacing:3px}
+.mark{display:inline-block;border:4px solid var(--teal);width:24px;height:24px;transform:rotate(32deg);border-radius:8px 12px;margin-right:12px}
+.right small:before{content:'● ';color:var(--teal)}
+.right button{margin-left:12px}
+small,span,p,label,summary{color:var(--muted)}
+h1,h2{line-height:1.18;letter-spacing:-.04em;margin:.45em 0}
+h1{font-size:clamp(29px,5vw,42px)}
+h2{font-size:20px}
+.eyebrow{font-size:11px;letter-spacing:2px;color:var(--teal);font-weight:bold;margin:1.6em 0 .5em}
+#gate{max-width:425px;margin:0 auto;padding-bottom:45px}
+.orb{width:106px;height:100px;position:relative;margin:15px 0 10px}
+.orb i{position:absolute;width:72px;height:72px;top:14px;left:10px;border-radius:40%;border:2px solid var(--teal);box-shadow:0 0 22px #47ecc42b}
+.orb i:nth-child(2){transform:rotate(22deg);border-color:#47b79e}
+.orb i:nth-child(3){transform:rotate(45deg);border-color:#4b959f}
+.orb i:nth-child(4){transform:rotate(68deg);border-color:#7d9ee8}
+button,input,textarea,select{border-radius:12px;border:1px solid var(--rule);background:var(--card);color:inherit;font:inherit}
+input:not([type=checkbox]),textarea{display:block;width:100%;font-size:16px;min-height:48px;margin:5px 0 16px;padding:12px}
+input[type=checkbox]{accent-color:var(--teal);width:18px;height:18px;vertical-align:middle}
+button,select,summary{cursor:pointer;padding:9px 14px;min-height:43px;font-size:14px}
+button:hover,button.active{color:var(--teal);border-color:var(--teal)}
+button.primary{color:#092620;background:var(--teal);font-weight:bold}
+button:disabled{opacity:.38;cursor:default}
+.wide{width:100%;min-height:50px}
+#restore,details{border-top:1px solid var(--rule);margin-top:24px;padding-top:16px}
+:focus-visible{outline:2px solid #7aa8f9;outline-offset:2px}
+nav{padding-bottom:12px}
+nav button{background:none;border-color:transparent;padding:8px 12px}
+nav button.active{background:#123831;border-color:transparent}
+.entry small,#stats,#accuracy,#overview,#result,.entry strong,.step{white-space:pre-wrap}
+.panel,#result,#compose{border:1px solid var(--rule);background:var(--card);padding:16px;border-radius:18px;margin:14px 0}
+#result{background:#102a29;border-color:#27635c;max-height:300px;overflow:auto}
+#command{padding:0;border:none;resize:vertical}
+#compose span{font-size:12px}
+#learning{display:block;margin:15px 0}
+.entry,.step,.log{margin:8px 0;padding:12px 0;border-bottom:1px solid var(--rule)}
+.entry strong{display:block;font-size:16px;margin:5px 0;font-weight:400}
+.entry small{color:var(--teal)}
+.chips,.buttons{margin:8px 0 16px}
+.chips button,.buttons button,#guide button{margin:4px 6px 0 0;background:transparent;font-size:13px;padding:8px 11px}
+.buttons{margin:4px 0}
+.forget{color:#ffb7a6}
+#guide button{display:block;text-align:left}
+.alert{background:#47242a;color:#ffd8d2;padding:15px;position:fixed;bottom:15px;left:5%;width:90%;box-shadow:0 6px 24px #0006;border-radius:12px;z-index:2}
+@media(max-width:430px){header,main{padding:15px}nav button{padding:8px 10px}#compose{padding:12px}.orb{margin-top:2px}.right button{padding:6px 10px}}
+
+#reply,#outgoing{white-space:pre-wrap;padding:12px;overflow-wrap:anywhere}
+#reply:not(:empty){background:#102a29;border:1px solid #27635c;border-radius:15px;margin:12px 0}
+#ask .row,#ask .buttons{gap:8px}
+#ask button{min-height:44px}

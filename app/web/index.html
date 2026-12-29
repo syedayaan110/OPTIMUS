@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; font-src 'self'; style-src 'self'; script-src 'self'; img-src 'self'; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+<title>OPTIMUS</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="engine.js"></script><script defer src="vault.js"></script><script defer src="weights.js"></script><script defer src="assistant.js"></script>
+<script defer src="replica.js"></script><script defer src="app.js"></script><script defer src="talk.js"></script><script defer src="pairing.js"></script>
+</head>
+<body>
+<header><div class="brand"><span class="mark" aria-hidden="true"></span>OPTIMUS</div><div class="right"><small>On device</small><button id="lock" hidden>Lock</button></div></header>
+<main>
+<section id="gate">
+<div class="orb" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+<p class="eyebrow">PRIVATE WORKSPACE</p>
+<h1 id="title">Your notebook</h1>
+<p id="subtitle">Opening local storage…</p>
+<form id="unlock" autocomplete="off">
+<label for="password">Passphrase</label>
+<input type="password" id="password" minlength="12" maxlength="256" autocomplete="off" required placeholder="At least 12 characters">
+<div id="repeat"><label for="confirm">Repeat passphrase</label><input id="confirm" type="password" maxlength="256" autocomplete="off"></div>
+<button class="primary wide" id="go">Unlock</button>
+</form>
+<div id="restore"><label for="file">Restore an encrypted backup</label><input type="file" id="file"><button id="clearFile" hidden>Cancel restore</button></div>
+</section>
+<section id="desk" hidden>
+<nav><button id="askTab">Ask</button><button id="home">Today</button><button id="library">Notebook</button><button id="settings">Activity</button></nav>
+<div id="ask" hidden>
+<p class="eyebrow">PRIVATE ASSISTANT</p>
+<h1>Ask OPTIMUS</h1>
+<p>Ask locally to check your plans, spending or saved notes. Review the exact question before sending it to a source.</p>
+<div class="panel">
+<textarea id="askInput" dir="auto" placeholder="What should I do today?" rows="3" maxlength="500" spellcheck="false"></textarea>
+<div class="row"><button id="dictate">Dictate</button>
+<select aria-label="Speech language" id="language"><option>en-IN</option><option>hi-IN</option><option>ur-PK</option><option>en-US</option></select>
+<button id="wake">Hands-free</button><button id="silence">Stop</button></div>
+<div class="buttons">
+<label><input type="checkbox" id="deep" checked> Deep review</label>
+<label><input type="checkbox" id="web" checked> Web sources for research</label></div>
+<div class="row">
+<button class="primary" id="askLocal">Ask locally</button>
+<button id="research">Research</button>
+<button id="bundled">Offline chat</button>
+<button id="ollama">Ollama</button>
+<button id="gateway">AI server</button></div></div>
+<section class="panel" id="onlineReview" hidden>
+<div id="outgoing"></div>
+<div id="serverFields" hidden>
+<p>Use the access code from your own gateway. Never paste an OpenAI key here.</p>
+<input type="url" autocomplete="off" id="serverUrl" placeholder="https://your-server">
+<input type="password" autocomplete="off" id="serverToken" placeholder="Gateway token">
+</div>
+<div class="row"><button id="abort">Cancel</button><button class="primary" id="approve">Send</button></div>
+</section>
+<div role="status" id="reply" dir="auto"></div>
+<button id="speak">Read aloud</button>
+<p>Offline chat uses the bundled 0.5B Qwen model on the full Windows build. For the optional Ollama button, install qwen2.5:1.5b separately. Research collects source excerpts and paper links. A private AI server can generate answers.</p>
+</div>
+<div id="today">
+<p class="eyebrow" id="date"></p>
+<h1>What’s next?</h1>
+<p id="overview"></p>
+<form id="compose" autocomplete="off">
+<textarea id="command" dir="auto" rows="3" maxlength="8020" required placeholder="task Revise Python &amp;&amp; expense 45 tea" spellcheck="false"></textarea>
+<div class="row"><span>Join steps with &amp;&amp;</span><button class="primary" id="preview">Review</button></div>
+</form>
+<div class="chips" id="shortcuts"></div>
+<section id="proposal" class="panel" hidden>
+<h2>Review steps</h2><div id="steps"></div>
+<label id="learning"><input type="checkbox" id="learn"> Use these labels to train local suggestions</label>
+<div class="row"><button id="cancel">Cancel</button><button class="primary" id="apply">Run plan</button></div>
+</section>
+<div id="result" role="status" hidden></div>
+<div class="row"><h2>Recent entries</h2><button id="undo" disabled>Undo</button></div>
+<div id="recent"></div>
+<details><summary>Command guide</summary>
+<p>Try the examples below. All saved text stays in the notebook. Drafts are never sent. Avoid passwords, private keys and verification codes.</p>
+<div id="guide"></div>
+<p>Unlabelled text gets a category suggestion. Change it before saving. Only checked examples teach the model. The model cannot change permissions.</p>
+</details>
+</div>
+<div id="entries" hidden><h1>Notebook</h1><input type="search" id="query" autocomplete="off" placeholder="Search saved text" spellcheck="false" dir="auto"><div id="filters" class="chips"></div><div id="all"></div><button id="more">Show more</button></div>
+<div id="activity" hidden><h1>Activity</h1><p id="stats"></p>
+<div class="panel"><h2>Category suggestions</h2><p id="accuracy"></p><small>Based on saved training examples. Changing a suggested label counts as a correction. Entries with an explicit command do not count toward this score.</small></div>
+<div class="panel">
+<h2>Live sync</h2>
+<p>Back up both notebooks first. Pair only with your own phone on private Wi-Fi. Pairing merges all entries and removals. Learning examples and activity logs stay local. The pairing ends when you lock this app.</p>
+<button id="beginPair">Start pairing</button>
+<div id="chooseNetwork" hidden>
+<label for="addresses">Laptop address on your private network</label>
+<select id="addresses"></select><button id="startPair">Share and merge entries</button></div>
+<p id="pairState" role="status">Disconnected</p><strong id="key"></strong>
+<button id="endPair" hidden>Stop sharing</button></div>
+<div class="panel"><h2>Encrypted backup</h2>
+<p>Keep a private copy before uninstalling. Restore on a fresh installation with the same passphrase. Backups are separate from live sync.</p><button id="export" class="primary">Save backup</button></div>
+<p>Intent model derived from Amazon MASSIVE 1.1 (CC BY 4.0), including SLURP. Regrouped and quantised. github.com/alexa/massive · creativecommons.org/licenses/by/4.0/</p><h2>Local log</h2><p>Last 500 operations. Entries show the action only.</p><div id="history"></div></div>
+</section>
+<div class="alert" id="error" role="alert" hidden></div>
+</main>
+</body></html>
