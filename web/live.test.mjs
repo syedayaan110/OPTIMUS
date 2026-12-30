@@ -329,3 +329,91 @@ test("unbundled solar lookups use only an observatory record for the requested c
     await assert.rejects(read(invalid), /couldn't verify/);
   await assert.rejects(read({}, [82.1, 27.6]), /couldn't verify/);
 });
+
+// The same town name can be present in several districts of one state.
+const tanda = {
+  ...city,
+  name: "Tāndā",
+  id: 1255024,
+  feature_code: "PPL",
+  latitude: 26.54953,
+  longitude: 82.65841,
+  admin2: "Ambedkar Nagar District",
+  population: 88073,
+};
+const rampur = {
+  ...tanda,
+  name: "Tānda",
+  id: 1255023,
+  latitude: 28.97621,
+  longitude: 78.94187,
+  admin2: "Rampur",
+  population: 44822,
+};
+const towns = async (url) => ({
+  results:
+    new URL(url).searchParams.get("name").toLowerCase() === "tanda"
+      ? [rampur, tanda]
+      : [],
+});
+test("Tanda queries resolve the requested district, including joined words and UP", async () => {
+  for (const place of [
+    "tanda ambedkarnagar up",
+    "tanda ambedkarnagar UP",
+    "Tanda, Ambedkar Nagar, Uttar Pradesh",
+    "Tanda Ambedkar Nagar District UP India",
+    "Tanda, Dist. Ambedkar Nagar, U.P.",
+    "Tanda Ambedkar Nagar",
+  ]) {
+    const q = "sunrise timing " + place + " on 31st december 2026";
+    const calls = [];
+    const r = await answer(q, async (url) => {
+      calls.push(new URL(url).searchParams.get("name"));
+      return towns(url);
+    });
+    assert.match(
+      r.reply,
+      /^Sunrise at 6:47 AM IST — Tanda, Ambedkar Nagar, Uttar Pradesh, India, 31 December 2026\./,
+      place + " gave " + r.reply,
+    );
+    assert.equal(r.sources[1].url, "https://www.geonames.org/1255024");
+    assert.equal(r.direct, true);
+    if (place.startsWith("tanda ")) assert.deepEqual(calls, ["tanda"]);
+  }
+});
+test("district selection keeps same-state towns distinct and rejects conflicting qualifiers", async () => {
+  const alternate = await answer(
+    "sunrise in Tanda Rampur district UP 31 December 2026",
+    towns,
+  );
+  assert.equal(alternate.sources[1].url, "https://www.geonames.org/1255023");
+  assert.match(alternate.reply, /Tanda, Rampur, Uttar Pradesh/);
+  const ambiguous = await answer("sunrise in Tanda UP", towns);
+  assert.match(ambiguous.reply, /district/i);
+  assert.match(ambiguous.reply, /Ambedkar Nagar/);
+  assert.match(ambiguous.reply, /Rampur/);
+  for (const place of [
+    "Tanda Akbarpur UP",
+    "Tanda Ambedkar Nagar Bihar",
+    "Tanda Ambedkar UP",
+    "Tanda Rampur Ambedkar Nagar UP",
+    "Tanda Ambedkarnagar UP Canada",
+  ]) {
+    const r = await answer("sunrise in " + place, towns);
+    assert.equal(r.sources.length, 0, place);
+    assert.match(r.reply, /couldn't match/);
+  }
+});
+test("multiword cities still work with district, state and country qualifiers", async () => {
+  const rows = async (url) => ({
+    results:
+      new URL(url).searchParams.get("name") === "New Town"
+        ? [{ ...city, name: "New Town", admin2: "Example District" }]
+        : [],
+  });
+  const r = await answer("What time is it in New Town Example UP India?", rows);
+  assert.match(
+    r.reply,
+    /12:55 AM IST — New Town, Example, Uttar Pradesh, India/,
+  );
+});
