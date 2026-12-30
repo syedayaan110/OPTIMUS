@@ -25,10 +25,10 @@
 
 ## Source map
 
-The native download tags point to the source used to build the 3.2 previews. Use these links to reproduce a release, even as the development branch changes.
+The native download tags point to the source used to build the 3.2.1 previews. Use these links to reproduce a release, even as the development branch changes.
 
-- [Android](https://github.com/syedayaan110/OPTIMUS/tree/android-v3.2.0-preview1/app/android) contains the Java app, WebView and native inference bridge.
-- [Windows](https://github.com/syedayaan110/OPTIMUS/tree/windows-v3.2.0-preview1/app/windows) contains the desktop client and installer sources.
+- [Android](https://github.com/syedayaan110/OPTIMUS/tree/android-v3.2.1-preview1/app/android) contains the Java app, WebView and native inference bridge.
+- [Windows](https://github.com/syedayaan110/OPTIMUS/tree/windows-v3.2.1-preview1/app/windows) contains the desktop client and installer sources.
 - [Workspace](https://github.com/syedayaan110/OPTIMUS/tree/2f5fb7b38a554d1eb601680cf0745a897d97f55f/app/workspace) contains the interface packaged with both clients. [Release checks](https://github.com/syedayaan110/OPTIMUS/tree/2f5fb7b38a554d1eb601680cf0745a897d97f55f/app/checks) exercise the builds.
 
 The following folders are on the default branch.

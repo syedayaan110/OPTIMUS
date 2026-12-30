@@ -1,6 +1,12 @@
-# OPTIMUS intelligence release · 29 December 2026
+# OPTIMUS intelligence release · 30 December 2026
 
 [Open OPTIMUS](https://optimus-chat.vercel.app) · [Setup](../web/README.md) · [3.2 source](https://github.com/syedayaan110/OPTIMUS/tree/f8f1e38d24d1e3ff7cb107496f49ecff0758ee5d/web) · [Earlier code review](https://github.com/syedayaan110/OPTIMUS/pull/8)
+
+## 3.2.1 update
+
+[Windows](WINDOWS_APP.md) and [Android](ANDROID_APP.md) have new downloads. The Windows Mini model failed its first arithmetic test. The unchanged rerun passed installed inference and notebook checks on both editions. The Android emulator passed automated checks. Physical-device reliability remains unverified.
+
+The [public browser check](../web/live_smoke.py) cancels the NVIDIA notice, verifies the draft stays local, submits a synthetic question after approval and checks that a reload clears approval. Run it through [Verify public shared chat](https://github.com/syedayaan110/OPTIMUS/actions/workflows/verify-host.yml). The older measurements below refer to their original releases.
 
 ## Audit and release sequence
 

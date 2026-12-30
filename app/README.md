@@ -1,6 +1,8 @@
-# OPTIMUS · Android and Windows 3.2 previews
+# OPTIMUS · Android and Windows 3.2.1 previews
 
-[Windows installers and checksums](https://github.com/syedayaan110/OPTIMUS/releases/tag/windows-v3.2.0-preview1) · [Try the notebook online](https://optimus-chat.vercel.app/) · [Review it on GitHub](https://github.com/syedayaan110/OPTIMUS/issues/2) · [Read the test results](VERIFICATION.md)
+[Windows installers and checksums](https://github.com/syedayaan110/OPTIMUS/releases/tag/windows-v3.2.1-preview1) · [Try the notebook online](https://optimus-chat.vercel.app/) · [Review it on GitHub](https://github.com/syedayaan110/OPTIMUS/issues/2) · [Read the test results](VERIFICATION.md)
+
+The packaged client supports its bundled model and personal keys. For the opt-in NVIDIA Free model, use the [web app](https://optimus-chat.vercel.app/). Its consent form explains provider logging.
 
 Choose **Open workspace** for the packaged 3.2 interface. It uses the bundled model, an optional shared server or a personal provider key. The workspace assets in `app/workspace` are adapted from the [3.2 web client](https://github.com/syedayaan110/OPTIMUS/tree/18e05a8cc80320771690a28c017a16e8e2c99949/web/public). They load from the installation, including offline. The native bridge handles model requests, cancellation and file exports chosen by the user. The private notebook is separate. See the [Android migration guide](android/RELEASE.md) and [Windows upgrade notes](windows/RELEASE.md).
 
@@ -133,7 +135,7 @@ python checks/android/verify.py
 unset SIGN_PASS
 ```
 
-### Build the Windows 3.2 installers
+### Build the Windows 3.2.1 installers
 
 From the app folder in a clean checkout on x64 Windows, use Python 3.12, .NET Framework 4.8 with its targeting pack and Inno Setup 6. Run the following in PowerShell.
 
