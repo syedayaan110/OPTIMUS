@@ -118,7 +118,7 @@ For visual guidance, use a configured shared vision model, select a specific ins
 2. Double-click **Start-OPTIMUS-Chat.cmd** at the project root. Leave the terminal open. If the tab does not appear, open [OPTIMUS on this computer](http://127.0.0.1:8787/).
 3. Try **Daily briefing** or ask “What is the latest Node.js version?” and review the search query. These work without a model. For ordinary conversation, connect one of the engines below. The loopback launcher starts on Ollama by default. When host variables are set locally, choose Shared AI in Settings to test the route.
 
-On macOS or Linux run `node web/local.mjs` from the project root. No npm install is required to run the app. The server listens only on 127.0.0.1. Keep the same address and browser profile to see previous chats. To move a chat between origins use **Transfer chat**. When the app is hosted, open it on a phone and choose the browser’s Install app or Add to Home Screen option if available. Use your profile at the bottom of the sidebar to set your name.
+On macOS or Linux run `node web/local.mjs` from the project root. The core app starts without installing packages. To enable local sunrise and sunset calculations or run the full tests, run `npm ci --ignore-scripts --prefix web` from the project root first. The server listens only on 127.0.0.1. Keep the same address and browser profile to see previous chats. To move a chat between origins use **Transfer chat**. When the app is hosted, open it on a phone and choose the browser’s Install app or Add to Home Screen option if available. Use your profile at the bottom of the sidebar to set your name.
 
 ### Option 1 · Local model
 
@@ -177,6 +177,16 @@ Tap the microphone to dictate and review the text. The speaker button opts into 
 Auto chooses a route. **Web search** forces a reviewed lookup. **Deep think** asks the model for a draft, then makes a second request to check and revise it. The second pass may use more quota. You can combine both controls. The label shows when only a first pass was available. Large drafts can exceed the review budget. Calculations, local commands, direct release data, headline lists and weather use dedicated paths. No web disables search, while a selected cloud model still processes chat online.
 
 Public queries are editable and sent only after approval. Keyless retrieval covers selected reference, documentation, scholarly, news, public office and weather sources. The Google News RSS fallback displays dated headlines separately and may be unavailable. Optional Brave or Tavily search expands coverage. Use a separate search-provider key. Excerpts from general search results remain labeled. Only allowlisted hosts can be read by the page fetcher. Sources are untrusted. Check dates, populations and original publications yourself.
+
+### Local dates and live answers
+
+Try “Sunset in Balrampur, Uttar Pradesh on 31 December 2026” in Auto. Review the query and select **Search**. These lookups work without a model key or a search key and skip model synthesis.
+
+- A city name goes to [Open-Meteo geocoding](https://open-meteo.com/en/docs/geocoding-api). Check the returned place and time zone. Include the state or country for towns with the same name. The app does not request device location.
+- [Astronomy Engine](https://github.com/cosinekitty/astronomy) calculates sunrise and sunset for the selected local date, rounded to a minute at the city centre. Hills, buildings and atmospheric conditions can affect your view. Use a written month or YYYY-MM-DD. Numeric day-first dates with a four-digit year also work.
+- Local time uses the server clock and the city's time zone. “Today” and “tomorrow” use the date there, including around midnight.
+- [MET Norway](https://api.met.no/weatherapi/locationforecast/2.0/documentation) provides weather forecasts. The app checks units, feed age and time coverage. [Frankfurter](https://frankfurter.dev/) supplies dated daily currency reference rates. For example, try “25 USD to INR”.
+- If a city, date or reading cannot be verified, the app asks for clarification or reports the gap. Live scores, security prices and ticket availability need dedicated feeds. Current searches reject unrelated or stale articles. Explicit requests for research papers can still use academic sources.
 
 Research uses the approved query and selected excerpts. Coverage and numeric and quotation checks can reject an unsupported generated summary. In that case OPTIMUS returns excerpts. A valid quote does not establish that a conclusion follows from it. A review by the same model can still miss an error.
 

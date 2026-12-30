@@ -1,3 +1,4 @@
+import { directLookup } from "./live-data.js";
 import {
   terms,
   match,
@@ -8,6 +9,8 @@ import {
 
 const agent = "OptimusResearch/3.0 (https://github.com/syedayaan110/OPTIMUS)";
 const hosts = new Set([
+  "geocoding-api.open-meteo.com",
+  "api.frankfurter.dev",
   "news.google.com",
   "api.met.no",
   "www.wikidata.org",
@@ -279,7 +282,7 @@ async function headlines(url, w, signal) {
         trusted(x.href) &&
         x.d <= Date.now() + 600000 &&
         x.d > Date.now() - 7 * 86400000 &&
-        (!w.length || x.score),
+        (!w.length || x.score >= Math.ceil(w.length * 0.65)),
     )
     .sort((a, b) => b.score - a.score || b.d - a.d);
   return collect(
@@ -417,7 +420,7 @@ async function newsIndex(words, signal) {
         u?.hostname !== "news.google.com" ||
         !u.pathname.startsWith("/rss/articles/") ||
         !(date <= Date.now() + 600000 && date > Date.now() - 48 * 3600000) ||
-        (words.length && !match(title, words))
+        !matchesTopic(title, words)
       )
         return [];
       return [
@@ -563,6 +566,7 @@ async function versions(q, w, signal) {
 export function summarize(sources, question) {
   if (!sources.length)
     return "I could not verify that from the available sources. Try a more specific subject or an official reference. I won’t guess.";
+  if (sources[0].kind === "Office record") return sources[0].text + " [1]";
   const dated = sources.some(
     (s) => s.kind === "News" || s.kind === "Office record" || s.version,
   );
@@ -572,7 +576,10 @@ export function summarize(sources, question) {
   const warning = [];
   if (sources[0].kind === "Headline only")
     warning.push(
-      "Recent headlines only. Open the articles to check the details.",
+      (/\b(news|headlines|updates)\b/i.test(question)
+        ? ""
+        : "I couldn't verify a direct answer. ") +
+        "Recent headlines only. Open the articles to check the details.",
     );
   else if (current.test(question) && !dated)
     warning.push(
@@ -624,6 +631,7 @@ export function summarize(sources, question) {
       .map(
         (s, i) =>
           (s.kind === "News" ? s.title + "\n" : "") +
+          (s.kind === "Headline only" && s.date ? s.date + " · " : "") +
           s.text.slice(0, 340) +
           (s.text.length > 340 ? "…" : "") +
           " [" +
@@ -700,112 +708,23 @@ async function office(question, signal) {
   ];
 }
 
-// Resolve an explicitly named place only. Never request device location.
-const forecasts = new Map();
-async function forecast(words, signal) {
-  const city = words
-    .filter(
-      (w) =>
-        ![
-          "weather",
-          "temperature",
-          "outside",
-          "forecast",
-          "now",
-          "like",
-          "right",
-          "please",
-          "give",
-          "tell",
-          "mausam",
-        ].includes(w),
-    )
-    .map((w) => w[0].toUpperCase() + w.slice(1))
-    .join(" ");
-  if (!city || city.length > 65) return [];
-  const data = await json(
-    "https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&prop=coordinates%7Cinfo&inprop=url&redirects=1&titles=" +
-      esc(city),
-    signal,
-  );
-  const place = data?.query?.pages?.[0],
-    point = place?.coordinates?.[0];
-  if (
-    !point ||
-    place.ns !== 0 ||
-    !place.fullurl?.startsWith("https://en.wikipedia.org/wiki/") ||
-    !Number.isFinite(point.lat) ||
-    !Number.isFinite(point.lon) ||
-    Math.abs(point.lat) > 90 ||
-    Math.abs(point.lon) > 180
-  )
-    return [];
-  const lat = point.lat.toFixed(2),
-    lon = point.lon.toFixed(2);
-  const url =
-    "https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=" +
-    lat +
-    "&lon=" +
-    lon;
-  const now = Date.now();
-  let cache = forecasts.get(url);
-  if (!cache || cache.until < now) {
-    const result = await json(url, signal);
-    cache = { series: result.properties.timeseries, until: now + 3600000 };
-    if (forecasts.size >= 80) forecasts.delete(forecasts.keys().next().value);
-    forecasts.set(url, cache);
-  }
-  const nearest = cache.series.find(
-    (item) => Math.abs(Date.parse(item.time) - now) <= 3600000,
-  );
-  const degrees = nearest?.data?.instant?.details?.air_temperature;
-  if (!Number.isFinite(degrees)) return [];
-  const at =
-    new Date(nearest.time).toISOString().slice(0, 16).replace("T", " ") +
-    " UTC";
-  return [
-    {
-      title: "MET Norway · Locationforecast",
-      url,
-      text:
-        place.title +
-        " · " +
-        degrees +
-        " °C forecast for " +
-        at +
-        ". This is a model estimate. Data adapted from MET Norway under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).",
-      kind: "Forecast",
-      date: nearest.time,
-      score: 10,
-    },
-    {
-      title: place.title,
-      url: place.fullurl,
-      text:
-        "The forecast uses the mapped location of " +
-        place.title +
-        " (" +
-        lat +
-        ", " +
-        lon +
-        "). Check the place before relying on it.",
-      kind: "Location",
-      date: "",
-      score: 1,
-    },
-  ];
-}
-
 export async function research(
   question,
   key,
   signal = AbortSignal.timeout(12500),
   tavily,
 ) {
+  const directAnswer = await directLookup(question, json, signal);
+  if (directAnswer) return directAnswer;
   const w = terms(question).filter(
       (t) =>
         ![
           "breaking",
+          "right",
+          "update",
+          "updates",
+          "happening",
+          "happened",
           "headlines",
           "yesterday",
           "recently",
@@ -828,27 +747,16 @@ export async function research(
           "said",
         ].includes(t),
     ),
+    academic =
+      /\b(research|study|studies|papers)\b/i.test(question) &&
+      !/\b(news|headlines|breaking|live)\b/i.test(question),
     news =
+      !academic &&
       /\b(news|headlines|breaking|today|latest|yesterday|recent|aaj|abhi)\b|تازہ|خبریں|آج/i.test(
         question,
       );
   const timeSensitive =
-    current.test(question) &&
-    !/\b(research|historical|study|studies|papers|climate|science)\b/i.test(
-      question,
-    );
-  if (timeSensitive && /\b(weather|mausam)\b/i.test(question)) {
-    const sources = /\b(yesterday|tomorrow|week|next)\b/i.test(question)
-      ? []
-      : await collect([forecast(w, signal)]);
-    return {
-      sources,
-      checked: new Date().toISOString(),
-      reply: sources.length
-        ? sources.map((r, i) => r.text + " [" + (i + 1) + "]").join("\n\n")
-        : "I could not retrieve an hourly forecast for that place and time. Use “weather in London” with one city name for the current hour.",
-    };
-  }
+    current.test(question) && !academic && !/\bhistorical\b/i.test(question);
   const direct = releaseQuestion(question);
   if (direct) {
     const releases = omitCredentials(
@@ -910,13 +818,14 @@ function searchJobs(question, w, signal, { timeSensitive, news, direct }) {
     );
   if (timeSensitive) jobs.push(office(question, signal));
   if (w.length) {
-    jobs.push(
-      wiki(
-        w,
-        signal,
-        !timeSensitive && !news && !/\b(version|pypi|npm)\b/i.test(question),
-      ),
-    );
+    if (!timeSensitive || direct)
+      jobs.push(
+        wiki(
+          w,
+          signal,
+          !timeSensitive && !news && !/\b(version|pypi|npm)\b/i.test(question),
+        ),
+      );
     if (
       !direct &&
       /\b(version|latest|newest|current|release|stable|npm|pypi)\b/i.test(
@@ -972,13 +881,17 @@ function searchJobs(question, w, signal, { timeSensitive, news, direct }) {
         ),
       );
     }
-    if (
-      (!news && !timeSensitive) ||
-      /\b(research|papers|evidence|studies|science)\b/i.test(question)
-    )
+    if (!news && !timeSensitive)
       jobs.push(crossref(w, signal), papers(w, signal));
   }
-  if (news && !/\b(version|npm|pypi|stable|weather)\b/i.test(question)) {
+  if (
+    (news ||
+      (timeSensitive &&
+        !/\b(pm|president|prime minister|head of state|head of government)\b/i.test(
+          question,
+        ))) &&
+    !/\b(version|npm|pypi|stable|weather)\b/i.test(question)
+  ) {
     jobs.push(newsIndex(w, signal));
   }
   if (news)
@@ -1008,16 +921,44 @@ function omitCredentials(results, key, tavily) {
       );
 }
 
+function matchesTopic(text, words) {
+  if (!words.length) return true;
+  return (
+    match(text, [words[0]]) === 1 &&
+    match(text, words) >= Math.ceil(0.75 * words.length) &&
+    words.filter((w) => /^\d+$/.test(w)).every((w) => match(text, [w]) === 1)
+  );
+}
 function selectSources(results, question, w, timeSensitive, news) {
+  if (timeSensitive || news) {
+    // Hard constraints first. Domain diversity and popularity are tie breakers.
+    const maxAge = /\btoday\b/i.test(question)
+      ? 36 * 3600000
+      : news
+        ? 48 * 3600000
+        : 7 * 86400000;
+    results = results.filter((r) => {
+      if (r.version || r.kind === "Office record") return true;
+      if (["Abstract", "Reference"].includes(r.kind)) return false;
+      const text = r.title + " " + r.text;
+      if (!matchesTopic(text, w)) return false;
+      if (
+        r.kind === "Official" &&
+        /\b(?:pm|president|prime minister)\b/i.test(question)
+      )
+        return !news;
+      const date = Date.parse(r.date);
+      if (
+        !Number.isFinite(date) ||
+        date > Date.now() + 600000 ||
+        Date.now() - date > maxAge
+      )
+        return false;
+      return true;
+    });
+  }
   const headlinesOnly = results.filter((r) => r.kind === "Headline only");
   results = results.filter((r) => r.kind !== "Headline only");
-  if (
-    timeSensitive &&
-    /\b(stock quote|live score|market price|exchange rate|ticket availability)\b/i.test(
-      question,
-    )
-  )
-    results = results.filter((r) => r.kind === "Page" || r.kind === "Official");
   if (results.some((r) => r.kind === "Office record"))
     results = results.filter(
       (r) =>
@@ -1060,6 +1001,7 @@ function selectSources(results, question, w, timeSensitive, news) {
 
 function report(sources, question, providerFailed) {
   return {
+    ...(sources[0]?.kind === "Office record" ? { direct: true } : {}),
     sources,
     reply:
       (providerFailed

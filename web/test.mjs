@@ -316,21 +316,29 @@ test("a weather lookup needs fresh forecast data, never a historical paper", asy
   const urls = [];
   t.mock.method(globalThis, "fetch", async (url) => {
     urls.push(url);
-    if (url.includes("wikipedia"))
+    if (url.includes("geocoding-api.open-meteo.com"))
       return Response.json({
-        query: {
-          pages: [
-            {
-              ns: 0,
-              title: "London",
-              fullurl: "https://en.wikipedia.org/wiki/London",
-              coordinates: [{ lat: 51.5, lon: -0.1123 }],
-            },
-          ],
-        },
+        results: [
+          {
+            id: 2643743,
+            name: "London",
+            admin1: "England",
+            country: "United Kingdom",
+            country_code: "GB",
+            feature_code: "PPLC",
+            latitude: 51.5,
+            longitude: -0.1123,
+            timezone: "Europe/London",
+          },
+        ],
       });
+    assert.equal(new URL(url).hostname, "api.met.no");
     return Response.json({
       properties: {
+        meta: {
+          updated_at: new Date().toISOString(),
+          units: { air_temperature: "celsius" },
+        },
         timeseries: [
           {
             time: new Date().toISOString(),

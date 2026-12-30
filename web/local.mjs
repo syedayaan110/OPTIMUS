@@ -18,6 +18,7 @@ const allowed = new Set([
   "/",
   "/index.html",
   "/app.js",
+  "/live.js",
   "/skills.js",
   "/client.js",
   "/routines.js",
