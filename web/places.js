@@ -171,6 +171,36 @@ const regions = [
   [/\s+uk$/i, " United Kingdom"],
   [/\s+usa$/i, " United States"],
 ];
+const districtName = (row) =>
+  (row.admin2 || "").replace(/^district of\s+|\s+district$/gi, "").trim();
+const compact = (value) => fold(value).replaceAll(" ", "");
+
+// Match complete administrative names, with each level used at most once.
+// GeoNames sometimes appends "District". A user may also join words in a name.
+function regionMatches(row, region) {
+  if (!region) return true;
+  const district = compact(districtName(row));
+  const fields = [
+    [row.admin1],
+    district ? [district, district + "district", "district" + district] : [],
+    [row.country, row.country_code],
+  ].map((group) => group.filter(Boolean).map(compact).filter(Boolean));
+  function consume(rest, levels) {
+    if (!rest) return true;
+    return levels.some((names, i) =>
+      names.some(
+        (name) =>
+          rest.startsWith(name) &&
+          consume(
+            rest.slice(name.length),
+            levels.filter((_, j) => i !== j),
+          ),
+      ),
+    );
+  }
+  const suffix = compact(region.replace(/\bdistt?\b/gi, "district"));
+  return suffix.length > 0 && consume(suffix, fields);
+}
 function selectPlace(rows, city, region) {
   const candidates = rows
     .filter((r) => {
@@ -186,20 +216,15 @@ function selectPlace(rows, city, region) {
         !Number.isSafeInteger(r.id)
       )
         return false;
-      const fields = [r.admin1, r.admin2, r.country, r.country_code]
-        .filter(Boolean)
-        .map(fold);
-      const valid = new Set([
-        "",
-        ...fields,
-        ...fields.flatMap((a) => fields.map((b) => a + " " + b)),
-      ]);
-      return (
-        [fold(r.name), fold(r.name).replace(/ city$/, "")].includes(
-          fold(city),
-        ) &&
-        valid.has(fold(region)) &&
-        ![r.name, r.admin1, r.country, r.timezone].some(
+      if (
+        [
+          r.name,
+          r.admin1,
+          r.admin2,
+          r.country,
+          r.country_code,
+          r.timezone,
+        ].some(
           (v) =>
             v &&
             (typeof v !== "string" ||
@@ -207,11 +232,41 @@ function selectPlace(rows, city, region) {
               injection.test(v) ||
               /[<>\[\]\n]/.test(v)),
         )
+      )
+        return false;
+      return (
+        [fold(r.name), fold(r.name).replace(/ city$/, "")].includes(
+          fold(city),
+        ) && regionMatches(r, region)
       );
     })
     .sort((a, b) => (b.population || 0) - (a.population || 0));
   const [top, second] = candidates;
   if (!top) return;
+  const district = districtName(top);
+  if (district && top.admin1) {
+    const districts = new Set(
+      candidates
+        .filter(
+          (row) =>
+            row.country_code === top.country_code &&
+            row.admin1 === top.admin1 &&
+            (row === top || row.population > 0),
+        )
+        .map(districtName)
+        .filter(Boolean),
+    );
+    if (districts.size > 1)
+      throw new Clarify(
+        "Which district in " +
+          top.admin1 +
+          " do you mean for " +
+          city +
+          "? Please include the district, for example " +
+          [...districts].slice(0, 3).join(" or ") +
+          ".",
+      );
+  }
   if (
     second &&
     ((top.population || 0) < 3 * (second.population || 1) ||
@@ -236,6 +291,7 @@ function selectPlace(rows, city, region) {
         /^[a-z ]+$/i.test(fold(top.name))
           ? fold(top.name).replace(/(^| )\p{L}/gu, (c) => c.toUpperCase())
           : top.name,
+        district && compact(region).includes(compact(district)) ? district : "",
         top.admin1,
         top.country,
       ].filter(Boolean),
@@ -255,16 +311,17 @@ export async function locate(input, json, signal) {
   let name = input;
   for (const [pattern, replacement] of regions)
     name = name.replace(pattern, replacement);
-  const parts = name.split(" ");
   const split = name.match(
     /\s+(?:uttar pradesh|madhya pradesh|west bengal|chhattisgarh|bihar|rajasthan|maharashtra|punjab|karnataka|tamil nadu|kerala|gujarat|united kingdom|united states|india|england|canada|australia|pakistan|japan|france|germany)(?:\s+india)?$/i,
   );
-  const first = split ? name.slice(0, split.index) : name;
-  const queries = [
-    ...new Set([first, name, parts.slice(0, -1).join(" "), parts[0]]),
-  ]
-    .filter((x) => x.length > 1)
-    .slice(0, 3);
+  // Reserve a lookup for the town itself, even with a multiword district.
+  // Keep longer prefixes for towns whose names have multiple words.
+  const local = split ? name.slice(0, split.index) : name;
+  const parts = local.split(" ");
+  const prefixes = [parts[0], parts.slice(0, 2).join(" "), local];
+  const queries = [...new Set(split ? prefixes : [local, ...prefixes])].filter(
+    (x) => x.length > 1,
+  );
   for (const city of queries) {
     const url =
       "https://geocoding-api.open-meteo.com/v1/search?name=" +
@@ -279,6 +336,6 @@ export async function locate(input, json, signal) {
     if (point) return point;
   }
   throw new Clarify(
-    "I couldn't match that city to the requested region. Please check the city, state and country.",
+    "I couldn't match that city to the requested region. Please check the city, district, state and country.",
   );
 }
