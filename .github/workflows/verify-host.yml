@@ -2,10 +2,17 @@ name: Verify public OPTIMUS
 on:
   workflow_dispatch:
     inputs:
+      require_owner:
+        description: Test the owner model with one live question using provider quota
+        type: boolean
+        default: false
       require_nvidia:
         description: Require an approved NVIDIA Free reply and fail if disabled
         type: boolean
         default: false
+  push:
+    branches: [main]
+    paths: ['web/public/**', 'web/api/shared.js', 'web/shared.js']
   pull_request:
     branches: [main]
     paths: ['web/live_smoke.py', '.github/workflows/verify-host.yml']
@@ -13,7 +20,7 @@ permissions:
   contents: read
 jobs:
   browser:
-    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
@@ -27,4 +34,5 @@ jobs:
       - run: python -m playwright install --with-deps chromium --only-shell
       - run: python web/live_smoke.py
         env:
+          REQUIRE_OWNER: ${{ inputs.require_owner || false }}
           REQUIRE_NVIDIA: ${{ inputs.require_nvidia || false }}

@@ -34,7 +34,7 @@ let size = "0.6B",
   loadedSize = "",
   shared = null;
 const isRemote = () => engine === "cloud" || engine === "shared";
-// A single capability check per load. Discovery never sends a key or conversation.
+// Discovery never sends a key or conversation.
 const approvedTurns = new WeakSet();
 let approvedVersion = "";
 async function approveLogging(engineChoice) {
@@ -55,14 +55,25 @@ async function approveLogging(engineChoice) {
     };
   });
 }
-const discovery = fetch("/api/shared", {
-  headers: { "X-Optimus-Consent-UI": "1" },
-  cache: "no-store",
-  redirect: "error",
-  signal: AbortSignal.timeout(7000),
-})
-  .then((r) => (r.ok ? r.json() : null))
-  .catch(() => null);
+let pendingAccess,
+  checkedAt = 0;
+function discover() {
+  if (pendingAccess) return pendingAccess;
+  checkedAt = Date.now();
+  pendingAccess = fetch("/api/shared", {
+    headers: { "X-Optimus-Consent-UI": "1" },
+    cache: "no-store",
+    redirect: "error",
+    signal: AbortSignal.timeout(7000),
+  })
+    .then((r) => (r.ok ? r.json() : null))
+    .catch(() => null)
+    .finally(() => {
+      pendingAccess = null;
+    });
+  return pendingAccess;
+}
+const discovery = discover();
 
 let chats = [],
   active = null,
@@ -125,8 +136,9 @@ function render() {
   const c = current();
   document.querySelector("main").classList.toggle("home", !c?.messages.length);
   $("welcome").hidden = !!c?.messages.length;
-  $("messages").replaceChildren();
-  for (const m of c?.messages || []) addMessage(m);
+  const messages = document.createDocumentFragment();
+  for (const m of c?.messages || []) addMessage(m, messages);
+  $("messages").replaceChildren(messages);
   $("history").replaceChildren();
   for (const item of chats) {
     const b = document.createElement("button");
@@ -192,7 +204,7 @@ function formatContent(el, content, sources = []) {
     }
   }
 }
-function addMessage(m) {
+function addMessage(m, container = $("messages")) {
   const el = document.createElement("article");
   el.className = "message " + m.role + (m.error ? " error" : "");
   const h = document.createElement("div");
@@ -268,7 +280,7 @@ function addMessage(m) {
     };
     el.append(b);
   }
-  $("messages").append(el);
+  container.append(el);
   return c;
 }
 let provider = "openrouter",
@@ -1195,10 +1207,14 @@ function beginTurn({ input, action, mode }) {
     file: !!file,
     private: !!action,
   };
-  if (!action && !file && !c.messages.some((m) => !m.file && !m.private))
-    c.title = input.slice(0, 60);
+  const rename =
+    !action && !file && !c.messages.some((m) => !m.file && !m.private);
+  if (rename) c.title = input.slice(0, 60);
   c.messages.push(user);
-  render();
+  // Only a first message or title change affects the sidebar.
+  if (c.messages.length === 1 || rename) render();
+  else addMessage(user);
+  $("messages").lastElementChild.classList.add("fresh");
   const display = addMessage({
     role: "assistant",
     content:
@@ -1209,6 +1225,7 @@ function beginTurn({ input, action, mode }) {
           : "Thinking…",
   });
   $("scroll").scrollTop = $("scroll").scrollHeight;
+  display.parentElement.classList.add("pending");
   status("Working with " + label() + "…");
   return { c, user, display };
 }
@@ -1339,7 +1356,25 @@ $("composer").onsubmit = async (e) => {
       active = null;
     }
     persist();
-    render();
+    if (cancelled || c !== current() || !display.isConnected) {
+      render();
+    } else {
+      // Preserve expanded citations, selections and scrollable code in earlier replies.
+      const placeholder = display.parentElement;
+      const scroll = $("scroll");
+      const pinned =
+        scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight < 72;
+      if (user.error)
+        placeholder.previousElementSibling?.classList.add("error");
+      placeholder.remove();
+      const reply = addMessage(c.messages.at(-1));
+      reply.parentElement.classList.add("fresh");
+      if (pinned)
+        scroll.scrollTop = Math.min(
+          scroll.scrollHeight,
+          reply.parentElement.offsetTop - 16,
+        );
+    }
     if (innerWidth > 820) $("input").focus();
   }
 };
@@ -1370,7 +1405,7 @@ const companionTools = companion({
 });
 $("modelName").textContent = preferShared ? "Connecting…" : label();
 render();
-const accessReady = discovery.then((info) => {
+function applyAccess(info, initial = false) {
   if (
     info?.enabled === true &&
     typeof info.name === "string" &&
@@ -1388,17 +1423,43 @@ const accessReady = discovery.then((info) => {
       : "Screen help needs a separate vision model.";
     if (
       preferShared &&
+      (initial || (!stored && !active && !file && !$("input").value.trim())) &&
+      (engine === "cloud" || (initial && localPC && engine === "ollama")) &&
       !busy &&
       !key &&
       !$("dialog").open &&
       !browserRuntimeStarted &&
-      (!localPC || stored) &&
-      engine !== "browser"
+      (!localPC || stored)
     )
       engine = "shared";
   }
+  $("checkAccess").hidden = !!shared;
   drawEngine();
-});
+}
+const accessReady = discovery.then((info) => applyAccess(info, true));
+async function refreshAccess() {
+  if (shared || busy || document.hidden) return;
+  const info = await discover();
+  if (!shared && !busy) applyAccess(info);
+}
+function onReturn() {
+  if (!localPC && Date.now() - checkedAt > 30000) refreshAccess();
+}
+document.addEventListener("visibilitychange", onReturn);
+window.addEventListener("online", refreshAccess);
+$("checkAccess").onclick = async () => {
+  const button = $("checkAccess");
+  button.disabled = true;
+  $("testStatus").textContent = "Checking shared access…";
+  try {
+    await refreshAccess();
+    $("testStatus").textContent = shared
+      ? "Shared AI is available. Select it above and apply settings."
+      : "Shared AI is unavailable. Try In browser or a personal key.";
+  } finally {
+    button.disabled = false;
+  }
+};
 
 if ("serviceWorker" in navigator)
   navigator.serviceWorker.register("/sw.js").catch(() => {});

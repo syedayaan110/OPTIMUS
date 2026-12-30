@@ -78,8 +78,12 @@ def check(page):
         page.goto(HOST, wait_until="domcontentloaded")
     assert status.value.ok, f"Shared discovery returned {status.value.status}"
     info = status.value.json()
+    require_owner = os.environ.get("REQUIRE_OWNER") == "true"
+    require_nvidia = os.environ.get("REQUIRE_NVIDIA") == "true"
+    if require_owner and (not info.get("enabled") or info.get("logsPrompts")):
+        raise RuntimeError("An owner-configured model was required.")
     if info.get("enabled") is False:
-        if os.environ.get("REQUIRE_NVIDIA") == "true":
+        if require_nvidia:
             raise RuntimeError(
                 "NVIDIA was required but the public endpoint is disabled."
             )
@@ -89,10 +93,28 @@ def check(page):
         return check_keyless(page, calls)
     assert info.get("enabled") is True
     page.wait_for_selector("#accessBadge:not(.standby)")
-    if "NVIDIA Free" not in page.locator("#modelName").inner_text():
-        raise RuntimeError(
-            "Expected the opt-in free endpoint. Other models are never called."
+    if not info.get("logsPrompts"):
+        if require_nvidia:
+            raise RuntimeError("NVIDIA was required but another provider is active.")
+        assert info["name"] in page.locator("#modelName").inner_text()
+        if not require_owner:
+            assert not calls
+            print("Owner model available. No inference requested.")
+            return
+        page.fill("#input", PROMPT)
+        with page.expect_response(
+            lambda r: r.url == endpoint and r.request.method == "POST", timeout=65000
+        ) as result:
+            page.click("#send")
+        page.wait_for_selector("#send:enabled", timeout=65000)
+        assert result.value.ok and len(calls) == 1
+        assert "authorization" not in calls[0].headers
+        assert (
+            "tokyo" in page.locator(".assistant .content").last.inner_text().casefold()
         )
+        print("Owner model answered the test question with no visitor credential.")
+        return
+    assert "NVIDIA Free" in page.locator("#modelName").inner_text()
     field = page.locator("#input")
     dialog = page.locator("#freeConsent")
     field.fill(PROMPT)
