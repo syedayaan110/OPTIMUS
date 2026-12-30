@@ -10,7 +10,7 @@ If the host has no working key, calculations, tasks, daily briefings and selecte
 
 The initial public NVIDIA trial was switched off. Gateway refused the live request even though discovery reported a configured endpoint. Check account eligibility before opting in. To use a different provider, follow the [owner setup](#enable-shared-chat-for-all-visitors).
 
-With `OPTIMUS_FREE_GATEWAY=1` on Vercel and no owner key, the web app can request NVIDIA Nemotron 3.5 Lightning Free through Vercel AI Gateway. It uses the deployment identity. No permanent key is stored in the repository or given to visitors.
+On deployments without the owner vault, with `OPTIMUS_FREE_GATEWAY=1` and no owner key, the web app can request NVIDIA Nemotron 3.5 Lightning Free through Vercel AI Gateway. It uses the deployment identity. No permanent key is stored in the repository or given to visitors.
 
 **Use only public information.** [NVIDIA logs prompts and replies for product improvement](https://vercel.com/ai-gateway/models/nvidia/nemotron-3.5-lightning-free). The website asks for permission before sending a message. Approval ends on reload. This mode skips saved preferences, earlier sessions and file analysis. Approved research excerpts can be sent to the model. Provider availability and rate limits apply. There is no automatic paid model fallback.
 
@@ -20,7 +20,24 @@ Choose **In browser** for local model chat. Packaged 3.2.1 clients lack the new 
 
 The [production status](https://optimus-chat.vercel.app/api/shared) shows whether the host has configured a model. New visitors automatically get Shared AI when available. For an older tab, open **Settings → Check for Shared AI**, select **Shared AI** and apply settings. A visitor's personal key stays separate.
 
-### Owner setup for optimus-chat
+### Connect a model on the owner page
+
+1. Set a quota or spending limit at the model provider. Each visitor can spend from this account.
+2. Copy the production value of `OPTIMUS_OWNER_CODE` from [project environment variables](https://vercel.com/ayaan-hasan/optimus-chat/settings/environment-variables). Use it only to unlock [Shared AI settings](https://optimus-chat.vercel.app/owner). Anyone with the code can replace or remove the connection. Restrict project access and keep it private.
+3. Paste your provider key. Confirm the detected provider or select one if the format is ambiguous. An optional model ID replaces the default. Choose **Test, save and enable**. One short model request uses provider quota. The server requires a valid response before replacing a working key.
+4. Open the [public chat](https://optimus-chat.vercel.app) in a fresh profile. New visitors use the active shared model automatically. A visitor who chose another engine can select Shared AI in Settings. Only distribute the public chat link.
+
+The site saves an encrypted provider record in private storage. The model key is never sent back to browsers. Neither the model key nor the owner code goes in the URL or browser storage. The owner tab locks after five minutes of inactivity. Switching models needs no deployment. Existing tabs may ask for a refresh to review a provider change. **Disable shared chat and remove key** replaces the current record with an empty one. For a compromised key, revoke it at the provider as well.
+
+The owner page manages text chat. A custom OpenAI-compatible server needs a trusted HTTPS API base in `OPTIMUS_OWNER_BASE_URL` plus the exact model ID. Set the base once in production and redeploy. The browser cannot supply a destination URL. Before changing a custom endpoint, remove its saved key. For a separate vision model or reasoning model use manual setup below.
+
+### Hosting and recovery
+
+The hosted owner route is restricted to `optimus-chat.vercel.app`. Production needs a private Blob store with `BLOB_READ_WRITE_TOKEN`, an independent 32-byte random hex `OPTIMUS_VAULT_KEY` secret, and a separate `OPTIMUS_OWNER_CODE` with prefix `optown_` and 64 random hex digits. Only trusted administrators should have access to that code. Do not copy these variables into previews or commit them. Rotate a leaked owner code in project settings and redeploy. Keep the vault key unchanged while a credential is saved.
+
+A manually configured `OPTIMUS_API_KEY` takes priority and locks the web editor. Remove the saved connection before switching to manual mode. Removing the override restores access to any previously saved vault record. `OPTIMUS_SHARED_ENABLED=0` disables both paths after a redeploy. The vault ignores the older free trial fallback. A storage error stops shared inference until the vault is readable again.
+
+### Optional command-line setup
 
 On a trusted computer install Node.js 22 or later and the [Vercel CLI](https://vercel.com/docs/cli). Run `vercel login` with the account that manages `ayaan-hasan/optimus-chat`. Use a dedicated key approved for public use. Set a provider spending cap first.
 
@@ -62,13 +79,17 @@ For opt-in screenshot guidance, set `OPTIMUS_VISION_MODEL` to a model with image
 
 ## Cost controls and operations
 
-- The default limits are 6 requests per IP per minute, 30 total per minute, 5 in flight and 150 per UTC day **per server process**. `OPTIMUS_PER_MINUTE`, `OPTIMUS_DAILY_LIMIT` and `OPTIMUS_MAX_TOKENS` tune usage. The default maximum is 2,400 output tokens. Simple replies use at most 1,600, plans 650 and images 1,500. A public chat request carries at most 18,000 characters. Arithmetic and local tools skip the model.
+- The default limits are 6 requests per IP per minute, 30 total per minute, 5 in flight and 150 per UTC day **per server process**. `OPTIMUS_PER_MINUTE`, `OPTIMUS_DAILY_LIMIT` and `OPTIMUS_MAX_TOKENS` tune usage. The default maximum is 2,400 output tokens. Short direct answers use a ceiling of 480 tokens, or 960 for recognized reasoning models. Detailed direct answers and research allow 1,600, plans 650 and images 1,500. Reasoning can use 2,400 and a separate requested review up to 2,000. Actual usage depends on input and output. Every ceiling respects a lower owner limit. A public chat request carries at most 18,000 characters. Arithmetic and local tools skip the model.
 - Restarts and scaling can reset or multiply these counters. They are not a billing cap. For distributed request limits, configure both `OPTIMUS_REDIS_URL` and `OPTIMUS_REDIS_TOKEN` with a dedicated Upstash Redis REST endpoint and its secret token. An atomic script checks the minute and day counters across instances. It stores short-lived pseudonymous counters only. If configured storage fails, shared model requests stop until it recovers. Use dedicated storage for each deployment environment.
 - Shared requests require the same site origin and the public configuration version. Anyone can call a public service, including automated clients. Use provider-side limits and host traffic controls. Provider rejections and quota errors do not trigger a switch to another provider. The app does not persist guest conversations on the server. Questions and recent context are processed by the host and the chosen provider, whose retention policies apply.
 - To disable the shared route, set `OPTIMUS_SHARED_ENABLED=0` and redeploy. For a compromised key, revoke it at the provider immediately. Historical deployments can retain their previous variables. Replace the key, redeploy and test.
 - The shared route ignores unrelated environment credentials. `GET /api/shared` returns only availability, public model labels and a version. A disabled deployment returns `{"enabled":false}`. HTTP 503 on the status endpoint means the deployment settings need review. A valid status does not verify provider billing, access or model availability.
 
 See [Vercel's environment variable guide](https://vercel.com/docs/environment-variables) and [Upstash REST documentation](https://upstash.com/docs/redis/features/restapi).
+
+## Keeping requests small
+
+Simple arithmetic, decimal percentage calculations such as `12.5% of 19.99`, task lists and local preference lookups can run without a model. In shared chat, short standalone questions can use just the last exchange plus the current request. Follow-ups and complex questions retain more history within the existing input limits. The model is instructed to check units and assumptions and to flag missing evidence. Deep think can still use a second request. For current facts, approve a search and inspect the dated citations.
 
 ## Try the new features
 

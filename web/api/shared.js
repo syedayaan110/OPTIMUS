@@ -1,4 +1,5 @@
-import { requestSettings, publicSettings, limiter } from "../shared.js";
+import { resolveSettings } from "../vault.js";
+import { publicSettings, limiter } from "../shared.js";
 import { handleChat } from "./chat.js";
 import { handleVision } from "./vision.js";
 
@@ -17,7 +18,7 @@ export default async function handler(req, res) {
     return fail(403, "Open the OPTIMUS site.");
   let c;
   try {
-    c = requestSettings(req);
+    c = await resolveSettings(req);
   } catch {
     return fail(503, "Shared AI setup is incomplete. Try a personal engine.");
   }

@@ -1,3 +1,4 @@
+import { sharedBudget } from "../budget.js";
 import { instruction, secret } from "../public/intelligence.js";
 import {
   providers,
@@ -23,16 +24,18 @@ function chatPayload(provider, model, mode, m, shared) {
   const reasoning =
     (provider === "openai" && /^(gpt-5-mini|o3|o4-mini)$/.test(model)) ||
     (provider === "groq" && model.startsWith("openai/gpt-oss-"));
-  const budget = shared
-    ? Math.min(shared.tokenLimit, mode === "plan" ? 650 : deep ? 3600 : 1600)
-    : deep
-      ? 4800
-      : 2200;
+  const {
+    maximum: budget,
+    turns,
+    system,
+  } = shared
+    ? sharedBudget(mode, m, shared.tokenLimit, reasoning)
+    : { maximum: deep ? 4800 : 2200, turns: m, system: instruction(mode) };
   return {
     model,
     messages: [
-      { role: "system", content: instruction(mode) },
-      ...m.map(({ role, content }) => ({ role, content })),
+      { role: "system", content: system },
+      ...turns.map(({ role, content }) => ({ role, content })),
     ],
     ...(["openai", "groq"].includes(provider)
       ? { max_completion_tokens: budget }
@@ -58,7 +61,8 @@ export async function handleChat(req, res, shared) {
     String(req.headers.authorization || "").match(
       /^Bearer ([!-~]{10,512})$/,
     )?.[1];
-  if (!key) return fail(401, "Add a provider key in model settings.");
+  if (!key || key.startsWith("optown_"))
+    return fail(401, "Add a provider key in model settings.");
   let body;
   try {
     body = typeof req.body === "string" ? JSON.parse(req.body) : req.body;
@@ -114,6 +118,7 @@ export async function handleChat(req, res, shared) {
         !x.content.trim() ||
         x.content.length > 12000 ||
         x.content.includes(key) ||
+        /optown_[a-f0-9]{32}/i.test(x.content) ||
         secret.test(x.content),
     ) ||
     m.reduce((n, x) => n + x.content.length, 0) > 40000 ||

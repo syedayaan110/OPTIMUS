@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="theme-color" content="#080c12" />
+    <title>Shared AI · OPTIMUS</title>
+    <link rel="icon" href="/icon.svg" />
+    <link rel="stylesheet" href="/owner.css" />
+    <script type="module" src="/owner.js"></script>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="/"
+        ><img width="30" height="30" src="/icon.svg" alt="" /> OPTIMUS</a
+      ><a href="/">Open chat ↗</a>
+    </header>
+    <main>
+      <div class="eyebrow">Owner settings</div>
+      <h1>Shared AI</h1>
+      <p>
+        Connect one model for everyone who opens OPTIMUS. Visitors use your
+        provider quota and never need your key.
+      </p>
+      <section id="access">
+        <form id="unlock" autocomplete="off">
+          <label for="code">Owner code</label>
+          <input
+            id="code"
+            type="password"
+            autocomplete="off"
+            required
+            maxlength="90"
+            spellcheck="false"
+            placeholder="Paste your private owner code"
+          />
+          <p class="hint">
+            Copy <strong>OPTIMUS_OWNER_CODE</strong> from
+            <a
+              href="https://vercel.com/ayaan-hasan/optimus-chat/settings/environment-variables"
+              target="_blank"
+              rel="noopener noreferrer"
+              >Vercel project settings ↗</a
+            >. Keep this code private. Enter the model key on the next screen.
+          </p>
+          <button id="open" class="primary" disabled>Unlock settings</button>
+        </form>
+      </section>
+      <section id="manage" hidden>
+        <div class="row">
+          <div>
+            <small>Current connection</small>
+            <div id="active"></div>
+          </div>
+          <button type="button" id="lock">Lock</button>
+        </div>
+        <form id="configure" autocomplete="off">
+          <label for="credential">Provider API key</label>
+          <input
+            id="credential"
+            required
+            type="password"
+            placeholder="Paste a new model key"
+            autocomplete="off"
+            spellcheck="false"
+            maxlength="512"
+          />
+          <label for="provider">Provider</label>
+          <select id="provider">
+            <option value="">Detect from key</option>
+          </select>
+          <label for="model"
+            >Model ID <small>Optional for presets</small></label
+          >
+          <input
+            id="model"
+            spellcheck="false"
+            autocomplete="off"
+            placeholder="Provider default"
+            maxlength="128"
+          />
+          <p class="hint" id="target"></p>
+          <p class="hint">
+            Saving runs one short model test. A successful test replaces the
+            connection for all visitors. Set a spending limit with your provider
+            before enabling public chat.
+          </p>
+          <button class="primary" id="save" disabled>
+            Test, save and enable
+          </button>
+        </form>
+        <button id="remove" type="button" hidden>
+          Disable shared chat and remove key
+        </button>
+      </section>
+      <p id="message" role="status" aria-live="polite"></p>
+      <footer>
+        Only share the <a href="/">public chat link</a>. This page locks after
+        five minutes of inactivity.
+      </footer>
+    </main>
+  </body>
+</html>

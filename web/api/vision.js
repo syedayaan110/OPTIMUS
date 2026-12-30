@@ -61,6 +61,7 @@ export async function handleVision(req, res, shared) {
     !question.trim() ||
     question.length > 500 ||
     secret.test(question) ||
+    /optown_[a-f0-9]{32}/i.test(question) ||
     typeof jpeg !== "string" ||
     jpeg.length > 1800000 ||
     !/^\/9j\/[a-zA-Z0-9+/]+=*$/.test(jpeg) ||
@@ -92,6 +93,7 @@ export async function handleVision(req, res, shared) {
       return fail(400, "Unsupported provider.");
     if (
       !key ||
+      key.startsWith("optown_") ||
       question.includes(key) ||
       model.includes(key) ||
       (suggestProvider(key) && suggestProvider(key) !== provider)

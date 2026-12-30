@@ -17,10 +17,13 @@ test("OpenAPI, legacy destinations and the hosted rewrites agree", async () => {
     await readFile(new URL("./vercel.json", import.meta.url)),
   );
   assert.deepEqual(
-    config.rewrites.map((r) => r.source).sort(),
+    config.rewrites
+      .filter((r) => r.source.startsWith("/api/"))
+      .map((r) => r.source)
+      .sort(),
     Object.keys(contract.paths).sort(),
   );
-  for (const r of config.rewrites) {
+  for (const r of config.rewrites.filter((r) => r.source.startsWith("/api/"))) {
     assert.equal(r.source.replace("/v1/", "/"), r.destination);
     assert(config.functions[r.destination.slice(1) + ".js"]);
   }
