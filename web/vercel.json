@@ -9,6 +9,7 @@
       "maxDuration": 60
     },
     "api/research.js": {
+      "includeFiles": "node_modules/astronomy-engine/{package.json,astronomy.js}",
       "maxDuration": 20
     },
     "api/vision.js": {

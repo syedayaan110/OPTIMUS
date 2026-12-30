@@ -1,3 +1,4 @@
+import { createRequire } from "node:module";
 import { liveKind, currencies } from "./public/live.js";
 import {
   Clarify,
@@ -33,13 +34,73 @@ function offsetAt(instant, zone) {
   const [, sign, h, m] = part.match(/^GMT([+-])(\d\d):(\d\d)$/);
   return (sign === "-" ? -1 : 1) * (+h + Number(m) / 60);
 }
-async function solar(p, day, events) {
+// Use the package's explicit CommonJS entry even when Node cannot auto-detect
+// the module type of ESM files in a dependency. Keep local installs optional.
+const require = createRequire(import.meta.url);
+function loadAstronomy() {
+  try {
+    const engine = require("astronomy-engine");
+    if (
+      typeof engine.Observer === "function" &&
+      typeof engine.SearchRiseSet === "function"
+    )
+      return engine;
+  } catch {
+    // The loopback launcher can run without node_modules.
+  }
+}
+
+async function observatory(p, day, events, offset, json, signal) {
+  const url =
+    "https://aa.usno.navy.mil/api/rstt/oneday?date=" +
+    day +
+    "&coords=" +
+    p.lat.toFixed(4) +
+    "," +
+    p.lon.toFixed(4) +
+    "&tz=" +
+    offset;
+  const data = await json(url, signal);
+  const record = data.properties.data,
+    [lon, lat] = data.geometry.coordinates;
+  if (
+    Date.UTC(record.year, record.month - 1, record.day) !== Date.parse(day) ||
+    record.tz !== offset ||
+    !(Math.abs(lat - p.lat) < 0.001 && Math.abs(lon - p.lon) < 0.001)
+  )
+    throw new Clarify(
+      "I couldn't verify the solar data for this date and location.",
+    );
+  const times = events.map((phen) => {
+    const value = record.sundata.find((row) => row.phen === phen)?.time;
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(value))
+      throw new Clarify(
+        "I couldn't verify that solar event on this date. At high latitudes it may not occur.",
+      );
+    const t = Date.parse(day + "T" + value + ":00Z") - offset * 3600000;
+    if (offsetAt(t, p.zone) !== offset || localDay(t, p.zone) !== day)
+      throw new Clarify(
+        "I couldn't verify the time zone for that solar event.",
+      );
+    return t;
+  });
+  return {
+    times,
+    source: {
+      title: "U.S. Naval Observatory · Sun data",
+      kind: "Solar times",
+      url,
+      date: day,
+    },
+  };
+}
+function calculate(p, day, events, engine) {
   const midnight = Date.parse(day),
     hour = 3600000;
   const offset = offsetAt(midnight + 12 * hour, p.zone);
   // Search from before local midnight and accept only events on that civil date.
   // DST and UTC+14 are handled by checking the event in the city's timezone.
-  const { Observer, SearchRiseSet } = await import("astronomy-engine");
+  const { Observer, SearchRiseSet } = engine;
   const observer = new Observer(p.lat, p.lon, 0);
   const times = events.map((phen) => {
     let start = midnight - (offset + 3) * hour;
@@ -72,6 +133,28 @@ async function solar(p, day, events) {
     url: "https://github.com/cosinekitty/astronomy/tree/master/source/js#SearchRiseSet",
     date: day,
   };
+  return { times, source };
+}
+
+export async function solar(
+  p,
+  day,
+  events,
+  json,
+  signal,
+  load = loadAstronomy,
+) {
+  const engine = load();
+  const { times, source } = engine
+    ? calculate(p, day, events, engine)
+    : await observatory(
+        p,
+        day,
+        events,
+        offsetAt(Date.parse(day) + 12 * 3600000, p.zone),
+        json,
+        signal,
+      );
   const answer =
     times
       .map(
@@ -302,7 +385,8 @@ export async function directLookup(q, json, signal, now = Date.now()) {
       dateFor(request.target, "UTC", now);
     const point = await locate(request.name, json, signal);
     const day = dateFor(request.target, point.zone, now);
-    if (request.kind === "sun") return await solar(point, day, request.events);
+    if (request.kind === "sun")
+      return await solar(point, day, request.events, json, signal);
     if (request.kind === "weather")
       return await weather(point, day, q, json, signal, now);
     if (day !== localDay(now, point.zone))
