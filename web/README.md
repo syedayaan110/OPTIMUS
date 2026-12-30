@@ -8,6 +8,8 @@ If the host has no working key, calculations, tasks, daily briefings and selecte
 
 ## Free web chat
 
+The public deployment currently has shared chat switched off. Gateway refused the live request even though discovery reported a configured endpoint. Check account eligibility before opting in. To use a different provider, follow the [owner setup](#enable-shared-chat-for-all-visitors).
+
 With `OPTIMUS_FREE_GATEWAY=1` on Vercel and no owner key, the web app can request NVIDIA Nemotron 3.5 Lightning Free through Vercel AI Gateway. It uses the deployment identity. No permanent key is stored in the repository or given to visitors.
 
 **Use only public information.** [NVIDIA logs prompts and replies for product improvement](https://vercel.com/ai-gateway/models/nvidia/nemotron-3.5-lightning-free). The website asks for permission before sending a message. Approval ends on reload. This mode skips saved preferences, earlier sessions and file analysis. Approved research excerpts can be sent to the model. Provider availability and rate limits apply. There is no automatic paid model fallback.

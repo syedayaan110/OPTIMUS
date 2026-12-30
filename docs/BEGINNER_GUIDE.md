@@ -24,14 +24,14 @@ Use the web app to check a source, work with a short text file, make a plan or s
 | Try commands without installing software | [Historical notebook demo](https://optimus-ayaan.vercel.app/) |
 | Try actual local task storage and undo | [Offline Python walkthrough](#4-run-the-local-python-edition) |
 | Ask a question or check a source | [Open OPTIMUS](https://optimus-chat.vercel.app) · [Chat 3.2 walkthrough](#6-chat-32) |
-| Install the Android 3.2 preview | [Device requirements and backup](ANDROID_APP.md) · [Android release](https://github.com/syedayaan110/OPTIMUS/releases/tag/android-v3.2.0-preview1) |
+| Install the Android 3.2.1 preview | [Device requirements and backup](ANDROID_APP.md) · [Android release](https://github.com/syedayaan110/OPTIMUS/releases/tag/android-v3.2.1-preview1) |
 | Review the native apps and local workspace | [Integration PR](https://github.com/syedayaan110/OPTIMUS/pull/9) · [Published source](INDEX.md#source-map) |
 
 These are different editions. A feature shown in one is not automatically available in the others.
 
 ### Get the Windows app without a terminal
 
-Choose **one** Windows download · [4B · 1.93 GB](https://github.com/syedayaan110/OPTIMUS/releases/download/windows-v3.2.0-preview1/OPTIMUS-AI-3.2-Windows-4B-x64.exe) · [Mini · 535 MB](https://github.com/syedayaan110/OPTIMUS/releases/download/windows-v3.2.0-preview1/OPTIMUS-AI-3.2-Windows-Mini-x64.exe). Open the installer, select **Install**, then open **OPTIMUS AI** from Start. If Windows blocks this unsigned preview, keep its protection enabled. See [the illustrated guide](WINDOWS_APP.md) for signatures, checksums and prerequisites.
+Choose **one** Windows download · [4B · 1.93 GB](https://github.com/syedayaan110/OPTIMUS/releases/download/windows-v3.2.1-preview1/OPTIMUS-AI-3.2.1-Windows-4B-x64.exe) · [Mini · 535 MB](https://github.com/syedayaan110/OPTIMUS/releases/download/windows-v3.2.1-preview1/OPTIMUS-AI-3.2.1-Windows-Mini-x64.exe). Open the installer, select **Install**, then open **OPTIMUS AI** from Start. If Windows blocks this unsigned preview, keep its protection enabled. See [the illustrated guide](WINDOWS_APP.md) for signatures, checksums and prerequisites.
 
 Select **Open workspace** to use the included model with Deep think, files and routines. Choose **On device** for local chat or **Shared AI** if the host has enabled it. You can also type a short question in quick chat and press **Enter**. Open **Private notebook** to save tasks. The PowerShell walkthrough in section 4 covers the separate Python version and is unnecessary for the installed Windows app.
 
@@ -39,7 +39,7 @@ Select **Open workspace** to use the included model with Deep think, files and r
 
 Check the [Android requirements](ANDROID_APP.md) first. The 1.94 GB APK contains the model and needs extra space to unpack it. If you already use the 0.6 preview, save an encrypted notebook backup and leave that app installed. Restore the backup in the new app before creating a new notebook.
 
-Open **OPTIMUS 3.2** and ask “What is 2 + 2?” while offline. The first answer may take a minute or longer. Choose **Open workspace** to try files or Deep think. For web search, reconnect and review the query before choosing **Search**.
+Open **OPTIMUS 3.2.1** and ask “What is 2 + 2?” while offline. The first answer may take a minute or longer. Choose **Open workspace** to try files or Deep think. For web search, reconnect and review the query before choosing **Search**.
 
 ## 3. Browser notebook: no installation
 
@@ -142,7 +142,7 @@ Open [OPTIMUS](https://optimus-chat.vercel.app) in your browser. Try these three
 
 To try an open-ended question, choose **Settings → Intelligence engine**. Select an available option and choose **Apply settings**. Ask “Explain a Python list in two sentences.”
 
-- **Shared AI** appears when the site owner configures a model. You do not need an account or a key. Provider limits still apply.
+- **Shared AI** is currently off on the public site. It appears when the site owner configures a model. You do not need an account or a key. Provider limits still apply.
 - **In browser** downloads Qwen3 0.6B or 4B on a compatible WebGPU device. The smaller model uses less memory.
 - **Cloud** uses your own provider key for the current tab. Enter it only in Settings. Reloading clears it. Only [server configuration](../web/README.md#enable-shared-chat-for-all-visitors) enables chat for other visitors.
 - **Local PC** uses an installed Ollama model with the PC launcher. Follow the steps below.
@@ -165,7 +165,7 @@ Read the [Android installation guide](ANDROID_APP.md) before downloading. Keep t
 
 On the 3.2 home screen, tap **Open workspace** for the model selector, file analysis and Deep think. It saves history outside the encrypted notebook. Keep the workspace open for scheduled research.
 
-The [release](https://github.com/syedayaan110/OPTIMUS/releases/tag/android-v3.2.0-preview1) includes an approximately 1.94 GB experimental APK and checksum file. Read the release notes before installing, verify the downloaded checksum, and use a test device. Do not bypass device security protections. Physical-device performance and compatibility remain unverified.
+The [release](https://github.com/syedayaan110/OPTIMUS/releases/tag/android-v3.2.1-preview1) includes an approximately 1.94 GB experimental APK and checksum file. Read the release notes before installing, verify the downloaded checksum, and use a test device. Do not bypass device security protections. Physical-device performance and compatibility remain unverified.
 
 ## 8. Test and troubleshoot
 

@@ -1,24 +1,26 @@
-# OPTIMUS for Android · 3.2 preview
+# OPTIMUS for Android · 3.2.1 preview
 
-[APK](https://github.com/syedayaan110/OPTIMUS/releases/download/android-v3.2.0-preview1/OPTIMUS-AI-3.2-Android.apk?download=1) · [Release and checksum](https://github.com/syedayaan110/OPTIMUS/releases/tag/android-v3.2.0-preview1) · [Source](https://github.com/syedayaan110/OPTIMUS/tree/android-v3.2.0-preview1/app/android) · [Build and emulator log](https://github.com/syedayaan110/OPTIMUS/actions/runs/52468653123)
+[APK](https://github.com/syedayaan110/OPTIMUS/releases/download/android-v3.2.1-preview1/OPTIMUS-AI-3.2.1-Android.apk?download=1) · [Release and checksum](https://github.com/syedayaan110/OPTIMUS/releases/tag/android-v3.2.1-preview1) · [Source](https://github.com/syedayaan110/OPTIMUS/tree/android-v3.2.1-preview1/app/android) · [Build and emulator log](https://github.com/syedayaan110/OPTIMUS/actions/runs/52633452604)
+
+The packaged client supports its bundled model and personal keys. Shared chat is currently off on the public site. The optional NVIDIA Free integration requires a consent dialog available only in the [web app](https://optimus-chat.vercel.app/).
 
 ## Before installing
 
 - Use Android 9 or above with 64-bit ARM or x86 support. The APK includes Qwen3 4B and a CPU runtime. Aim for 8 GB of free storage before download and at least 6 GB RAM. Performance depends on available memory and thermal throttling. There is no device-specific guarantee.
-- Keep the previous preview installed. In the previous app open **Private notebook → Stats (Activity) → Save encrypted backup**. Store a copy privately and retain its passphrase. The new build uses package `in.ayaan.optimus.full32` and a separate preview signing certificate. Do not assume Android will carry your data over.
+- Keep the previous preview installed. In the previous app open **Private notebook → Stats (Activity) → Save encrypted backup**. Store a copy privately and retain its passphrase. The new build uses package `in.ayaan.optimus.full321` and a separate preview signing certificate. Do not assume Android will carry your data over.
 - For browser access without installing the APK, open [OPTIMUS 3.2](https://optimus-chat.vercel.app) in a browser. The mobile app checks the same [shared model](../web/README.md) service. History stays separate. Update Android System WebView to use the workspace.
 
-The published 3.2 preview is 1,940,274,811 bytes. Its SHA-256 is
+The published 3.2.1 preview is 1,940,274,811 bytes. Its SHA-256 is
 
 ~~~text
-9ce0d711866ed4af36ef8728c5e60bb61a358d3ba0b1dc198f5ae79a2b0c50b4
+87408766d431fe61abd44497d694d6aff810327b097a76783c111b0f4b11a062
 ~~~
 
 ## First launch
 
-1. Download **OPTIMUS-AI-3.2-Android.apk** from the release. Check the SHA-256 against **SHA256SUMS.txt**. On Windows you can run `Get-FileHash .\OPTIMUS-AI-3.2-Android.apk -Algorithm SHA256` from the download folder.
+1. Download **OPTIMUS-AI-3.2.1-Android.apk** from the release. Check the SHA-256 against **SHA256SUMS.txt**. On Windows you can run `Get-FileHash .\OPTIMUS-AI-3.2.1-Android.apk -Algorithm SHA256` from the download folder.
 2. Open the APK in Downloads. Read the installation prompts. Keep Play Protect enabled. If installation is blocked, stop and use the web app.
-3. Open **OPTIMUS 3.2**. Enter **What is 2 + 2? Reply with just the digit.** Keep the app in front while it checks and extracts the 1.89 GB model. The first response can take a minute or more. Use **Stop** if necessary.
+3. Open **OPTIMUS 3.2.1**. Enter **What is 2 + 2? Reply with just the digit.** Keep the app in front while it checks and extracts the 1.89 GB model. The first response can take a minute or more. Use **Stop** if necessary.
 4. Open **Private notebook**. If restoring a backup, choose **Restore encrypted backup** before creating a notebook. Check several records, close and reopen the notebook, then make a fresh backup. There is no passphrase reset service.
 5. To research a public topic, ask **latest Python version** or tap **Research**. Review the text. **Search** sends that question to the shared service. **Stay offline** sends it only to the on-device model. Check the linked evidence. General chat and private records are separate.
 

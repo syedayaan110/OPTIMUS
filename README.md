@@ -6,7 +6,7 @@
 
 I started OPTIMUS to keep my revision plans, reminders and notes together. In 3.2 you can also ask about a file, check a web source or turn a goal into a list of tasks.
 
-The web app works without a login. When **Shared AI** appears, you can chat using the host’s model. Your browser profile stores your history. The selected model receives your question and recent context.
+The web app works without a login. **Shared AI is currently off** on the public site. Use **In browser** for local chat on a compatible WebGPU device or connect your own provider in Settings. [How shared chat works](web/README.md#free-web-chat).
 
 **Try it without a key.** Ask “What is the latest Node.js version?” Choose **Search** after reviewing the query, then check the release date in a numbered source. You can also type “Add task: revise integration” and open **Daily briefing** to see the task.
 
@@ -14,11 +14,11 @@ For the optional Node.js launcher, [download the source ZIP](https://github.com/
 
 [![CI](https://github.com/syedayaan110/OPTIMUS/actions/workflows/ci.yml/badge.svg)](https://github.com/syedayaan110/OPTIMUS/actions/workflows/ci.yml) · [![Python coverage gate](https://img.shields.io/badge/Python_coverage_gate-90%25-087f8c)](https://github.com/syedayaan110/OPTIMUS/actions/workflows/ci.yml)
 
-**Windows 3.2 preview** · [4B · 1.93 GB](https://github.com/syedayaan110/OPTIMUS/releases/download/windows-v3.2.0-preview1/OPTIMUS-AI-3.2-Windows-4B-x64.exe) · [Mini · 535 MB](https://github.com/syedayaan110/OPTIMUS/releases/download/windows-v3.2.0-preview1/OPTIMUS-AI-3.2-Windows-Mini-x64.exe) · [How to install](docs/WINDOWS_APP.md)
+**Windows 3.2.1 preview** · [4B · 1.93 GB](https://github.com/syedayaan110/OPTIMUS/releases/download/windows-v3.2.1-preview1/OPTIMUS-AI-3.2.1-Windows-4B-x64.exe) · [Mini · 535 MB](https://github.com/syedayaan110/OPTIMUS/releases/download/windows-v3.2.1-preview1/OPTIMUS-AI-3.2.1-Windows-Mini-x64.exe) · [How to install](docs/WINDOWS_APP.md)
 
-**Android 3.2 preview** · [4B APK · 1.94 GB](https://github.com/syedayaan110/OPTIMUS/releases/download/android-v3.2.0-preview1/OPTIMUS-AI-3.2-Android.apk?download=1) · [Release and checksum](https://github.com/syedayaan110/OPTIMUS/releases/tag/android-v3.2.0-preview1) · [How to install](docs/ANDROID_APP.md)
+**Android 3.2.1 preview** · [4B APK · 1.94 GB](https://github.com/syedayaan110/OPTIMUS/releases/download/android-v3.2.1-preview1/OPTIMUS-AI-3.2.1-Android.apk?download=1) · [Release and checksum](https://github.com/syedayaan110/OPTIMUS/releases/tag/android-v3.2.1-preview1) · [How to install](docs/ANDROID_APP.md)
 
-**Upgrading from 0.6?** Save an encrypted notebook backup first. Windows Mini and 4B share an installation. Android installs alongside the older preview. Follow the guide for your device before restoring. [Previous full guide](README-previous.md)
+**Upgrading from 3.2 or 0.6?** Save an encrypted notebook backup first. Windows Mini and 4B share an installation. Android installs alongside the older preview. Follow the guide for your device before restoring. [Previous full guide](README-previous.md)
 
 **Inside the installed apps** · Choose **Open workspace** for Deep think, files, reviewed web search, routines and the model selector. Choose **On device** for the included model. If the host enables Shared AI, the workspace can use it without a personal key. Workspace history is stored locally outside the encrypted notebook.
 
@@ -37,11 +37,11 @@ For the optional Node.js launcher, [download the source ZIP](https://github.com/
 
 | Edition | Status | Start here |
 | --- | --- | --- |
-| Windows app 3.2 | Bundled 4B or Mini, encrypted notebook and workspace. Unsigned preview installers. | [Downloads and checksums](https://github.com/syedayaan110/OPTIMUS/releases/tag/windows-v3.2.0-preview1) |
+| Windows app 3.2.1 | Bundled 4B or Mini, encrypted notebook and workspace. Unsigned preview installers. | [Downloads and checksums](https://github.com/syedayaan110/OPTIMUS/releases/tag/windows-v3.2.1-preview1) |
 | Python assistant | Main branch; deterministic tasks, encrypted state, undo and optional Ollama | [Windows setup](#quick-start-on-windows) |
 | Chat 3.2 | Web research, shared or personal chat, Deep think and routines | [Open app](https://optimus-chat.vercel.app) · [Web guide](web/README.md) |
 | Original notebook demo | Historical disposable browser demo; separate from the current web app | [Notebook demo](https://optimus-ayaan.vercel.app/) |
-| Android 3.2 | Bundled 4B, encrypted notebook and workspace. Physical phone tests pending. | [Android install and verification](docs/ANDROID_APP.md) |
+| Android 3.2.1 | Bundled 4B, encrypted notebook and workspace. Physical phone tests pending. | [Android install and verification](docs/ANDROID_APP.md) |
 | Local intelligence workspace | Python 3.14 preview for separate encrypted projects and reviewed changes | [Setup](docs/next/PROJECT_OVERVIEW.md) · [Test record](docs/next/TEST_REPORT.md) |
 
 ## Quick start on Windows
@@ -92,9 +92,9 @@ Open `http://127.0.0.1:8787`. Browser history uses unencrypted localStorage. On-
 
 ## Android
 
-[Download experimental APK (1.94 GB)](https://github.com/syedayaan110/OPTIMUS/releases/download/android-v3.2.0-preview1/OPTIMUS-AI-3.2-Android.apk?download=1) · [Release notes and checksum](https://github.com/syedayaan110/OPTIMUS/releases/tag/android-v3.2.0-preview1)
+[Download experimental APK (1.94 GB)](https://github.com/syedayaan110/OPTIMUS/releases/download/android-v3.2.1-preview1/OPTIMUS-AI-3.2.1-Android.apk?download=1) · [Release notes and checksum](https://github.com/syedayaan110/OPTIMUS/releases/tag/android-v3.2.1-preview1)
 
-[Installation guide](docs/ANDROID_APP.md) · [Android source](https://github.com/syedayaan110/OPTIMUS/tree/android-v3.2.0-preview1/app/android)
+[Installation guide](docs/ANDROID_APP.md) · [Android source](https://github.com/syedayaan110/OPTIMUS/tree/android-v3.2.1-preview1/app/android)
 
 In the old app choose **Private notebook → Stats (Activity) → Save encrypted backup**. In 3.2 choose **Restore encrypted backup** before creating a new notebook. Keep the old app until you verify the copy. Android 3.2 has a separate package and preview signature. Physical-device performance remains unverified.
 
@@ -114,11 +114,11 @@ In the old app choose **Private notebook → Stats (Activity) → Save encrypted
 
 ## Verification and limitations
 
-- [Web 3.2 CI](https://github.com/syedayaan110/OPTIMUS/actions/runs/52309852685) passed the Python and Node.js jobs. The web suite passed 86 tests. [Two browser profiles](web/shared_browser_test.py) exercised the shared route with a simulated provider.
+- [Web CI](https://github.com/syedayaan110/OPTIMUS/actions/runs/52635486171) passed the Python and Node.js jobs. The web suite passed 109 tests. [Two browser profiles](web/shared_browser_test.py) exercised the shared route with a simulated provider.
 - [Seven public research checks](web/smoke.mjs) passed on 28 December 2026. [The verification report](docs/INTELLIGENCE.md#release-checks) separates live lookups from model tests.
-- [Windows installer tests](https://github.com/syedayaan110/OPTIMUS/actions/runs/52468653161) passed on Windows Server 2025 for both editions. Physical laptop trials remain open.
+- [Windows installer tests](https://github.com/syedayaan110/OPTIMUS/actions/runs/52633452454) passed on Windows Server 2025 for both editions. Physical laptop trials remain open.
 - [Windows device status](evidence/device-gate-status.txt): physical device gate pending.
-- [Android emulator checks](https://github.com/syedayaan110/OPTIMUS/actions/runs/52468653123) covered the package, offline model, workspace launch, encrypted notebook and research. Physical phone tests remain open.
+- [Android emulator checks](https://github.com/syedayaan110/OPTIMUS/actions/runs/52633452604) covered the package, offline model, workspace launch, encrypted notebook and research. Physical phone tests remain open.
 - [Threat model](docs/threat-model.md): privacy and permission limits. No claims of unrestricted autonomous control or production security.
 
 <img src="assets/saiyan-divider.svg" width="100%" alt="Seven Dragon Balls section divider">

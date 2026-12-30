@@ -115,7 +115,7 @@ jobs:
           python - <<'PY'
           import json, os, pathlib, subprocess
           for platform, count in (('windows', 2), ('android', 1)):
-              tag = platform + '-v3.2.0-preview1'
+              tag = platform + '-v3.2.1-preview1'
               path = 'repos/' + os.environ['GITHUB_REPOSITORY'] + '/releases/tags/' + tag
               release = json.loads(subprocess.check_output(['gh', 'api', path]))
               guide = pathlib.Path('docs', platform.upper() + '_APP.md').read_text()

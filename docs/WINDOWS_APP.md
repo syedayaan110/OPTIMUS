@@ -1,15 +1,17 @@
-# OPTIMUS AI for Windows · 3.2 preview
+# OPTIMUS AI for Windows · 3.2.1 preview
 
-[Release and checksums](https://github.com/syedayaan110/OPTIMUS/releases/tag/windows-v3.2.0-preview1) · [Source for this release](https://github.com/syedayaan110/OPTIMUS/tree/windows-v3.2.0-preview1/app) · [Windows test log](https://github.com/syedayaan110/OPTIMUS/actions/runs/52468653161)
+[Release and checksums](https://github.com/syedayaan110/OPTIMUS/releases/tag/windows-v3.2.1-preview1) · [Source for this release](https://github.com/syedayaan110/OPTIMUS/tree/windows-v3.2.1-preview1/app) · [Windows test log](https://github.com/syedayaan110/OPTIMUS/actions/runs/52633452454)
 
-**Upgrading from 0.6** · Open **Private notebook → Activity → Save backup**, save the encrypted file and close the app. Run one installer. The Windows profile and notebook location are unchanged. Verify your entries before deleting any backups.
+The packaged client supports its bundled model and personal keys. Shared chat is currently off on the public site. The optional NVIDIA Free integration requires a consent dialog available only in the [web app](https://optimus-chat.vercel.app/).
+
+**Upgrading from 3.2 or 0.6** · Open **Private notebook → Activity → Save backup**, save the encrypted file and close the app. Run one installer. The Windows profile and notebook location are unchanged. Verify your entries before deleting any backups.
 
 Choose one installer for a 64-bit Intel or AMD laptop running Windows 10 or 11. Each includes a language model and CPU runtime. Use the app without Python, Ollama, a GPU, an account or an API key.
 
 | Windows download | Pick it when | Suggested free space before downloading |
 |---|---|---|
-| [4B · 1.93 GB](https://github.com/syedayaan110/OPTIMUS/releases/download/windows-v3.2.0-preview1/OPTIMUS-AI-3.2-Windows-4B-x64.exe) | You want the same Qwen3-4B model as Android for explanations, short code questions and drafts. | 6 GB |
-| [Mini · 535 MB](https://github.com/syedayaan110/OPTIMUS/releases/download/windows-v3.2.0-preview1/OPTIMUS-AI-3.2-Windows-Mini-x64.exe) | You have a slow connection or limited memory. Qwen2.5-0.5B is smaller and can make more mistakes. | 2 GB |
+| [4B · 1.93 GB](https://github.com/syedayaan110/OPTIMUS/releases/download/windows-v3.2.1-preview1/OPTIMUS-AI-3.2.1-Windows-4B-x64.exe) | You want the same Qwen3-4B model as Android for explanations, short code questions and drafts. | 6 GB |
+| [Mini · 535 MB](https://github.com/syedayaan110/OPTIMUS/releases/download/windows-v3.2.1-preview1/OPTIMUS-AI-3.2.1-Windows-Mini-x64.exe) | You have a slow connection or limited memory. Qwen2.5-0.5B is smaller and can make more mistakes. | 2 GB |
 
 **On an 8 GB laptop**, try Mini first if you usually keep other apps open. For 4B, close large browser sessions and games before starting. The model loads for each request so it releases memory between replies. Timing depends on the CPU, storage and available memory.
 
@@ -54,12 +56,12 @@ With a connection, type **latest Python version** and check the review prompt. *
 In your download folder, run the following optional PowerShell check. Compare the result for your file with its row below.
 
 ```powershell
-Get-FileHash .\OPTIMUS-AI-3.2-Windows-*-x64.exe -Algorithm SHA256 | Format-List Path, Hash
+Get-FileHash .\OPTIMUS-AI-3.2.1-Windows-*-x64.exe -Algorithm SHA256 | Format-List Path, Hash
 ```
 
 ```text
-8f0e1efa2afd04422e56f023dc27fbf475a38e923feaf0656c4cc82b77a47a31  OPTIMUS-AI-3.2-Windows-Mini-x64.exe
-524982e3fd876444c2a146caf429bbac7654fd05216e025553fe64a8d0975b7e  OPTIMUS-AI-3.2-Windows-4B-x64.exe
+f4fa0c73c99efc47d9818ef968ac28264327c6f9f4561f6ec6a5d2d2a456b5c7  OPTIMUS-AI-3.2.1-Windows-Mini-x64.exe
+d09487fd273f2d0167f9d98199d1aec2f3a1e1cd009c7e4d58ed0571b04efba0  OPTIMUS-AI-3.2.1-Windows-4B-x64.exe
 ```
 
 Both installers were built and tested on a clean Windows Server 2025 runner. The tests checked installed files, the Start shortcut, launching the EXE, local inference through quick chat and the workspace, routine and Deep think controls, cancellation, saving and unlocking two notebook entries and uninstalling. Actual Windows 10 and 11 laptop performance, speech quality, wireless pairing and battery drain remain unverified.
