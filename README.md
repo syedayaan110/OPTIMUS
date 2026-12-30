@@ -6,7 +6,7 @@
 
 I started OPTIMUS to keep my revision plans, reminders and notes together. In 3.2 you can also ask about a file, check a web source or turn a goal into a list of tasks.
 
-The web app works without a login. **NVIDIA Free** asks before sending. NVIDIA logs prompts and replies, so stick to public topics. Reload to reset approval. Use **In browser** for local conversations or switch to your own provider in Settings. [How shared chat works](web/README.md#free-web-chat).
+The web app works without a login. **Shared AI is currently off** on the public site. Use **In browser** for local chat on a compatible WebGPU device or connect your own provider in Settings. [How shared chat works](web/README.md#free-web-chat).
 
 **Try it without a key.** Ask “What is the latest Node.js version?” Choose **Search** after reviewing the query, then check the release date in a numbered source. You can also type “Add task: revise integration” and open **Daily briefing** to see the task.
 

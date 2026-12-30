@@ -142,7 +142,7 @@ Open [OPTIMUS](https://optimus-chat.vercel.app) in your browser. Try these three
 
 To try an open-ended question, choose **Settings → Intelligence engine**. Select an available option and choose **Apply settings**. Ask “Explain a Python list in two sentences.”
 
-- **Shared AI** appears when the site owner configures a model. You do not need an account or a key. Provider limits still apply.
+- **Shared AI** is currently off on the public site. It appears when the site owner configures a model. You do not need an account or a key. Provider limits still apply.
 - **In browser** downloads Qwen3 0.6B or 4B on a compatible WebGPU device. The smaller model uses less memory.
 - **Cloud** uses your own provider key for the current tab. Enter it only in Settings. Reloading clears it. Only [server configuration](../web/README.md#enable-shared-chat-for-all-visitors) enables chat for other visitors.
 - **Local PC** uses an installed Ollama model with the PC launcher. Follow the steps below.
