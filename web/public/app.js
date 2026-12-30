@@ -1,3 +1,4 @@
+import { route, searchQuestion, liveKind } from "./live.js";
 import { exactPercent } from "./skills.js";
 import { submit } from "./client.js";
 import {
@@ -22,11 +23,9 @@ import { initializeOrb } from "./orb.js";
 import {
   arithmetic,
   reviewPrompt,
-  route,
   secret,
   modelContext,
   passages,
-  searchQuestion,
   checkedSynthesis,
   conflictingReports,
   synthesisRequest,
@@ -1063,6 +1062,12 @@ async function lookup(q, display) {
     checked,
     label: sources.length ? "Source excerpts" + breadth : "Unverified",
   };
+  if (data.direct === true) {
+    result.label = sources.length
+      ? "Direct answer · " + sources[0].kind
+      : "Could not verify";
+    return result;
+  }
   const conflict = conflictingReports(sources);
   if (conflict) {
     result.label = "Source excerpts · possible disagreement";
@@ -1344,8 +1349,9 @@ async function answerRequest({ input, action, calc, mode, q }, c, display) {
   const { answer, review } = await checkedAnswer(messages, mode, display);
   return {
     content:
-      (needsFresh.test(input) ? "No live check was performed.\n\n" : "") +
-      answer,
+      (needsFresh.test(input) || liveKind(input)
+        ? "No live check was performed.\n\n"
+        : "") + answer,
     label:
       (mode === "reason" ? "Reasoning" : "Direct") +
       review +

@@ -11,6 +11,14 @@ def exercise(browser,width):
     evidence="The sample included 25 healthy adults."
     def search(route):
         queries.append(route.request.post_data_json)
+        if queries[-1]["question"].startswith("sunset timing"):
+            route.fulfill(json={
+                "reply":"Sunset at 5:17 PM IST — Balrampur, Uttar Pradesh, India, 31 December 2026. [1]",
+                "direct":True,
+                "sources":[{"title":"Solar event","kind":"Solar calculation","url":"https://github.com/cosinekitty/astronomy","text":"Sunset at 5:17 PM IST"}],
+                "checked":"2026-12-30T19:25:00Z",
+            })
+            return
         route.fulfill(json={"reply":evidence+" [1]","sources":[{"title":"Example","kind":"Abstract","url":"https://europepmc.org/article/MED/1","text":evidence}],"checked":"2026-01-02T01:01:01Z"})
     def model(route):
         req=route.request.post_data_json
@@ -104,6 +112,16 @@ def exercise(browser,width):
     settled()
     assert "Study vectors" in page.locator(".assistant .content").last.inner_text()
     assert len(chats)==count
+    solar="sunset timing balrampur uttar pradesh on 31st deceember 2026"
+    emit(solar)
+    page.wait_for_selector("#review[open]")
+    assert len(queries)==1 and page.input_value("#searchText")==solar
+    page.click("#lookup")
+    page.wait_for_selector(".assistant .content:has-text('5:17 PM IST')")
+    settled()
+    assert queries[-1]=={"question":solar} and len(queries)==2
+    assert len(chats)==count
+    assert "Solar calculation" in page.locator(".assistant").last.inner_text()
     assert not errors,errors
     print("PASS",width,"routing, consent, context, links, local documents and encrypted transfer")
     page.close()
