@@ -2,7 +2,7 @@
 
 [Windows installers and checksums](https://github.com/syedayaan110/OPTIMUS/releases/tag/windows-v3.2.1-preview1) · [Try the notebook online](https://optimus-chat.vercel.app/) · [Review it on GitHub](https://github.com/syedayaan110/OPTIMUS/issues/2) · [Read the test results](VERIFICATION.md)
 
-The packaged client supports its bundled model and personal keys. For the opt-in NVIDIA Free model, use the [web app](https://optimus-chat.vercel.app/). Its consent form explains provider logging.
+The packaged client supports its bundled model and personal keys. Shared chat is currently off on the public site. The optional NVIDIA Free integration requires a consent dialog available only in the [web app](https://optimus-chat.vercel.app/).
 
 Choose **Open workspace** for the packaged 3.2 interface. It uses the bundled model, an optional shared server or a personal provider key. The workspace assets in `app/workspace` are adapted from the [3.2 web client](https://github.com/syedayaan110/OPTIMUS/tree/18e05a8cc80320771690a28c017a16e8e2c99949/web/public). They load from the installation, including offline. The native bridge handles model requests, cancellation and file exports chosen by the user. The private notebook is separate. See the [Android migration guide](android/RELEASE.md) and [Windows upgrade notes](windows/RELEASE.md).
 

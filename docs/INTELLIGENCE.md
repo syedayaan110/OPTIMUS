@@ -8,6 +8,8 @@
 
 The public site has shared chat switched off. [The first browser run](https://github.com/syedayaan110/OPTIMUS/actions/runs/52710925125) kept the question local on cancellation, but the approved request failed. Gateway declined the free endpoint for this account. An enabled status confirms configuration only.
 
+In a [fresh Chromium session](https://github.com/syedayaan110/OPTIMUS/actions/runs/52711643999), the calculator returned 153 for 17 × 9. Cancelling sent no search request. Approving the query returned two sources, including the matching official Node.js release link. This run did not verify a hosted model reply.
+
 The [public browser check](../web/live_smoke.py) tests arithmetic and a reviewed Node.js release search while shared chat is off. It checks the displayed version and link against the official source returned by the search. With NVIDIA Free active, it exercises cancellation, verifies the answer to a public question and checks that a reload clears approval. Select **Require an approved NVIDIA Free reply** in [Verify public OPTIMUS](https://github.com/syedayaan110/OPTIMUS/actions/workflows/verify-host.yml) to require that path. The check refuses to send questions to other models. The older measurements below refer to their original releases.
 
 ## Audit and release sequence

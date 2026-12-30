@@ -1,4 +1,4 @@
-"""Exercise the public site with fixed, synthetic inputs and no visitor key."""
+"""Check discovery, public questions and source links in a fresh session with no visitor key."""
 
 import os
 import re

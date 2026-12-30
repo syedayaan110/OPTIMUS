@@ -2,7 +2,7 @@
 
 [Release and checksums](https://github.com/syedayaan110/OPTIMUS/releases/tag/windows-v3.2.1-preview1) · [Source for this release](https://github.com/syedayaan110/OPTIMUS/tree/windows-v3.2.1-preview1/app) · [Windows test log](https://github.com/syedayaan110/OPTIMUS/actions/runs/52633452454)
 
-The packaged client supports its bundled model and personal keys. For the opt-in NVIDIA Free model, use the [web app](https://optimus-chat.vercel.app/). Its consent form explains provider logging.
+The packaged client supports its bundled model and personal keys. Shared chat is currently off on the public site. The optional NVIDIA Free integration requires a consent dialog available only in the [web app](https://optimus-chat.vercel.app/).
 
 **Upgrading from 3.2 or 0.6** · Open **Private notebook → Activity → Save backup**, save the encrypted file and close the app. Run one installer. The Windows profile and notebook location are unchanged. Verify your entries before deleting any backups.
 

@@ -2,7 +2,7 @@
 
 [APK](https://github.com/syedayaan110/OPTIMUS/releases/download/android-v3.2.1-preview1/OPTIMUS-AI-3.2.1-Android.apk?download=1) · [Release and checksum](https://github.com/syedayaan110/OPTIMUS/releases/tag/android-v3.2.1-preview1) · [Source](https://github.com/syedayaan110/OPTIMUS/tree/android-v3.2.1-preview1/app/android) · [Build and emulator log](https://github.com/syedayaan110/OPTIMUS/actions/runs/52633452604)
 
-The packaged client supports its bundled model and personal keys. For the opt-in NVIDIA Free model, use the [web app](https://optimus-chat.vercel.app/). Its consent form explains provider logging.
+The packaged client supports its bundled model and personal keys. Shared chat is currently off on the public site. The optional NVIDIA Free integration requires a consent dialog available only in the [web app](https://optimus-chat.vercel.app/).
 
 ## Before installing
 
