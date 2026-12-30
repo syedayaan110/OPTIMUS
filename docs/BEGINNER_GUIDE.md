@@ -142,7 +142,7 @@ Open [OPTIMUS](https://optimus-chat.vercel.app) in your browser. Try these three
 
 To try an open-ended question, choose **Settings → Intelligence engine**. Select an available option and choose **Apply settings**. Ask “Explain a Python list in two sentences.”
 
-- **Shared AI** is currently off on the public site. It appears when the site owner configures a model. You do not need an account or a key. Provider limits still apply.
+- **Shared AI** appears when the site owner configures a model. You do not need an account or a key. Provider limits still apply.
 - **In browser** downloads Qwen3 0.6B or 4B on a compatible WebGPU device. The smaller model uses less memory.
 - **Cloud** uses your own provider key for the current tab. Enter it only in Settings. Reloading clears it. Only [server configuration](../web/README.md#enable-shared-chat-for-all-visitors) enables chat for other visitors.
 - **Local PC** uses an installed Ollama model with the PC launcher. Follow the steps below.
@@ -182,7 +182,7 @@ In the `web` folder, run `npm test` with Node.js 22 or newer. See [how to run th
 | --- | --- |
 | Python or Git not recognized | Install the prerequisite and reopen the terminal. |
 | Module not found | Run commands from the repository root with the virtual-environment interpreter. |
-| Shared AI is missing | Refresh once. If it is still missing, try a web search, **In browser** or a personal model. |
+| Shared AI is missing | Open **Settings → Check for Shared AI** and select the shared engine. If it is still missing, try a web search, **In browser** or a personal model. |
 | Shared quota reached | Wait for the indicated retry time or switch engines. Repeated retries also consume capacity. |
 | Model download fails | Check network and free storage; use the offline command demo meanwhile. |
 | Local chat cannot connect | Ensure Ollama and the Node server are running; inspect terminal errors. |

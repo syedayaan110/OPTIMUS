@@ -85,7 +85,10 @@
       </header>
       <div id="scroll">
         <section id="welcome">
-          <div class="art" aria-hidden="true"><canvas id="orb"></canvas></div>
+          <div class="art" aria-hidden="true">
+            <canvas id="orb"></canvas>
+            <span class="orbit"><i></i><i></i></span>
+          </div>
           <h1 id="greeting"></h1>
           <p id="tagline">What would you like to do today?</p>
           <button id="accessBadge" type="button" hidden>
@@ -187,6 +190,7 @@
         <option value="cloud">Cloud · my own key</option>
         <option value="browser">In browser · no key needed</option>
       </select>
+      <button id="checkAccess" type="button">Check for Shared AI</button>
       <div id="sharedinfo" hidden>
         <div class="accessCard">
           <strong id="sharedName"></strong>
@@ -213,7 +217,7 @@
         <button id="load">Load on-device model</button>
       </div>
       <div id="cloudinfo" hidden>
-        <label for="key">Your personal provider key</label>
+        <label for="key">Your personal key · this tab only</label>
         <input
           id="key"
           type="password"

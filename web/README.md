@@ -8,7 +8,7 @@ If the host has no working key, calculations, tasks, daily briefings and selecte
 
 ## Free web chat
 
-The public deployment currently has shared chat switched off. Gateway refused the live request even though discovery reported a configured endpoint. Check account eligibility before opting in. To use a different provider, follow the [owner setup](#enable-shared-chat-for-all-visitors).
+The initial public NVIDIA trial was switched off. Gateway refused the live request even though discovery reported a configured endpoint. Check account eligibility before opting in. To use a different provider, follow the [owner setup](#enable-shared-chat-for-all-visitors).
 
 With `OPTIMUS_FREE_GATEWAY=1` on Vercel and no owner key, the web app can request NVIDIA Nemotron 3.5 Lightning Free through Vercel AI Gateway. It uses the deployment identity. No permanent key is stored in the repository or given to visitors.
 
@@ -17,6 +17,20 @@ With `OPTIMUS_FREE_GATEWAY=1` on Vercel and no owner key, the web app can reques
 Choose **In browser** for local model chat. Packaged 3.2.1 clients lack the new consent form, so use the web link for the free endpoint. An owner-configured provider is still available to compatible installed clients. Set `OPTIMUS_SHARED_ENABLED=0` to turn both shared options off.
 
 ## Enable shared chat for all visitors
+
+The [production status](https://optimus-chat.vercel.app/api/shared) shows whether the host has configured a model. New visitors automatically get Shared AI when available. For an older tab, open **Settings → Check for Shared AI**, select **Shared AI** and apply settings. A visitor's personal key stays separate.
+
+### Owner setup for optimus-chat
+
+On a trusted computer install Node.js 22 or later and the [Vercel CLI](https://vercel.com/docs/cli). Run `vercel login` with the account that manages `ayaan-hasan/optimus-chat`. Use a dedicated key approved for public use. Set a provider spending cap first.
+
+1. [Download the repository](https://github.com/syedayaan110/OPTIMUS/archive/refs/heads/main.zip) and extract it. On Windows open [scripts/Enable-Shared-Chat.cmd](../scripts/Enable-Shared-Chat.cmd). On other systems run `node scripts/enable-shared.mjs` in the repository.
+2. Paste one supported key into the hidden terminal prompt. Verify the provider and model, then type `YES`. The tool tests the default model, replaces only the Production `OPTIMUS_API_KEY` secret through the Vercel CLI and redeploys the existing production site. It sends a second test as a visitor. Both tests can use provider quota.
+3. Open [OPTIMUS](https://optimus-chat.vercel.app/) in a private window. A reply to a chat question confirms access. Calculator answers and status labels alone cannot confirm this.
+
+This helper is for the named project and recognizable key formats in the table below. Use the dashboard for custom endpoints, model overrides and keys that need explicit provider selection. If a redeploy or final check fails after the key is saved, check the production settings before retrying. Switch off public model access with `OPTIMUS_SHARED_ENABLED=0` and redeploy. Revoke the provider key to block its use immediately.
+
+### Dashboard setup
 
 These steps are for the deployment owner. Use a dedicated key that permits a public application. Limit its spend at the provider before sharing the site. For a free-only deployment, use a free-only account or model with paid fallback disabled.
 

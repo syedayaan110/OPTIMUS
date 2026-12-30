@@ -11,27 +11,88 @@ export function initializeOrb(canvas) {
     seed = (seed * 16807) % 2147483647;
     return seed / 2147483647;
   }
-  const stars = Array.from({ length: 820 }, () => [
-    random() * tau,
-    random(),
-    random(),
-    random(),
-  ]);
+  // Unit-circle geometry does not depend on the clock or the canvas resolution.
+  function circle(count) {
+    return Array.from({ length: count + 1 }, (_, i) => {
+      const a = (tau * i) / count;
+      return [
+        cos(a),
+        sin(a),
+        sin(3 * a),
+        cos(3 * a),
+        cos(5 * a),
+        sin(5 * a),
+        sin(8 * a),
+        cos(8 * a),
+      ];
+    });
+  }
+  const stars = Array.from({ length: 820 }, () => {
+    const a = random() * tau,
+      b = random(),
+      c = random(),
+      d = random();
+    const radius = 0.99 + b * b * 2.95;
+    return [
+      cos(a) * radius,
+      sin(a) * radius * (1 - b * 0.66),
+      0.38 + c * (b > 0.34 ? 1.1 : 1.5),
+      (0.15 + 0.46 * d) * (1 - b * 0.77),
+      a,
+    ];
+  });
   let last = 0,
-    w,
-    h,
-    ratio,
-    r,
-    frame = 0;
+    w = 0,
+    h = 0,
+    ratio = 0,
+    r = 0,
+    frame = 0,
+    compact,
+    mesh,
+    edge;
   function size() {
-    ratio = Math.min(2, devicePixelRatio || 1);
-    w = canvas.clientWidth;
-    h = canvas.clientHeight;
-    if (!w || !h) return;
+    const nextW = canvas.clientWidth,
+      nextH = canvas.clientHeight;
+    if (!nextW || !nextH) {
+      r = 0;
+      return;
+    }
+    const nextRatio = Math.min(nextW < 600 ? 1.5 : 2, devicePixelRatio || 1);
+    if (r && w === nextW && h === nextH && ratio === nextRatio) return;
+    w = nextW;
+    h = nextH;
+    ratio = nextRatio;
     canvas.width = w * ratio;
     canvas.height = h * ratio;
     r = Math.min(113, w * 0.235, h * 0.242);
-    paint(last / 1000);
+    if (compact !== w < 600) {
+      compact = w < 600;
+      mesh = circle(compact ? 80 : 112);
+      edge = circle(compact ? 106 : 154);
+    }
+  }
+  function filament(points, incl, ca, sa, base, u, v, z) {
+    const a = 0.08 * cos(u),
+      b = 0.08 * sin(u),
+      c = 0.045 * cos(v),
+      d = 0.045 * sin(v),
+      e = 0.028 * cos(z),
+      f = 0.028 * sin(z);
+    ctx.beginPath();
+    for (const p of points) {
+      const rad =
+        r *
+        (base +
+          a * p[2] +
+          b * p[3] +
+          c * p[4] -
+          d * p[5] +
+          e * p[6] +
+          f * p[7]);
+      const x = rad * p[0],
+        y = rad * incl * p[1];
+      ctx.lineTo(ca * x - sa * y, sa * x + ca * y);
+    }
   }
   function ring(rad, start, end, color, width) {
     ctx.beginPath();
@@ -88,17 +149,12 @@ export function initializeOrb(canvas) {
         i % 8 ? 2 : 6,
       );
     }
-    for (const [a, b, c, d] of stars) {
-      const rad = (0.99 + b * b * 2.95) * r,
-        x = cos(a) * rad,
-        y = sin(a) * rad * (1 - b * 0.66);
-      const z = 0.38 + c * (b > 0.34 ? 1.1 : 1.5);
-      ctx.fillStyle =
-        "rgba(88,217,255," +
-        (0.15 + 0.46 * d + 0.12 * sin(t * 4 + a)) * (1 - b * 0.77) +
-        ")";
-      ctx.fillRect(x, y, z, z);
+    ctx.fillStyle = "#58d9ff";
+    for (const [x, y, z, alpha, phase] of stars) {
+      ctx.globalAlpha = alpha * (0.86 + 0.14 * sin(t * 4 + phase));
+      ctx.fillRect(x * r, y * r, z, z);
     }
+    ctx.globalAlpha = 1;
     // A pair of outward-fading wave fields.
     for (let sign of [-1, 1]) {
       const g = ctx.createLinearGradient(
@@ -126,63 +182,63 @@ export function initializeOrb(canvas) {
       }
     }
     // Woven longitudinal loops with independent phase and inclination.
-    for (let j = 0; j < 100; j++) {
-      const p = (j / 100) * tau,
+    const count = compact ? 64 : 96;
+    for (let j = 0; j < count; j++) {
+      const p = (j / count) * tau,
         u = p + t * 0.57;
       const angle = p + 0.5 * sin(u * 3) + t * 0.27;
-      const ca = cos(angle),
-        sa = sin(angle),
-        incl = 0.29 + 0.66 * (0.5 + 0.5 * sin(3 * p + t));
-      ctx.beginPath();
-      for (let i = 0; i <= 132; i++) {
-        const a = (tau * i) / 132;
-        const rr =
-          r *
-          (0.91 +
-            0.08 * sin(3 * a + u * 4) +
-            0.045 * cos(5 * a - u * 3 + t) +
-            0.028 * sin(8 * a + p * 5 - t));
-        const x = rr * cos(a),
-          y = rr * incl * sin(a);
-        ctx.lineTo(ca * x - sa * y, sa * x + ca * y);
-      }
+      const incl = 0.29 + 0.66 * (0.5 + 0.5 * sin(3 * p + t));
+      filament(
+        mesh,
+        incl,
+        cos(angle),
+        sin(angle),
+        0.91,
+        u * 4,
+        -u * 3 + t,
+        p * 5 - t,
+      );
       ctx.strokeStyle = j % 4 ? "#0ea9ef44" : "#4effff8c";
-      ctx.lineWidth = j % 4 ? 0.64 : 0.87;
+      ctx.lineWidth = (j % 4 ? 0.64 : 0.87) * (compact ? 1.35 : 1);
       ctx.stroke();
     }
-    for (let j = 0; j < 26; j++) {
-      ctx.beginPath();
-      for (let i = 0; i <= 190; i++) {
-        const a = (tau * i) / 190,
-          rr =
-            r *
-            (0.942 +
-              0.088 * sin(a * 3 + j * 0.081 + t) +
-              0.053 * cos(5 * a + j * 0.15 - t) +
-              0.034 * sin(8 * a - j * 0.27 + t));
-        ctx.lineTo(rr * cos(a), rr * sin(a));
-      }
+    for (let j = 0; j < 26; j += compact ? 2 : 1) {
+      filament(
+        edge,
+        1,
+        1,
+        0,
+        0.942,
+        j * 0.081 + t,
+        -j * 0.15 - t,
+        -j * 0.27 + t,
+      );
       ctx.strokeStyle = j % 6 ? "#14e5ff68" : "#56edffbb";
-      ctx.lineWidth = 0.73;
+      ctx.lineWidth = compact ? 1 : 0.73;
       ctx.stroke();
     }
     ctx.globalCompositeOperation = "source-over";
   }
   function tick(ms) {
     frame = 0;
-    if (document.hidden || reduced.matches || !canvas.clientWidth) return;
-    if (ms - last >= 55) {
+    if (document.hidden || reduced.matches || !r) return;
+    if (ms - last >= (compact ? 65 : 49)) {
       last = ms;
       paint(ms / 1000);
     }
     frame = requestAnimationFrame(tick);
   }
   function start() {
+    if (frame) cancelAnimationFrame(frame);
+    frame = 0;
+    if (document.hidden) return;
     size();
-    if (!frame) frame = requestAnimationFrame(tick);
+    if (!r) return;
+    last = performance.now();
+    paint(reduced.matches ? 0 : last / 1000);
+    if (!reduced.matches) frame = requestAnimationFrame(tick);
   }
   new ResizeObserver(start).observe(canvas);
   reduced.addEventListener("change", start);
   document.addEventListener("visibilitychange", start);
-  start();
 }

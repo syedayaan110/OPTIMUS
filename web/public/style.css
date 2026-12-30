@@ -948,3 +948,133 @@ dialog .primary:hover:not(:disabled) {
     scroll-behavior: auto !important;
   }
 }
+
+#checkAccess {
+  font-size: 13px;
+  color: var(--cyan);
+  padding: 9px 0;
+}
+#checkAccess[hidden] {
+  display: none;
+}
+.pending .who::after {
+  content: "";
+  width: 28px;
+  height: 12px;
+  background: radial-gradient(circle, currentColor 2px, transparent 2.4px) 0
+    50%/9px 12px repeat-x;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(9px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes orbital {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes ignite {
+  from {
+    opacity: 0.05;
+    transform: scale(0.81);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes reply-signal {
+  0%,
+  100% {
+    opacity: 0.36;
+    transform: scaleY(0.65);
+  }
+  50% {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .art {
+    animation: ignite 0.74s cubic-bezier(0.15, 0.73, 0.2, 1) backwards;
+  }
+  .orbit {
+    position: absolute;
+    top: 48%;
+    left: 50%;
+    translate: -50% -50%;
+    height: min(96%, 306px, 58vw);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    animation: orbital 14s linear infinite;
+  }
+  .orbit i {
+    position: absolute;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    top: 50%;
+    left: 0;
+    background: #c7ffff;
+    box-shadow:
+      0 0 8px 2px #31e8ffad,
+      0 0 22px 6px #099cfe80;
+  }
+  .orbit i:last-child {
+    left: auto;
+    right: 0;
+    opacity: 0.6;
+  }
+  #welcome h1,
+  #tagline,
+  #accessBadge,
+  .home #composer,
+  .home .suggestions button,
+  dialog[open],
+  .message.fresh {
+    animation: appear 0.33s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  }
+  #tagline {
+    animation-delay: 0.06s;
+  }
+  #accessBadge {
+    animation-delay: 0.12s;
+  }
+  .home #composer {
+    animation-delay: 0.15s;
+  }
+  .home .suggestions button {
+    animation-delay: 0.19s;
+  }
+  .home .suggestions button:nth-child(2) {
+    animation-delay: 0.24s;
+  }
+  .home .suggestions button:nth-child(3) {
+    animation-delay: 0.29s;
+  }
+  .pending .who::after {
+    animation: reply-signal 1.1s ease-in-out infinite;
+  }
+  .pending .who::before {
+    animation: orbital 6s linear infinite;
+  }
+  #send svg,
+  .suggestions button svg:first-child {
+    transition: transform 0.2s ease;
+  }
+  #send:hover:not(:disabled) svg {
+    transform: translateY(-2px);
+  }
+  .suggestions button:hover svg:first-child {
+    transform: scale(1.13) rotate(-7deg);
+  }
+  #send:active {
+    transform: scale(0.94);
+  }
+}

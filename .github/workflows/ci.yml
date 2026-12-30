@@ -49,6 +49,8 @@ jobs:
           npx --yes prettier@3.10.3 --check web/public/*.js web/api/*.js web/retrieval.js web/companion.test.mjs web/test.mjs
       - run: npm test
         working-directory: web
+      - name: Test owner activation without a real key or deployment
+        run: node --test scripts/enable-shared.test.mjs
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'

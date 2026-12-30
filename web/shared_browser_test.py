@@ -97,6 +97,57 @@ def run(browser):
         print("PASS shared AI, no visitor credential, private browser history, persisted settings",width)
     assert not problems,problems
 
+def check_activation(browser):
+    for manual in (False, True):
+        page = browser.new_page(
+            viewport={"width": 390, "height": 800},
+            reduced_motion="reduce" if manual else "no-preference",
+            service_workers="block",
+        )
+        page.set_default_timeout(10000)
+        requests = []
+
+        def route_app(route):
+            path = route.request.url.removeprefix("https://example.test")
+            if path == "/api/shared":
+                requests.append(route.request.method)
+                return route.fulfill(json={"enabled": False} if len(requests) == 1 else {
+                    "enabled": True, "name": "Groq", "model": "test", "version": "a"*20
+                })
+            assert not path.startswith("/api/")
+            return route.fulfill(path="public/"+(path[1:] or "index.html"))
+
+        page.route("**/*", route_app)
+        page.goto("https://example.test/")
+        page.wait_for_selector("#accessBadge.standby")
+        animation = page.locator(".orbit").evaluate("e=>getComputedStyle(e).animationName")
+        assert animation == ("none" if manual else "orbital")
+        if manual:
+            page.fill("#input", "Preserve this draft")
+            page.click("#mode")
+            page.click("#checkAccess")
+            page.wait_for_selector("#checkAccess",state="hidden")
+            assert page.input_value("#engine") == "cloud"
+            page.select_option("#engine", "shared")
+            page.click("#save")
+            assert page.input_value("#input") == "Preserve this draft"
+        else:
+            page.evaluate("window.dispatchEvent(new Event('online'))")
+        page.wait_for_selector("#accessBadge:not(.standby)")
+        assert "Groq" in page.inner_text("#modelName")
+        for question in ("17 times 9", "25 times 4"):
+            page.fill("#input", question)
+            page.press("#input", "Enter")
+            page.wait_for_selector("#send:enabled")
+            if question.startswith("17"):
+                page.locator(".assistant").evaluate("e=>window.firstReply=e")
+        assert page.evaluate("window.firstReply === document.querySelector('.assistant')")
+        assert page.locator(".assistant").count() == 2
+        assert requests == ["GET", "GET"], requests
+        print("PASS shared activation, local answers and stable message nodes", manual)
+        page.close()
+
+
 with TemporaryDirectory() as home:
     env={k:v for k,v in os.environ.items() if not k.startswith("OPTIMUS_")}
     env.update(HOME=home,OPTIMUS_API_KEY="gsk_"+"fixture"*4,OPTIMUS_VISION_MODEL="vision-test")
@@ -106,6 +157,7 @@ with TemporaryDirectory() as home:
         with sync_playwright() as p:
             b=p.chromium.launch(executable_path=os.getenv("CHROME_BIN"))
             run(b)
+            check_activation(b)
             b.close()
     finally:
         app.terminate()
