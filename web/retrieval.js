@@ -10,6 +10,7 @@ import {
 const agent = "OptimusResearch/3.0 (https://github.com/syedayaan110/OPTIMUS)";
 const hosts = new Set([
   "geocoding-api.open-meteo.com",
+  "aa.usno.navy.mil",
   "api.frankfurter.dev",
   "news.google.com",
   "api.met.no",

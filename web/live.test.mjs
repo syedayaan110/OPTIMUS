@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { route, searchQuestion, liveKind } from "./public/live.js";
-import { directLookup } from "./live-data.js";
+import { directLookup, solar } from "./live-data.js";
 import { research } from "./retrieval.js";
 import { dateFor, placeRequest } from "./places.js";
 
@@ -280,4 +280,52 @@ test("a news headline must match the topic and date", async (t) => {
     r.sources.map((s) => s.url),
     ["https://news.google.com/rss/articles/3"],
   );
+});
+
+test("unbundled solar lookups use only an observatory record for the requested city, date and UTC offset", async () => {
+  const point = {
+    label: "Balrampur, Uttar Pradesh, India",
+    zone: city.timezone,
+    lat: city.latitude,
+    lon: city.longitude,
+    link: "https://www.geonames.org/1277525",
+  };
+  const read = (overrides = {}, coordinates = [82.1855, 27.4295]) =>
+    solar(
+      point,
+      "2026-12-31",
+      ["Set"],
+      async (url) => {
+        const req = new URL(url);
+        assert.equal(req.hostname, "aa.usno.navy.mil");
+        assert.equal(req.searchParams.get("date"), "2026-12-31");
+        assert.equal(req.searchParams.get("tz"), "5.5");
+        return {
+          geometry: { coordinates },
+          properties: {
+            data: {
+              year: 2026,
+              month: 12,
+              day: 31,
+              tz: 5.5,
+              sundata: [{ phen: "Set", time: "17:17" }],
+              ...overrides,
+            },
+          },
+        };
+      },
+      AbortSignal.timeout(3000),
+      () => null,
+    );
+  const r = await read();
+  assert.match(r.reply, /^Sunset at 5:17 PM IST/);
+  assert.equal(r.sources[0].kind, "Solar times");
+  for (const invalid of [
+    { tz: 5 },
+    { day: 30 },
+    { sundata: [] },
+    { sundata: [{ phen: "Set", time: "24:61" }] },
+  ])
+    await assert.rejects(read(invalid), /couldn't verify/);
+  await assert.rejects(read({}, [82.1, 27.6]), /couldn't verify/);
 });
