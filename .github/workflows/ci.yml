@@ -46,7 +46,9 @@ jobs:
       - name: Check JavaScript logic and formatting
         run: |
           npx --yes eslint@9.39.5 --no-config-lookup --rule 'no-unreachable:error' --rule 'no-dupe-keys:error' --rule 'no-fallthrough:error' --rule 'no-constant-condition:error' web browser-guide
-          npx --yes prettier@3.10.3 --check web/public/*.js web/api/*.js web/retrieval.js web/research-service.js web/upgrade.test.mjs web/companion.test.mjs web/test.mjs
+          npx --yes prettier@3.10.3 --check web/public/*.js web/api/*.js web/retrieval.js web/research-service.js web/upgrade.test.mjs web/budget.js web/vault.js web/owner.test.mjs web/companion.test.mjs web/test.mjs
+      - run: npm ci --ignore-scripts
+        working-directory: web
       - run: npm test
         working-directory: web
       - name: Test owner activation without a real key or deployment
@@ -63,6 +65,7 @@ jobs:
           cmp public/assistant.js ../app/workspace/assistant.js
           python ../app/checks/workspace.py
           python shared_browser_test.py
+          python owner_browser_test.py
           HOME="$RUNNER_TEMP" node local.mjs &
           server=$!
           trap 'kill "$server" 2>/dev/null || true' EXIT

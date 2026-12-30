@@ -41,6 +41,7 @@ export default async function handler(req, res) {
     q.length > 500 ||
     Object.keys(body).length !== 1 ||
     secret.test(q) ||
+    /optown_[a-f0-9]{32}/i.test(q) ||
     injection.test(q) ||
     /https?:\/\/|[\u0000-\u0008]/i.test(q)
   )
@@ -56,7 +57,10 @@ export default async function handler(req, res) {
     [key, tavily].some((k) => k && q.includes(k))
   )
     return fail(400, "Check your search provider and public query.");
-  if (key && !/^[A-Za-z0-9_-]{12,160}$/.test(key))
+  if (
+    key &&
+    (key.startsWith("optown_") || !/^[A-Za-z0-9_-]{12,160}$/.test(key))
+  )
     return fail(400, "Check your search key.");
   try {
     return res

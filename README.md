@@ -6,7 +6,7 @@
 
 I started OPTIMUS to keep my revision plans, reminders and notes together. In 3.2 you can also ask about a file, check a web source or turn a goal into a list of tasks.
 
-The web app works without a login. **Shared AI is currently off** on the public site. Use **In browser** for local chat on a compatible WebGPU device or connect your own provider in Settings. [How shared chat works](web/README.md#free-web-chat).
+The web app works without a login. When [Shared AI is enabled](https://optimus-chat.vercel.app/api/shared), visitors can chat without their own API keys. The [owner page](https://optimus-chat.vercel.app/owner) tests and saves one provider key for the site. Personal keys entered in chat settings stay in that tab.
 
 **Try it without a key.** Ask “What is the latest Node.js version?” Choose **Search** after reviewing the query, then check the release date in a numbered source. You can also type “Add task: revise integration” and open **Daily briefing** to see the task.
 

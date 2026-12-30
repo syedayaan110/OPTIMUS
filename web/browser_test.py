@@ -72,6 +72,9 @@ def exercise(browser,width):
     page.wait_for_function("document.querySelector('#status').textContent.startsWith('Imported')")
     assert "English" not in page.locator("#messages").inner_text()
     count = len(chats)
+    emit("12.5% of 19.99")
+    settled()
+    assert "2.49875" in page.locator(".assistant .content").last.inner_text()
     emit("/tasks Read proof; Solve one example")
     settled()
     assert page.get_by_text("Review and add tasks", exact=True).is_visible()
@@ -90,7 +93,7 @@ def exercise(browser,width):
     assert len(chats)==count and len(queries)==1
     assert page.locator("#messages").get_attribute("aria-busy")=="false"
     side("settings")
-    page.locator("#dialog details").last.locator("summary").click()
+    page.get_by_text("Local shortcuts and chat privacy", exact=True).click()
     page.once("dialog",lambda d:d.dismiss())
     page.click("#clearHistory")
     assert page.evaluate("!!localStorage.getItem('optimus.chats.v2')")

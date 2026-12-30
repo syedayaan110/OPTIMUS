@@ -5,9 +5,12 @@
   "type": "module",
   "scripts": {
     "start": "node local.mjs",
-    "test": "node --test test.mjs companion.test.mjs routines.test.mjs shared.test.mjs shell.test.mjs upgrade.test.mjs"
+    "test": "node --test test.mjs companion.test.mjs routines.test.mjs shared.test.mjs shell.test.mjs upgrade.test.mjs owner.test.mjs"
   },
   "engines": {
     "node": ">=22"
+  },
+  "dependencies": {
+    "@vercel/blob": "3.0.1"
   }
 }

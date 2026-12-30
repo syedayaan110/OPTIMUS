@@ -1,3 +1,4 @@
+import { exactPercent } from "./skills.js";
 import { submit } from "./client.js";
 import {
   shortcut,
@@ -304,7 +305,9 @@ let provider = "openrouter",
   testController = null;
 const localPC = ["localhost", "127.0.0.1"].includes(location.hostname);
 const sensitive = (t) =>
-  secret.test(t) || [key, brave].some((k) => k && t.includes(k));
+  secret.test(t) ||
+  /optown_[a-f0-9]{16}/i.test(t) ||
+  [key, brave].some((k) => k && t.includes(k));
 const personal = workspace({
   getChats: () => chats,
   openChat,
@@ -473,6 +476,8 @@ function entered() {
     provider = $("provider").value,
     model = $("modelId").value.trim(),
     brave = $("brave").value.trim();
+  if ([key, brave, model].some((value) => value.startsWith("optown_")))
+    throw Error("Use owner codes only on the owner page.");
   if (engine === "shared" && !shared)
     throw Error("Shared AI is unavailable. Refresh to retry.");
   if (engine === "cloud") {
@@ -1210,7 +1215,9 @@ async function chooseRequest(input) {
         return status("Use a short public topic with no credentials.");
     }
   }
-  const calc = ["direct", "reason"].includes(mode) ? arithmetic(input) : null;
+  const calc = ["direct", "reason"].includes(mode)
+    ? exactPercent(input) || arithmetic(input)
+    : null;
   return { input, action, mode, q, calc };
 }
 
@@ -1355,7 +1362,18 @@ $("composer").onsubmit = async (e) => {
     status("Remove sensitive details or shorten your message. Nothing saved.");
     return;
   }
-  if (preferShared && !shared) await accessReady;
+  if (preferShared && !shared) {
+    await accessReady;
+    if (
+      !shared &&
+      engine === "cloud" &&
+      !stored &&
+      !key &&
+      !localPC &&
+      Date.now() - checkedAt > 8000
+    )
+      await refreshAccess();
+  }
   if (busy || input !== $("input").value.trim()) return;
   if (!file && (await companionTools.handle(input))) {
     $("input").value = "";
@@ -1489,7 +1507,7 @@ function applyAccess(info, initial = false) {
       : "Screen help needs a separate vision model.";
     if (
       preferShared &&
-      (initial || (!stored && !active && !file && !$("input").value.trim())) &&
+      (initial || (!stored && !active && !file)) &&
       (engine === "cloud" || (initial && localPC && engine === "ollama")) &&
       !busy &&
       !key &&

@@ -113,3 +113,30 @@ export function hostCount(sources) {
   }
   return hosts.size;
 }
+
+// Decimal arithmetic in base ten, including amounts beyond safe JS integer precision.
+export function exactPercent(input) {
+  const match = input
+    .trim()
+    .match(
+      /^(?:(?:what is|calculate|find)\s+)?(-?\d{1,24}(?:\.\d{1,12})?)\s*(?:%|percent)\s+of\s+(-?\d{1,24}(?:\.\d{1,12})?)[?]?$/i,
+    );
+  if (!match) return null;
+  const [, a, b] = match;
+  const product = BigInt(a.replace(".", "")) * BigInt(b.replace(".", ""));
+  const places =
+    2 + (a.split(".")[1]?.length || 0) + (b.split(".")[1]?.length || 0);
+  const digits = (product < 0n ? -product : product)
+    .toString()
+    .padStart(places + 1, "0");
+  const fraction = digits.slice(-places).replace(/0+$/, "");
+  return (
+    a +
+    "% of " +
+    b +
+    " = " +
+    (product < 0n ? "-" : "") +
+    digits.slice(0, -places) +
+    (fraction ? "." + fraction : "")
+  );
+}
