@@ -92,7 +92,7 @@ export default async function handler(req, res) {
         provider: c.provider,
         model:
           c.reasoningModel &&
-          ["reason", "research", "review"].includes(data.mode)
+          ["reason", "research", "review", "plan"].includes(data.mode)
             ? c.reasoningModel
             : c.model,
         mode: data.mode,

@@ -348,7 +348,7 @@ test("owner can reserve a second model for research and reasoning", async (t) =>
     assert.equal((await invoke({ ...msg, mode })).code, 200);
   assert.deepEqual(chosen, [
     model.model,
-    model.model,
+    "deep-fixture",
     model.model,
     "deep-fixture",
     "deep-fixture",

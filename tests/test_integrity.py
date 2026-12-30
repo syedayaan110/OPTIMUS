@@ -88,3 +88,75 @@ class IntegrityTest(unittest.TestCase):
         self.db.execute("UPDATE vault SET v=? WHERE k='key'", ('{"mode":"other"}',))
         with self.assertRaisesRegex(ValueError, "Unknown vault format"):
             Store(self.path, self.phrase)
+
+
+class ActionIntegrityTest(unittest.TestCase):
+    def test_closed_registry_and_input_limits(self):
+        from optimus.actions import Rejected, step, validate
+
+        for plan in (
+            [],
+            [step("tasks")] * 9,
+            [{"tool": "tasks"}],
+            [step("unknown")],
+            [step("task", text="read", extra="unexpected")],
+            [step("note", text="")],
+            [step("note", text="a" * 2001)],
+            [step("note", text="line\x00break")],
+            [step("expense", text="tea", amount="-3")],
+            [step("expense", text="tea", amount="0.00")],
+            [step("finish", id="0")],
+        ):
+            with self.subTest(plan=plan), self.assertRaises(Rejected):
+                validate(plan)
+        self.assertEqual(len(validate([step("tasks")] * 8)), 8)
+
+    def test_rejected_operations_and_week_capacity(self):
+        from optimus.actions import Rejected, apply, step
+
+        state = {"tasks": [], "profile": {"study start": "23:45"}}
+        for action in (
+            step("finish", id="1"),
+            step("week"),
+            step("recall", key="unavailable"),
+            step("unknown"),
+        ):
+            with self.subTest(action=action), self.assertRaises(Rejected):
+                apply(state, action)
+        self.assertIn("No weekly plan", apply(state, step("last_week")))
+        self.assertEqual(state["tasks"], [])
+        state["profile"]["study start"] = "00:00"
+        self.assertIn("No pending tasks", apply(state, step("week")))
+        for i in range(16):
+            apply(state, step("task", text=f"Unit {i + 1}"))
+        apply(state, step("finish", id="1"))
+        plan = apply(state, step("week"))
+        self.assertIn("Block 14: #15 Unit 15", plan)
+        self.assertTrue(plan.endswith("Backlog: #16 Unit 16"))
+        self.assertNotIn("#1 Unit 1", plan)
+        self.assertEqual(apply(state, step("last_week")), plan)
+
+    def test_interactive_consent_is_explicit_and_store_closes(self):
+        from unittest.mock import patch
+        from optimus import __main__ as cli
+
+        def execute(command, dry, approve):
+            self.assertEqual(command, "list tasks")
+            self.assertFalse(dry)
+            accepted = approve([{"tool": "tasks", "args": {}}])
+            return accepted, "test response"
+
+        for tty, answer, code in ((False, "y", 2), (True, "", 2), (True, "Y", 0)):
+            with (
+                self.subTest(tty=tty, answer=answer),
+                patch.object(cli, "Store") as store,
+                patch.object(cli, "Assistant") as agent,
+                patch.object(cli.sys, "argv", ["optimus", "--command", "list tasks"]),
+                patch.object(cli.sys.stdin, "isatty", return_value=tty),
+                patch("builtins.input", return_value=answer) as prompt,
+                patch("builtins.print"),
+            ):
+                agent.return_value.run.side_effect = execute
+                self.assertEqual(cli.main(), code)
+                self.assertEqual(prompt.called, tty)
+                store.return_value.close.assert_called_once_with()

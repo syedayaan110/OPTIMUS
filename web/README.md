@@ -183,9 +183,30 @@ See the [3.2 web and native release checks](../docs/INTELLIGENCE.md#release-chec
 
 ## 3.2.1 API and release notes
 
-The v3.2.1 endpoints keep their existing paths. `GET /api/shared` returns availability and, when enabled, the provider label, model and configuration version. Set `OPTIMUS_REASONING_MODEL` only when your provider offers a second model you want to use for reasoning, research and review. Direct replies, plans and file questions use the default model. Choose model prices with your provider. The router does not retrieve prices. Keep model secrets in server settings.
+The v3.2.1 endpoints keep their existing paths. `GET /api/shared` returns availability and, when enabled, the provider label, model and configuration version. Set `OPTIMUS_REASONING_MODEL` only when your provider offers a second model you want to use for reasoning, research, review and model-generated plans. Direct replies and file questions use the default model. Choose model prices with your provider. The router does not retrieve prices. Keep model secrets in server settings.
 
 Send a same-origin `POST /api/shared` with the returned version in `X-Optimus-Shared`, a kind of `chat`, a mode and an array of user and assistant messages. Refresh configuration after a revision change. Respect HTTP 429 and avoid automatic retries. Check research excerpts against the original sources. Matching sentences with different figures now retain both citations for review.
+
+### Web API v1
+
+[Read the OpenAPI document](https://optimus-chat.vercel.app/api/v1) or run the local launcher and request `GET /api/v1`. The four versioned routes use the same handlers as the existing web and native clients. Local automation and Ollama stay outside the public contract.
+
+| Route | Method | Purpose |
+| --- | --- | --- |
+| `/api/v1/shared` | GET, POST | Check availability or request a server-selected model. The owner key stays on the server. |
+| `/api/v1/chat` | POST | Chat with a personal provider and an explicit bearer token. |
+| `/api/v1/vision` | POST | Analyze a selected image with a compatible model. |
+| `/api/v1/research` | POST | Send an approved public question. Use at most one personal search key. |
+
+The research worker can share simultaneous requests for the exact public questions “latest Python version” and “latest Node.js version”. Each process caches a result for up to 60 seconds when a publisher supplies a version and the returned sources agree. Keys, arbitrary questions, model replies and files never enter this cache. Web chat makes no automatic retries after a connection error.
+
+### Work across devices
+
+1. Use **Transfer chat** to save an encrypted copy. Move the file privately and enter the passphrase on the other device.
+2. **Import copy** opens a separate conversation. For a returning copy, **Continue this chat from a copy** checks that the open conversation is an exact, complete prefix. Review the number of new messages before confirming. A conflict, truncation or skipped private turn can require a separate import.
+3. Imported and local model turns stay out of subsequent cloud context. Older history without an engine marker gets the same protection. Preferences that you explicitly enable for cloud use are separate. Under **Settings**, open **Local shortcuts and chat privacy** to clear chats for this browser. Other tabs, downloads and other devices retain their copies.
+
+Try `/day`, “mera din plan karo”, “आज की योजना बनाओ” or “میرے دن کا منصوبہ بناؤ” for a suggested schedule from local tasks. Use `/recall topic` to find saved preferences or `/tasks Read; Practise; Review` to preview a checklist. Only approved tasks are added. These shortcuts work with the cached interface and do not require a language model.
 
 ### Roadmap
 

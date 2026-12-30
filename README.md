@@ -12,7 +12,7 @@ The web app works without a login. **Shared AI is currently off** on the public 
 
 For the optional Node.js launcher, [download the source ZIP](https://github.com/syedayaan110/OPTIMUS/archive/refs/heads/main.zip), extract it and double-click **Start-OPTIMUS-Chat.cmd** with Node.js 22 or newer installed. Leave the terminal running for scheduled routines to continue after you close the tab.
 
-[![CI](https://github.com/syedayaan110/OPTIMUS/actions/workflows/ci.yml/badge.svg)](https://github.com/syedayaan110/OPTIMUS/actions/workflows/ci.yml) · [![Python coverage gate](https://img.shields.io/badge/Python_coverage_gate-90%25-087f8c)](https://github.com/syedayaan110/OPTIMUS/actions/workflows/ci.yml)
+[![CI](https://github.com/syedayaan110/OPTIMUS/actions/workflows/ci.yml/badge.svg)](https://github.com/syedayaan110/OPTIMUS/actions/workflows/ci.yml) · [![Python coverage gate](https://img.shields.io/badge/Python_coverage_gate-95%25-087f8c)](https://github.com/syedayaan110/OPTIMUS/actions/workflows/ci.yml)
 
 **Windows 3.2.1 preview** · [4B · 1.93 GB](https://github.com/syedayaan110/OPTIMUS/releases/download/windows-v3.2.1-preview1/OPTIMUS-AI-3.2.1-Windows-4B-x64.exe) · [Mini · 535 MB](https://github.com/syedayaan110/OPTIMUS/releases/download/windows-v3.2.1-preview1/OPTIMUS-AI-3.2.1-Windows-Mini-x64.exe) · [How to install](docs/WINDOWS_APP.md)
 

@@ -2,7 +2,9 @@
   "framework": null,
   "outputDirectory": "public",
   "functions": {
-    "api/shared.js": { "maxDuration": 60 },
+    "api/shared.js": {
+      "maxDuration": 60
+    },
     "api/chat.js": {
       "maxDuration": 60
     },
@@ -34,6 +36,24 @@
           "value": "DENY"
         }
       ]
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/api/v1/chat",
+      "destination": "/api/chat"
+    },
+    {
+      "source": "/api/v1/shared",
+      "destination": "/api/shared"
+    },
+    {
+      "source": "/api/v1/vision",
+      "destination": "/api/vision"
+    },
+    {
+      "source": "/api/v1/research",
+      "destination": "/api/research"
     }
   ]
 }

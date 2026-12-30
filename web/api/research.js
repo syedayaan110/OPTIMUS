@@ -1,4 +1,4 @@
-import { research } from "../retrieval.js";
+import { lookup } from "../research-service.js";
 import { secret, injection } from "../public/intelligence.js";
 
 const buckets = new Map();
@@ -62,7 +62,7 @@ export default async function handler(req, res) {
     return res
       .status(200)
       .json(
-        await research(
+        await lookup(
           q.trim(),
           key,
           AbortSignal.any([
