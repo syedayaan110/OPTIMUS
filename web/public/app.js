@@ -1,3 +1,11 @@
+import { submit } from "./client.js";
+import {
+  shortcut,
+  localAnswer,
+  visibleTurns,
+  extension,
+  hostCount,
+} from "./skills.js";
 import { companion } from "./companion.js";
 import {
   readLocalReply,
@@ -93,6 +101,9 @@ try {
 try {
   chats = JSON.parse(localStorage.getItem("optimus.chats.v2") || "[]");
   if (!Array.isArray(chats)) chats = [];
+  // Older releases did not label the model used for a turn. Default to private.
+  for (const chat of chats)
+    for (const message of chat.messages) message.localOnly ??= true;
 } catch {
   chats = [];
 }
@@ -263,6 +274,7 @@ function addMessage(m, container = $("messages")) {
   if (m.plan?.length) {
     const b = document.createElement("button");
     b.className = "copy";
+    b.classList.add("reviewPlan");
     b.textContent = "Review and add tasks";
     b.onclick = () => personal.show("plan", m.plan);
     el.append(b);
@@ -831,6 +843,25 @@ $("file").onchange = async () => {
     status("Choose UTF-8 text, code, CSV or Markdown up to 500 KB.");
   }
 };
+$("clearHistory").onclick = () => {
+  if (busy) return status("Wait for the current reply to finish.");
+  if (
+    !confirm(
+      "Delete every chat saved in this browser? Tasks and preferences will stay. This cannot be undone.",
+    )
+  )
+    return;
+  try {
+    localStorage.removeItem("optimus.chats.v2");
+  } catch {
+    return status("Storage unavailable. Chats were kept.");
+  }
+  chats = [];
+  $("dialog").close();
+  newChat();
+  status("Chat history cleared on this browser.");
+};
+let continuing = false;
 $("handoff").onclick = () => {
   if (busy) return;
   document.body.classList.remove("mobile-open");
@@ -839,6 +870,7 @@ $("handoff").onclick = () => {
 };
 $("transfer").onclose = () => {
   $("pass").value = "";
+  continuing = false;
 };
 $("protect").onclick = async () => {
   try {
@@ -853,12 +885,48 @@ $("protect").onclick = async () => {
     $("result").textContent = e.message;
   }
 };
-$("restore").onclick = () => $("receive").click();
+$("restore").onclick = () => {
+  continuing = false;
+  $("receive").click();
+};
+$("continueCopy").onclick = () => {
+  continuing = true;
+  $("receive").click();
+};
 $("receive").onchange = async () => {
   try {
     const f = $("receive").files[0];
     if (!f || f.size > 1500032) throw Error();
-    const messages = await unpack(await f.arrayBuffer(), $("pass").value);
+    const before = current();
+    const messages = (await unpack(await f.arrayBuffer(), $("pass").value)).map(
+      (m) => ({ ...m, localOnly: true }),
+    );
+    if (!$("transfer").open || before !== current() || busy) return;
+    if (continuing) {
+      const more = extension(before?.messages || [], messages);
+      if (!more.length) {
+        $("result").textContent =
+          "No matching extension. Import a separate copy to review differences.";
+        return;
+      }
+      if (
+        !confirm(
+          "Append " +
+            more.length +
+            " messages to this chat? Only continue with your own file.",
+        )
+      )
+        return;
+      before.messages.push(...more);
+      detach();
+      persist();
+      render();
+      $("transfer").close();
+      status(
+        "Continued this chat. Imported messages stay out of cloud context.",
+      );
+      return;
+    }
     if (
       !confirm(
         "Import " +
@@ -879,7 +947,7 @@ $("receive").onchange = async () => {
     $("transfer").close();
     document.body.classList.remove("mobile-open");
     status(
-      "Imported a separate copy. Review the context before using cloud mode.",
+      "Imported a separate copy. Imported messages stay out of cloud context.",
     );
   } catch {
     $("result").textContent = "Check the passphrase and transfer file.";
@@ -888,21 +956,8 @@ $("receive").onchange = async () => {
   }
 };
 async function post(path, body, headers = {}) {
-  const r = await fetch("/api/" + path, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", ...headers },
-    body: JSON.stringify(body),
-    signal: controller.signal,
-    redirect: "error",
-  });
-  const data = await r.json().catch(() => null);
-  if (!data || typeof data !== "object" || Array.isArray(data))
-    throw Error(
-      "The server returned an unreadable response. Please try again.",
-    );
-  if (!r.ok)
-    throw Error(data.error || "Request failed. Check your connection.");
-  modelLabel = r.headers.get("X-Optimus-Model") || label();
+  const { data, model } = await submit(path, body, headers, controller.signal);
+  modelLabel = model || label();
   return data;
 }
 async function infer(messages, mode, stream) {
@@ -993,11 +1048,15 @@ async function lookup(q, display) {
   const { sources, checked } = data;
   if (!Array.isArray(sources) || !data.reply)
     throw Error("Could not verify the response.");
+  const hosts = hostCount(sources);
+  const breadth = hosts
+    ? " · " + hosts + (hosts === 1 ? " website" : " websites")
+    : "";
   const result = {
     content: data.reply,
     sources,
     checked,
-    label: sources.length ? "Source excerpts" : "Unverified",
+    label: sources.length ? "Source excerpts" + breadth : "Unverified",
   };
   const conflict = conflictingReports(sources);
   if (conflict) {
@@ -1033,7 +1092,7 @@ async function lookup(q, display) {
       detail = " · First pass only";
     }
     if (synthesis) {
-      result.label = "Model analysis" + detail + " · " + modelLabel;
+      result.label = "Model analysis" + detail + breadth + " · " + modelLabel;
       const warnings = data.reply
         .split("\n\n")
         .filter((x) => !/\[\d+\]$/.test(x));
@@ -1127,7 +1186,7 @@ async function checkedAnswer(messages, mode, display) {
 const deep = () => ["think", "combined"].includes(strategy);
 async function chooseRequest(input) {
   const history = current()?.messages || [];
-  const action = !file && intent(input),
+  const action = !file && (shortcut(input) || intent(input)),
     plan = !file && /^\/plan(?:\s|$)/i.test(input);
   if (plan && input.length <= 5) return status("Add a goal after /plan.");
   let mode = action
@@ -1181,6 +1240,8 @@ function confirmEngine({ action, calc, mode }) {
 
 function setBusy(value) {
   busy = value;
+  $("messages").setAttribute("aria-busy", String(value));
+  $("clearHistory").disabled = value;
   controller = value ? new AbortController() : null;
   for (const id of ["send", "attach", "think", "strategy", "mic"])
     $(id).disabled = value;
@@ -1204,6 +1265,7 @@ function beginTurn({ input, action, mode }) {
   const user = {
     role: "user",
     content: input,
+    localOnly: mode !== "research" && ["browser", "ollama"].includes(engine),
     file: !!file,
     private: !!action,
   };
@@ -1231,7 +1293,9 @@ function beginTurn({ input, action, mode }) {
 }
 
 async function answerRequest({ input, action, calc, mode, q }, c, display) {
-  if (action)
+  if (action) {
+    const result = localAnswer(action, personal.run);
+    if (result) return { ...result, private: true };
     return {
       content:
         personal.run(action) +
@@ -1241,6 +1305,7 @@ async function answerRequest({ input, action, calc, mode, q }, c, display) {
       label: "On this device",
       private: true,
     };
+  }
   if (calc) return { content: calc, label: "Calculator · local" };
   if (mode === "document") return documentAnswer(input);
   if (mode === "research") return lookup(q, display);
@@ -1263,8 +1328,9 @@ async function answerRequest({ input, action, calc, mode, q }, c, display) {
         };
   }
   const logged = engine === "shared" && shared?.logsPrompts;
+  const visible = visibleTurns(c.messages, engine);
   const messages = modelContext(
-    logged ? c.messages.filter((m) => approvedTurns.has(m)) : c.messages,
+    logged ? visible.filter((m) => approvedTurns.has(m)) : visible,
     engine,
     logged ? [] : personal.preferences(),
   );
@@ -1325,7 +1391,7 @@ $("composer").onsubmit = async (e) => {
   try {
     const result = await answerRequest(request, c, display);
     if (!cancelled) {
-      const turn = { role: "assistant", ...result };
+      const turn = { role: "assistant", localOnly: user.localOnly, ...result };
       c.messages.push(turn);
       if (approvedTurns.has(user)) approvedTurns.add(turn);
       status(result.label);

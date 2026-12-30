@@ -1,3 +1,4 @@
+import describe, { contract } from "./api/v1.js";
 import shared from "./api/shared.js";
 import vision from "./api/vision.js";
 import http from "node:http";
@@ -17,6 +18,8 @@ const allowed = new Set([
   "/",
   "/index.html",
   "/app.js",
+  "/skills.js",
+  "/client.js",
   "/routines.js",
   "/companion.js",
   "/companion.css",
@@ -174,6 +177,9 @@ http
     res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
     res.setHeader("Referrer-Policy", "no-referrer");
     res.setHeader("X-Frame-Options", "DENY");
+    if (req.url === "/api/v1") return describe(req, res);
+    if (Object.hasOwn(contract.paths, req.url))
+      req.url = req.url.replace("/api/v1/", "/api/");
     if (req.method === "GET" && req.url === "/api/shared")
       return shared(req, res);
     if (req.method === "GET" && req.url === "/api/engines") {

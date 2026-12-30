@@ -2,6 +2,27 @@
 
 [Open OPTIMUS](https://optimus-chat.vercel.app) · [Setup](../web/README.md) · [3.2 source](https://github.com/syedayaan110/OPTIMUS/tree/f8f1e38d24d1e3ff7cb107496f49ecff0758ee5d/web) · [Earlier code review](https://github.com/syedayaan110/OPTIMUS/pull/8)
 
+## Web request flow
+
+```mermaid
+flowchart TD
+    U[Composer] --> R{Intent}
+    R --> L[Local commands and calculator]
+    R --> P[Review search question]
+    R --> H[Filter conversation history]
+    P --> Q[Research service]
+    Q --> S[Sources and date]
+    H --> E{Selected engine}
+    E --> D[Browser or local model]
+    E --> V[Server quota and provider]
+    S --> A[Check citations]
+    V --> A
+```
+
+[API v1 and transfer instructions](../web/README.md#web-api-v1) cover the web service and encrypted file exchange. There is no automatic account sync. Each client keeps its own preferences. The support checks compare legacy and versioned routes and test two independent visitors against a simulated provider. The hosted check reads public status without spending any owner quota. Run the optional owner check after changing the production key.
+
+For a failed rollout, restore the previous production deployment, check the unversioned discovery route and open a fresh browser session. Confirm local arithmetic and approved search before promoting a replacement. Roll back server settings separately when necessary. Never restore a revoked key.
+
 ## 3.2.1 update
 
 [Windows](WINDOWS_APP.md) and [Android](ANDROID_APP.md) have new downloads. The Windows Mini model failed its first arithmetic test. The unchanged rerun passed installed inference and notebook checks on both editions. The Android emulator passed automated checks. Physical-device reliability remains unverified.
@@ -107,6 +128,6 @@ The local browser model now updates the visible answer at most once per 40 milli
 
 - Run `npm test` from `web` for model routing, storage, citations, streaming, shared sessions and offline shell checks.
 - The four Chromium suites exercise desktop and phone layouts with controlled provider responses. A simulated storage failure should show that a setting only applies to the open tab.
-- The [CI workflow](../.github/workflows/ci.yml) checks 90% coverage for the Python package, runs the Windows offline reader separately, compiles the 3.2 Windows and Android client sources and compares release digests with the installation guides. The published installers retain their original versions.
+- The [CI workflow](../.github/workflows/ci.yml) requires at least 95% combined statement and branch coverage for the Python package, runs the Windows offline reader separately, compiles the 3.2 Windows and Android client sources and compares release digests with the installation guides. The published installers retain their original versions.
 - Local Ollama now rejects oversized, malformed and truncated responses and tries a distinct configured local model when available. Logs record the failure class without prompts, model tags or response bodies.
 - Shared cloud chat still requires an operator-configured provider. This round used synthetic provider responses. It did not measure paid service reliability, physical phone performance or memory use on a low-spec laptop.

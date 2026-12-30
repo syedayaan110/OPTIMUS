@@ -31,7 +31,7 @@ jobs:
         run: |
           python -m ruff check --select E9,F63,F7,F82 optimus desktop scripts tests web
           python -m coverage run --branch --source=optimus -m unittest -v tests.test_brain tests.test_entry tests.test_desktop tests.test_chat_input tests.test_integrity
-          python -m coverage report --fail-under=90 --precision=2
+          python -m coverage report --fail-under=95 --precision=2
 
   web-tests:
     runs-on: ubuntu-latest
@@ -46,7 +46,7 @@ jobs:
       - name: Check JavaScript logic and formatting
         run: |
           npx --yes eslint@9.39.5 --no-config-lookup --rule 'no-unreachable:error' --rule 'no-dupe-keys:error' --rule 'no-fallthrough:error' --rule 'no-constant-condition:error' web browser-guide
-          npx --yes prettier@3.10.3 --check web/public/*.js web/api/*.js web/retrieval.js web/companion.test.mjs web/test.mjs
+          npx --yes prettier@3.10.3 --check web/public/*.js web/api/*.js web/retrieval.js web/research-service.js web/upgrade.test.mjs web/companion.test.mjs web/test.mjs
       - run: npm test
         working-directory: web
       - name: Test owner activation without a real key or deployment
@@ -170,12 +170,18 @@ jobs:
         run: |
           python - <<'PY'
           import json, time, urllib.request
+          root = "https://optimus-chat.vercel.app/api"
+          with urllib.request.urlopen(root + "/v1", timeout=15) as response:
+              paths = json.load(response)["paths"]
+              assert set(paths) == {"/api/v1/" + k for k in ("shared", "vision", "chat", "research")}
+          with urllib.request.urlopen(root + "/v1/shared", timeout=15) as response:
+              versioned = json.load(response)
           samples = []
           for _ in range(3):
               start = time.monotonic()
               with urllib.request.urlopen("https://optimus-chat.vercel.app/api/shared", timeout=15) as response:
                   data = json.load(response)
-                  assert isinstance(data.get("enabled"), bool)
+                  assert isinstance(data.get("enabled"), bool) and data == versioned
               samples.append(round(1000 * (time.monotonic() - start)))
           print("Public endpoint response times (ms)", samples)
           if sorted(samples)[1] > 5000:

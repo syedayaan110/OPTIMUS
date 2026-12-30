@@ -71,13 +71,65 @@ def exercise(browser,width):
     page.set_input_files("#receive",download.value.path())
     page.wait_for_function("document.querySelector('#status').textContent.startsWith('Imported')")
     assert "English" not in page.locator("#messages").inner_text()
+    count = len(chats)
+    emit("/tasks Read proof; Solve one example")
+    settled()
+    assert page.get_by_text("Review and add tasks", exact=True).is_visible()
+    emit("आज की योजना बनाओ")
+    settled()
+    assert "No open tasks" in page.locator(".assistant .content").last.inner_text()
+    emit("/task Study vectors")
+    settled()
+    emit("میرے دن کا منصوبہ بناؤ")
+    settled()
+    assert "0–25 min" in page.locator(".assistant .content").last.inner_text()
+    assert "Study vectors" not in page.evaluate("localStorage.getItem('optimus.chats.v2')")
+    emit("/recall astronomy")
+    settled()
+    assert "No saved preference" in page.locator(".assistant .content").last.inner_text()
+    assert len(chats)==count and len(queries)==1
+    assert page.locator("#messages").get_attribute("aria-busy")=="false"
+    side("settings")
+    page.locator("#dialog details").last.locator("summary").click()
+    page.once("dialog",lambda d:d.dismiss())
+    page.click("#clearHistory")
+    assert page.evaluate("!!localStorage.getItem('optimus.chats.v2')")
+    page.once("dialog",lambda d:d.accept())
+    page.click("#clearHistory")
+    assert not page.evaluate("localStorage.getItem('optimus.chats.v2')")
+    emit("/tasks")
+    settled()
+    assert "Study vectors" in page.locator(".assistant .content").last.inner_text()
+    assert len(chats)==count
     assert not errors,errors
     print("PASS",width,"routing, consent, context, links, local documents and encrypted transfer")
     page.close()
 
+def versioned_api(browser):
+    root = "http://127.0.0.1:8787"
+    api = browser.new_context().request
+    spec = api.get(root+"/api/v1").json()
+    assert spec["openapi"] == "3.1.0"
+    assert api.get(root+"/api/v1/shared").json()==api.get(root+"/api/shared").json()
+    for endpoint in spec["paths"]:
+        # Malformed requests check route parity without invoking an upstream.
+        legacy = endpoint.replace("/v1/", "/")
+        responses = [
+            api.post(root+path, data={}, headers={"Origin":root})
+            for path in (legacy, endpoint)
+        ]
+        assert responses[0].status in (400,401,403,409,503)
+        assert responses[0].status == responses[1].status
+        assert responses[0].json() == responses[1].json()
+    assert api.get(root+"/api/v1/engines").status == 404
+    api.dispose()
+    print("PASS versioned endpoints, legacy parity and local-only boundary")
+
+
 if __name__=="__main__":
     with sync_playwright() as p:
         browser=p.chromium.launch(executable_path=os.getenv("CHROME_BIN"))
+        versioned_api(browser)
         for width in (1280,390,320):
             exercise(browser,width)
         browser.close()

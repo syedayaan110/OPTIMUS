@@ -1078,3 +1078,33 @@ dialog .primary:hover:not(:disabled) {
     transform: scale(0.94);
   }
 }
+
+#transfer .row {
+  flex-wrap: wrap;
+}
+#continueCopy,
+#clearHistory {
+  height: auto;
+  white-space: normal;
+  text-align: left;
+}
+#clearHistory {
+  color: #ffb5b9;
+}
+.message .reviewPlan {
+  color: #b3f5ff;
+  border: 1px solid #27575e;
+  border-radius: 10px;
+  padding: 8px 12px;
+  min-height: 42px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fresh .reviewPlan,
+  #dialog details[open] > p,
+  #transfer #result:not(:empty) {
+    animation: appear 240ms ease-out backwards;
+  }
+  .fresh .reviewPlan {
+    animation-delay: 120ms;
+  }
+}
