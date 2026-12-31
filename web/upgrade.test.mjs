@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir, rm } from "node:fs/promises";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { stage } from "./deployment.mjs";
 import describe, { contract } from "./api/v1.js";
 import { createResearchService } from "./research-service.js";
 import { submit } from "./public/client.js";
@@ -220,4 +223,115 @@ test("transport honors cancellation, rejects bad data and never retries failed c
   await assert.rejects(send(AbortSignal.abort()), { name: "AbortError" });
   assert.equal((await send()).model, "demo");
   assert.equal(calls, 5);
+});
+
+async function staged(t, side) {
+  const path = await stage(side);
+  t.after(() => rm(path, { recursive: true, force: true }));
+  return path;
+}
+
+test("the static project contains only browser assets and no API, vault or server package", async (t) => {
+  const dir = await staged(t, "frontend");
+  const files = await readdir(dir);
+  for (const path of [
+    "index.html",
+    "app.js",
+    "owner.html",
+    "owner.js",
+    "sw.js",
+    "vercel.json",
+  ])
+    assert(files.includes(path), path);
+  for (const path of [
+    "api",
+    "vault.js",
+    "shared.js",
+    "retrieval.js",
+    "node_modules",
+    "package.json",
+    "package-lock.json",
+    ".env",
+  ])
+    assert(!files.includes(path), path);
+  const config = JSON.parse(await readFile(join(dir, "vercel.json")));
+  assert.equal(config.functions, undefined);
+  assert.equal(config.rewrites, undefined);
+  assert.deepEqual(
+    config.redirects.map((r) => [r.source, r.destination]),
+    [
+      ["/", "https://optimus-chat.vercel.app/"],
+      ["/owner", "https://optimus-chat.vercel.app/owner"],
+    ],
+  );
+  await assert.rejects(stage("local"), /frontend or backend/);
+});
+
+test("the API package imports all handlers without the UI or the local assistant", async (t) => {
+  const dir = await staged(t, "backend");
+  const config = JSON.parse(await readFile(join(dir, "vercel.json")));
+  assert.equal(config.outputDirectory, "gateway");
+  assert.deepEqual(await readdir(join(dir, config.outputDirectory)), [
+    "404.html",
+  ]);
+  assert.deepEqual((await readdir(join(dir, "public"))).sort(), [
+    "intelligence.js",
+    "live.js",
+    "providers.js",
+  ]);
+  const files = (await readdir(join(dir, "api"))).sort();
+  assert.deepEqual(
+    files,
+    (await readdir(new URL("./api/", import.meta.url))).sort(),
+  );
+  for (const file of files) {
+    const handler = await import(pathToFileURL(join(dir, "api", file)).href);
+    assert.equal(typeof handler.default, "function", file);
+  }
+  for (const excluded of [
+    "local.mjs",
+    "automation.mjs",
+    "deployment.mjs",
+    ".env",
+    "node_modules",
+  ])
+    assert(!(await readdir(dir)).includes(excluded));
+});
+
+test("only UI routes cross projects and API routes stay on the original host", async () => {
+  const config = JSON.parse(
+    await readFile(new URL("./vercel.json", import.meta.url)),
+  );
+  const assets = config.rewrites.filter((r) =>
+    r.destination.startsWith("https://"),
+  );
+  const origin = "https://optimus-frontend-ayaan.vercel.app";
+  const rule = assets.find((r) => r.source.startsWith("/:asset("));
+  assert.equal(rule.destination, origin + "/:asset");
+  const pattern = new RegExp("^/" + rule.source.slice("/:asset".length) + "$");
+  function resolve(path) {
+    if (pattern.test(path)) return origin + path;
+    return assets.find((r) => r.source === path)?.destination;
+  }
+  assert.equal(resolve("/"), origin + "/index.html");
+  assert.equal(resolve("/owner"), origin + "/owner.html");
+  for (const file of await readdir(new URL("./public/", import.meta.url))) {
+    if (file !== "vercel.json")
+      assert.equal(resolve("/" + file), origin + "/" + file);
+  }
+  for (const path of [
+    "/api",
+    "/api/v1",
+    "/api/owner",
+    "/api/shared",
+    "/api/chat",
+    "/api/research",
+    "/api/vision",
+    "/api/local",
+    ...Object.keys(contract.paths),
+    "/vercel.json",
+    "/.env",
+    "/public/app.js",
+  ])
+    assert.equal(resolve(path), undefined, path);
 });

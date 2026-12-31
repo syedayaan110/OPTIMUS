@@ -104,7 +104,9 @@ In the old app choose **Private notebook → Stats (Activity) → Save encrypted
 | --- | --- |
 | [optimus/](optimus/) | Command routing, typed tools, transactional execution and state |
 | [desktop/](desktop/) | Windows tray, approval previews, voice and supervised tools |
-| [web/](web/) | Chat 3.2 interface, [shared model access](web/api/shared.js), [research](web/api/research.js) and local launcher |
+| [web/public/](web/public/) | Browser interface, app shell and owner form. Deployed as `optimus-frontend-ayaan`. |
+| [web/api/](web/api/) | Hosted chat, [shared model access](web/api/shared.js), [research](web/api/research.js) and owner settings. The `optimus-chat` project keeps the [public URL](https://optimus-chat.vercel.app). |
+| [web/](web/) | [Deployment guide](web/DEPLOYMENT.md), shared modules, tests and local launcher |
 | [browser-guide/](browser-guide/) | Optional Chrome and Edge extension for reviewed actions on a selected tab |
 | [app/](app/) | [Native app guide](app/README.md), Android, Windows, local model runtimes and notebook pairing |
 | [backend/](backend/) | Separate local workspace for reviewed actions, documents and project memory |

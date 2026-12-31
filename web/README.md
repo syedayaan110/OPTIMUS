@@ -33,6 +33,8 @@ The owner page manages text chat. A custom OpenAI-compatible server needs a trus
 
 ### Hosting and recovery
 
+The [deployment guide](DEPLOYMENT.md) covers the two Vercel projects and the single public URL. Change production credentials and quotas in **optimus-chat** only. **optimus-frontend-ayaan** serves static files and needs no model or storage credentials.
+
 The hosted owner route is restricted to `optimus-chat.vercel.app`. Production needs a private Blob store with `BLOB_READ_WRITE_TOKEN`, an independent 32-byte random hex `OPTIMUS_VAULT_KEY` secret, and a separate `OPTIMUS_OWNER_CODE` with prefix `optown_` and 64 random hex digits. Only trusted administrators should have access to that code. Do not copy these variables into previews or commit them. Rotate a leaked owner code in project settings and redeploy. Keep the vault key unchanged while a credential is saved.
 
 A manually configured `OPTIMUS_API_KEY` takes priority and locks the web editor. Remove the saved connection before switching to manual mode. Removing the override restores access to any previously saved vault record. `OPTIMUS_SHARED_ENABLED=0` disables both paths after a redeploy. The vault ignores the older free trial fallback. A storage error stops shared inference until the vault is readable again.
