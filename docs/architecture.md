@@ -2,6 +2,8 @@
 
 [OPTIMUS 3.2](https://optimus-chat.vercel.app) runs as a hosted web app or through a local Node.js launcher. The separate Python notebook uses a single writer for commands, transactions and undo. Its Windows and mobile design goals appear below.
 
+The [web deployment](../web/DEPLOYMENT.md) uses two Vercel projects in this repository. The public hostname stays on `optimus-chat`. It handles API requests directly and rewrites the browser pages and assets to `optimus-frontend-ayaan`. Browser storage, owner authentication and installed clients keep the same origin. The local launcher still serves both parts for development.
+
 | Chat 3.2 component | Responsibility | Data boundary |
 | --- | --- | --- |
 | [Browser](../web/public/app.js) | Selects an engine and handles arithmetic, local tools and query review. | Chat history, tasks and saved preferences stay in the browser profile. A model request includes the current question and selected context. |

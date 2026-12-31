@@ -1,6 +1,6 @@
 {
   "framework": null,
-  "outputDirectory": "public",
+  "outputDirectory": "gateway",
   "functions": {
     "api/shared.js": {
       "maxDuration": 60
@@ -74,6 +74,15 @@
           "value": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'"
         }
       ]
+    },
+    {
+      "source": "/api/(.*)",
+      "headers": [
+        {
+          "key": "X-Optimus-Surface",
+          "value": "api"
+        }
+      ]
     }
   ],
   "rewrites": [
@@ -94,8 +103,32 @@
       "destination": "/api/research"
     },
     {
+      "source": "/",
+      "destination": "https://optimus-frontend-ayaan.vercel.app/index.html"
+    },
+    {
+      "source": "/index.html",
+      "destination": "https://optimus-frontend-ayaan.vercel.app/index.html"
+    },
+    {
       "source": "/owner",
-      "destination": "/owner.html"
+      "destination": "https://optimus-frontend-ayaan.vercel.app/owner.html"
+    },
+    {
+      "source": "/owner.html",
+      "destination": "https://optimus-frontend-ayaan.vercel.app/owner.html"
+    },
+    {
+      "source": "/manifest.json",
+      "destination": "https://optimus-frontend-ayaan.vercel.app/manifest.json"
+    },
+    {
+      "source": "/manrope-license.txt",
+      "destination": "https://optimus-frontend-ayaan.vercel.app/manrope-license.txt"
+    },
+    {
+      "source": "/:asset([a-z0-9-]+\\.(?:js|css|svg|png|woff2))",
+      "destination": "https://optimus-frontend-ayaan.vercel.app/:asset"
     }
   ]
 }
