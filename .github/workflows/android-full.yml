@@ -69,7 +69,7 @@ jobs:
           path: native/build-x86_64
           key: llama-b13171-r27c-x86_64-${{ hashFiles('app/android/native/compile.sh') }}
           fail-on-cache-miss: true
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
       - name: Install Android tools and a disposable Android 12 image
