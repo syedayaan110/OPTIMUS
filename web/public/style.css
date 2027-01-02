@@ -1663,6 +1663,83 @@ dialog .primary:hover:not(:disabled) {
     scroll-behavior: auto !important;
   }
 }
+#history .pinned svg,
+#pinChat:not(:disabled) svg {
+  color: var(--cyan);
+}
+#renameForm .row {
+  justify-content: flex-end;
+  margin-bottom: 0;
+}
+.content h3,
+.content h4 {
+  line-height: 1.4;
+  margin: 1em 0 0.42em;
+  font-size: 1.22em;
+  letter-spacing: -0.02em;
+}
+.content h4 {
+  font-size: 1.07em;
+}
+.content h3:first-child,
+.content h4:first-child {
+  margin-top: 0;
+}
+.answerTable {
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  border: 1px solid #28374b;
+  border-radius: 14px;
+  margin: 12px 0;
+  scrollbar-color: #44596e transparent;
+  background: #0d1420;
+}
+.answerTable table {
+  border-collapse: collapse;
+  width: 100%;
+  white-space: normal;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.answerTable th,
+.answerTable td {
+  min-width: 7.3em;
+  text-align: start;
+  vertical-align: top;
+  padding: 11px 15px;
+}
+.answerTable th {
+  background: linear-gradient(#182738, #152335);
+  color: #a5f0ff;
+  font-weight: 700;
+}
+.answerTable td {
+  border-top: 1px solid #243043;
+}
+.answerTable tbody tr:nth-child(even) {
+  background: #111b29;
+}
+.answerTable tbody tr:hover {
+  background: #172639;
+}
+.answerTable .end {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+.answerTable .center {
+  text-align: center;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fresh .answerTable,
+  #history button.pinned.active svg {
+    animation: appear 0.25s ease-out backwards;
+  }
+  .fresh .answerTable tbody tr:nth-child(-n + 8) {
+    animation: appear 0.26s 0.08s ease-out backwards;
+  }
+}
 .quiet *,
 .quiet *::before,
 .quiet *::after,

@@ -1,8 +1,8 @@
 [Setup]
 AppId=Optimus.WindowsPreview05
 AppName=OPTIMUS AI
-AppVersion=3.2.1
-AppVerName=OPTIMUS AI 3.2.1 preview ({#Edition})
+AppVersion=3.3.0
+AppVerName=OPTIMUS AI 3.3.0 preview ({#Edition})
 AppPublisher=OPTIMUS project
 AppPublisherURL=https://github.com/syedayaan110/OPTIMUS
 DefaultDirName={localappdata}\Programs\OptimusWindows05
@@ -16,7 +16,7 @@ DisableProgramGroupPage=yes
 DisableReadyPage=no
 DisableFinishedPage=yes
 OutputDir=..\dist
-OutputBaseFilename=OPTIMUS-AI-3.2.1-Windows-{#Edition}-x64
+OutputBaseFilename=OPTIMUS-AI-3.3.0-Windows-{#Edition}-x64
 SetupIconFile=..\dist\optimus.ico
 UninstallDisplayIcon={app}\OPTIMUS.exe
 Compression=none

@@ -27,7 +27,7 @@ namespace Optimus {
                 public bool deep {get;set;}
             }
             internal Workspace(Notebook owner) {
-                Text="OPTIMUS 3.2 · Workspace";
+                Text="OPTIMUS 3.3 · Workspace";
                 Icon=owner.Icon;
                 Size=owner.Size;
                 MinimumSize=new Size(410,510);

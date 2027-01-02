@@ -67,19 +67,20 @@ function sidebar() {
   sync();
 }
 
-function commands(hasFile, extended) {
+function commands(hasFile) {
   const input = $("input"),
     list = $("commands"),
     toggle = $("shortcuts");
   const entries = [
     ["/brief", "Daily briefing", "sun"],
+    ["/day", "Plan focus blocks", "time"],
     ["/task ", "Add a task", "tasks"],
     ["/tasks", "Show open tasks", "plan"],
     ["/focus 25", "Start a 25-minute timer", "focus"],
     ["/plan ", "Draft a plan with the model", "brain"],
+    ["/recall ", "Find a preference", "search"],
     ["/memory", "Show saved preferences", "memory"],
   ];
-  if (extended) entries.splice(1, 0, ["/day", "Plan focus blocks", "time"]);
   const autoSize = CSS.supports("field-sizing", "content");
   let selected = -1;
   function close() {
@@ -245,38 +246,228 @@ function citation(src, text) {
   a.textContent = text;
   return a;
 }
-function formatContent(el, content, sources = []) {
-  const parts = content.split("```");
-  for (let i = 0; i < parts.length; i++) {
-    if (i % 2) {
-      el.append(codeBlock(parts[i]));
-    } else {
-      for (const piece of parts[i].split(/(\[\d+\])/g)) {
-        const src = sources[Number(piece.slice(1, -1)) - 1];
-        if (src && /^\[\d+\]$/.test(piece)) {
-          try {
-            el.append(citation(src, piece));
-            continue;
-          } catch {}
-        }
-        for (const span of piece.split(/(\*\*[^*\n]+\*\*|`[^`\n]+`)/g)) {
-          if (span.startsWith("**") && span.endsWith("**") && span.length > 4) {
-            const strong = document.createElement("strong");
-            strong.textContent = span.slice(2, -2);
-            el.append(strong);
-          } else if (
-            span.startsWith("`") &&
-            span.endsWith("`") &&
-            span.length > 2
-          ) {
-            const code = document.createElement("code");
-            code.textContent = span.slice(1, -1);
-            el.append(code);
-          } else el.append(document.createTextNode(span));
-        }
+// Interpret a small, predictable subset of Markdown. Text never becomes HTML.
+function inline(el, content, sources) {
+  for (const piece of content.split(/(\[\d+\]|\*\*[^*\n]+\*\*|`[^`\n]+`)/g)) {
+    if (!piece) continue;
+    if (/^\[\d+\]$/.test(piece)) {
+      const src = sources[Number(piece.slice(1, -1)) - 1];
+      if (src) {
+        try {
+          el.append(citation(src, piece));
+          continue;
+        } catch {}
       }
     }
+    const bold =
+      piece.startsWith("**") && piece.endsWith("**") && piece.length > 4;
+    if (
+      bold ||
+      (piece.startsWith("`") && piece.endsWith("`") && piece.length > 2)
+    ) {
+      const span = document.createElement(bold ? "strong" : "code");
+      span.textContent = bold ? piece.slice(2, -2) : piece.slice(1, -1);
+      el.append(span);
+    } else el.append(piece);
   }
+}
+
+function cells(line) {
+  const text = line?.trim();
+  if (
+    !text?.includes("|") ||
+    text.includes("\\|") ||
+    /`[^`]*\|[^`]*`/.test(text)
+  )
+    return [];
+  return text
+    .replace(/^\||\|$/g, "")
+    .split("|")
+    .map((value) => value.trim());
+}
+
+function answerTable(lines, start, el, sources) {
+  const align = cells(lines[start + 1]);
+  if (
+    align.length < 2 ||
+    align.length > 16 ||
+    !align.every((value) => /^:?-{3,}:?$/.test(value))
+  )
+    return 0;
+  const head = cells(lines[start]);
+  if (head.length !== align.length || !head.every(Boolean)) return 0;
+  const wrap = document.createElement("div"),
+    table = document.createElement("table");
+  wrap.className = "answerTable";
+  wrap.tabIndex = 0;
+  wrap.setAttribute("role", "region");
+  wrap.setAttribute("aria-label", head.join(", ").slice(0, 120));
+  function row(section, values, tag) {
+    const tr = section.insertRow();
+    values.forEach((value, i) => {
+      const cell = document.createElement(tag);
+      if (tag === "th") cell.scope = "col";
+      if (align[i].endsWith(":"))
+        cell.className = align[i].startsWith(":") ? "center" : "end";
+      inline(cell, value, sources);
+      tr.append(cell);
+    });
+  }
+  row(table.createTHead(), head, "th");
+  const body = table.createTBody();
+  let end = start + 2;
+  while (end < lines.length && end - start < 202) {
+    const values = cells(lines[end]);
+    if (values.length !== head.length) break;
+    row(body, values, "td");
+    end++;
+  }
+  if (end === start + 2) return 0;
+  wrap.append(table);
+  el.append(wrap);
+  return end;
+}
+
+function prose(el, text, sources) {
+  if (!text.includes("|") && !/^#{1,4} /m.test(text))
+    return inline(el, text, sources);
+  const lines = text.split(/\r?\n/);
+  let from = 0;
+  function flush(end) {
+    if (end > from) inline(el, lines.slice(from, end).join("\n"), sources);
+  }
+  for (let i = 0; i < lines.length; i++) {
+    if (lines[i].includes("|") && lines[i + 1]?.includes("---")) {
+      const fragment = document.createDocumentFragment();
+      const end = answerTable(lines, i, fragment, sources);
+      if (end) {
+        flush(i);
+        el.append(fragment);
+        from = end;
+        i = end - 1;
+        continue;
+      }
+    }
+    const heading = /^(#{1,4})\s+(.+)$/.exec(lines[i]);
+    if (!heading) continue;
+    flush(i);
+    const title = document.createElement(heading[1].length > 2 ? "h4" : "h3");
+    inline(title, heading[2], sources);
+    el.append(title);
+    from = i + 1;
+  }
+  flush(lines.length);
+}
+
+function formatContent(el, content, sources = [], answer = false) {
+  const parts = content.split("```");
+  for (let i = 0; i < parts.length; i++) {
+    if (i % 2) el.append(codeBlock(parts[i]));
+    else if (answer) prose(el, parts[i], sources);
+    else inline(el, parts[i], sources);
+  }
+}
+
+export function orderedChats(chats) {
+  return [...chats.filter((c) => c.pinned), ...chats.filter((c) => !c.pinned)];
+}
+
+// Keep only the 30 conversations we can actually save. Skip private-only
+// entries before truncation and avoid filtering every turn of older chats.
+export function savedChats(chats, portable) {
+  const saved = [];
+  for (const chat of orderedChats(chats)) {
+    const copy = portable(chat);
+    if (copy.messages.length) saved.push(copy);
+    if (saved.length === 30) break;
+  }
+  return saved;
+}
+
+function organize(
+  current,
+  getChats,
+  blocked,
+  persist,
+  sensitive,
+  renderHistory,
+) {
+  const pin = $("pinChat"),
+    rename = $("renameChat"),
+    field = $("chatName");
+  const eligible = () =>
+    !blocked() && current()?.messages.some((m) => !m.file && !m.private);
+  const atLimit = () =>
+    !current()?.pinned && getChats().filter((c) => c.pinned).length >= 5;
+  $("options").addEventListener("click", () => {
+    const available = eligible();
+    rename.disabled = !available;
+    pin.disabled = !available || atLimit();
+    pin.querySelector("span").textContent = current()?.pinned
+      ? "Unpin chat"
+      : atLimit()
+        ? "5 pinned · unpin one first"
+        : "Pin chat";
+  });
+  function changed() {
+    persist();
+    renderHistory();
+    $("options").focus();
+  }
+  pin.onclick = () => {
+    if (!eligible() || atLimit()) return;
+    const chat = current();
+    chat.pinned = !chat.pinned;
+    $("chatOptions").close();
+    changed();
+    if (chat.pinned) $("history").scrollTop = 0;
+  };
+  let editing;
+  rename.onclick = () => {
+    if (!eligible()) return;
+    editing = current();
+    field.value = editing.title;
+    field.setCustomValidity("");
+    $("chatOptions").close();
+    $("renameDialog").showModal();
+    field.select();
+  };
+  field.oninput = () => field.setCustomValidity("");
+  $("renameForm").onsubmit = (e) => {
+    e.preventDefault();
+    if (!eligible() || editing !== current()) return;
+    const title = field.value.trim().replace(/\s+/g, " ");
+    if (!title || sensitive(title)) {
+      field.setCustomValidity(
+        "Choose a name without credentials or sensitive details.",
+      );
+      field.reportValidity();
+      return;
+    }
+    editing.title = title;
+    $("renameDialog").close();
+    changed();
+  };
+  $("renameDialog").onclose = () => {
+    editing = null;
+    field.value = "";
+  };
+}
+
+// A draft belongs to one open conversation and is never written to storage.
+function chatDrafts(current, sensitive, hasFile, close) {
+  const drafts = new WeakMap(),
+    input = $("input");
+  return (next) => {
+    const previous = current();
+    if (previous === next && next) return;
+    if (previous && !hasFile() && input.value && !sensitive(input.value))
+      drafts.set(previous, input.value);
+    input.value = drafts.get(next) || "";
+    drafts.delete(next);
+    input.oninput();
+    close();
+  };
 }
 
 export function chatView({
@@ -286,11 +477,14 @@ export function chatView({
   blocked,
   personal,
   hasFile,
-  extended,
+  persist,
+  sensitive,
 }) {
   motionPreference();
   sidebar();
-  const close = commands(hasFile, extended);
+  const close = commands(hasFile);
+  const switchDraft = chatDrafts(current, sensitive, hasFile, close);
+  organize(current, getChats, blocked, persist, sensitive, renderHistory);
   const scroll = $("scroll"),
     latest = $("latest");
   const atEnd = () =>
@@ -310,8 +504,7 @@ export function chatView({
   resize.observe(scroll);
   function render() {
     close();
-    const c = current(),
-      chats = getChats();
+    const c = current();
     document
       .querySelector("main")
       .classList.toggle("home", !c?.messages.length);
@@ -319,14 +512,25 @@ export function chatView({
     const messages = document.createDocumentFragment();
     for (const m of c?.messages || []) addMessage(m, messages);
     $("messages").replaceChildren(messages);
+    renderHistory();
+    scroll.scrollTop = scroll.scrollHeight;
+    updateJump();
+  }
+  function renderHistory() {
+    const c = current(),
+      chats = orderedChats(getChats());
     const history = document.createDocumentFragment();
     for (const item of chats) {
       const b = document.createElement("button");
       const span = document.createElement("span");
       span.textContent = item.title;
-      b.append(icon("chat"), span);
+      b.append(icon(item.pinned ? "pin" : "chat"), span);
       b.title = item.title;
       b.className = item === c ? "active" : "";
+      if (item.pinned) {
+        b.classList.add("pinned");
+        b.setAttribute("aria-label", "Pinned · " + item.title);
+      }
       if (item === c) b.setAttribute("aria-current", "true");
       b.onclick = () => openChat(item.id);
       history.append(b);
@@ -337,8 +541,6 @@ export function chatView({
       history.append(empty);
     }
     $("history").replaceChildren(history);
-    scroll.scrollTop = scroll.scrollHeight;
-    updateJump();
   }
   function addMessage(m, container = $("messages")) {
     const el = document.createElement("article");
@@ -350,7 +552,7 @@ export function chatView({
     c.className = "content";
     c.dir = "auto";
     if (m.label) h.textContent += " · " + m.label;
-    formatContent(c, m.content, m.sources);
+    formatContent(c, m.content, m.sources, m.role === "assistant");
     el.append(h, c);
     if (m.sources?.length) {
       const box = document.createElement("details"),
@@ -432,5 +634,5 @@ export function chatView({
     article.classList.add("fresh");
     updateJump();
   }
-  return { render, addMessage, finish };
+  return { render, renderHistory, addMessage, finish, switchDraft };
 }

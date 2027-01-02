@@ -1,13 +1,15 @@
-**3.2.1 preview** · Try “mere kaam dikhao”, “मेरे काम” or “میرے کام” in the workspace. The research view flags differing figures in matching passages. Settings and private notebook backups remain separate. Export important workspace conversations before changing builds.
+**3.3.0 preview** · Choose **Open workspace** for the animated assistant. Pin important conversations, rename chats, read tables and copy code. Turn on **Reduce motion** in chat options for a quieter screen.
+
+Try `/day` to plan focus blocks, `/tasks Read notes; Test my code` for a checklist, `/recall` to find saved preferences or `12.5% of 480` for an exact calculation. These run on your device. Review the checklist before saving. Export important workspace conversations separately from notebook backups.
 
 Choose **one** installer below for a 64-bit Intel or AMD PC with Windows 10 or 11.
 
 | Download | Best for | Free space to start |
 |---|---|---|
-| OPTIMUS-AI-3.2.1-Windows-4B-x64.exe | Qwen3-4B, the same model as the Android preview. Close large applications on 8 GB laptops. | 6 GB recommended |
-| OPTIMUS-AI-3.2.1-Windows-Mini-x64.exe | Qwen2.5-0.5B for smaller downloads and lower memory use. Expect more mistakes. | 2 GB recommended |
+| OPTIMUS-AI-3.3.0-Windows-4B-x64.exe | Qwen3-4B, the same model as the Android preview. Close large applications on 8 GB laptops. | 6 GB recommended |
+| OPTIMUS-AI-3.3.0-Windows-Mini-x64.exe | Qwen2.5-0.5B for smaller downloads and lower memory use. Expect more mistakes. | 2 GB recommended |
 
-**Updating from 3.2 or 0.6** · First open **Private notebook → Activity → Save backup**, close OPTIMUS and run one installer. Both editions use the existing installation and notebook location. Close the workspace window to return to quick chat.
+**Updating from an earlier preview** · First open **Private notebook → Activity → Save backup**, close OPTIMUS and run one installer. Both editions use the existing installation and notebook location. Close the workspace window to return to quick chat.
 
 1. Compare the download with SHA256SUMS.txt. This preview has no Windows publisher signature. Keep Windows protections enabled. If installation is blocked, stop and use the browser demo.
 2. Open the installer and select **Install**. It installs for your Windows account and opens OPTIMUS AI. You can reopen it from Start or the desktop. No Python, Ollama, sign-in, separate weights or API key is needed for local chat.
@@ -20,7 +22,7 @@ These are public test builds. CI exercises both installers on Windows Server 202
 
 ## Open workspace
 
-Choose **Open workspace** on the first screen. The app includes a separate 3.2 workspace with the model selector, Deep think, reviewed web search, text file analysis, daily briefings, tasks, memory, focus timer, plans and scheduled research. Routines run while the workspace is open and check missed runs on return. **Screen guide** accepts a chosen screenshot when a compatible vision model is configured. It cannot operate other apps.
+Choose **Open workspace** on the first screen. The app includes a separate 3.3 workspace with the model selector, Deep think, reviewed web search, text file analysis, daily briefings, tasks, memory, focus timer, plans and scheduled research. Routines run while the workspace is open and check missed runs on return. **Screen guide** accepts a chosen screenshot when a compatible vision model is configured. It cannot operate other apps.
 
 - **On device** uses the installed model. No extra weights or API key are needed. Short prompts work best. Deep think tries to check a draft with a second request. Longer inputs can exceed local limits.
 - **Shared AI** appears when the operator has configured a working provider on the server. Opening the workspace checks availability. Look at the selected model before sending. On first use the shared model is selected if available.

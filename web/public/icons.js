@@ -1,5 +1,6 @@
 // Interface glyphs. Only application-defined names are mounted.
 const paths = {
+  pin: "M15 3l6 6-3 1-4 5-1 5-9-9 5-1 5-4zM9 15l-6 6",
   slash: "M3 12a9 9 0 1 1 18 0 9 9 0 1 1-18 0M14 7l-4 10",
   copy: "M8 8h12v13H8zM4 16V3h12",
   tick: "m4 12 5 5L20 6",

@@ -1,4 +1,4 @@
-import { chatView } from "./workspace-ui.js";
+import { chatView, savedChats } from "./workspace-ui.js";
 import { route, searchQuestion, liveKind } from "./live.js";
 import { submit } from "./client.js";
 import {
@@ -119,12 +119,7 @@ function persist() {
   try {
     localStorage.setItem(
       "optimus.chats.v2",
-      JSON.stringify(
-        chats
-          .map(portable)
-          .filter((c) => c.messages.length)
-          .slice(0, 30),
-      ),
+      JSON.stringify(savedChats(chats, portable)),
     );
   } catch {
     $("status").textContent =
@@ -136,6 +131,7 @@ function current() {
 }
 function newChat() {
   if (busy) return;
+  switchDraft(null);
   active = null;
   document.body.classList.remove("mobile-open");
   personal.stop();
@@ -163,14 +159,15 @@ const personal = workspace({
   sensitive,
   status: (msg) => ($("status").textContent = msg),
 });
-const { render, addMessage, finish } = chatView({
+const { render, renderHistory, switchDraft, addMessage, finish } = chatView({
   getChats: () => chats,
   current,
   openChat,
   blocked: () => busy,
   personal,
   hasFile: () => !!file,
-  extended: true,
+  persist,
+  sensitive,
 });
 mountIcons();
 initializeOrb($("orb"));
@@ -201,6 +198,7 @@ for (const [id, p] of Object.entries(providers))
   if (id !== "custom" || localPC) $("provider").add(new Option(p.name, id));
 function openChat(id) {
   if (busy) return;
+  switchDraft(chats.find((c) => c.id === id));
   detach();
   personal.stop();
   active = id;
@@ -629,6 +627,7 @@ $("delete").onclick = () => {
   $("chatOptions").close();
   if (busy || !current()) return;
   if (!confirm("Delete this chat from this browser?")) return;
+  switchDraft(null);
   chats = chats.filter((c) => c.id !== active);
   active = null;
   document.body.classList.remove("mobile-open");
@@ -802,6 +801,7 @@ $("receive").onchange = async () => {
       )
     )
       return;
+    switchDraft(null);
     active = crypto.randomUUID();
     chats.unshift({
       id: active,
@@ -1321,6 +1321,10 @@ $("composer").onsubmit = async (e) => {
     if (!c.messages.length) {
       chats = chats.filter((t) => t !== c);
       active = null;
+    } else if (!cancelled && !action && !user.file && chats.indexOf(c) > 0) {
+      chats.splice(chats.indexOf(c), 1);
+      chats.unshift(c);
+      renderHistory();
     }
     persist();
     if (cancelled || c !== current() || !display.isConnected) {

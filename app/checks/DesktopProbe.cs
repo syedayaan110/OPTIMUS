@@ -73,7 +73,7 @@ class DesktopProbe {
         if(workspace==null)throw new Exception("Workspace did not open");
         web=(WebView2)workspace.Controls[0];
         try{
-            await Wait("document.documentElement.dataset.workspace==='3.2'",40);
+            await Wait("document.documentElement.dataset.workspace==='3.3'",40);
             await Js("document.getElementById('mode').click();document.getElementById('engine').value='browser';document.getElementById('save').click()");
             await Wait("document.getElementById('modelName').textContent.indexOf('"+model+"')>=0",10);
             await Js("document.getElementById('think').click();document.getElementById('routineBtn').click()");

@@ -53,7 +53,7 @@ public final class Workspace extends Activity {
         panel.setFitsSystemWindows(true);
         panel.setBackgroundColor(Color.rgb(8,12,18));
         Button close=new Button(this);
-        close.setText("‹   Quick chat              OPTIMUS  3.2");
+        close.setText("‹   Quick chat              OPTIMUS  3.3");
         close.setTextColor(Color.rgb(104,224,255));close.setAllCaps(false);
         close.setBackgroundColor(Color.rgb(12,20,32));close.setOnClickListener(v->finish());
         panel.addView(close,new LinearLayout.LayoutParams(-1,-2));
@@ -86,7 +86,7 @@ public final class Workspace extends Activity {
             }
             @Override public void onPageFinished(WebView w,String url){
                 if(HOME.equals(url))w.postDelayed(()->{
-                    if(!closed)w.evaluateJavascript("document.documentElement.dataset.workspace==='3.2'",s->{
+                    if(!closed)w.evaluateJavascript("document.documentElement.dataset.workspace==='3.3'",s->{
                         if(!"true".equals(s))notice("Workspace could not start. Update Android System WebView and reopen it.");
                     });
                 },3000);

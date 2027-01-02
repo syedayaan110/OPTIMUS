@@ -41,7 +41,7 @@ with sync_playwright() as p:
         }}""")
         t.goto(origin+("mini.html" if mini else "index.html"))
         try:
-            t.wait_for_function("document.documentElement.dataset.workspace==='3.2' && !document.querySelector('#modelName').textContent.includes('Connecting')")
+            t.wait_for_function("document.documentElement.dataset.workspace==='3.3' && !document.querySelector('#modelName').textContent.includes('Connecting')")
             assert ("Shared" if shared else "0.5B" if mini else "4B") in t.inner_text("#modelName")
             assert t.evaluate("document.querySelector('main').scrollWidth <= innerWidth+1")
             if os.environ.get("CAPTURE"): t.screenshot(path="/tmp/opt"+str(width)+".png")
@@ -71,6 +71,14 @@ with sync_playwright() as p:
             assert t.input_value("#engine")==("shared" if shared else "browser")
             t.click("#save")
             assert t.is_hidden("#dialog")
+            before = len(calls), len(t.evaluate("requests"))
+            for question, answer in [("/day","No open tasks"),("/tasks Study; Revise","Review and add tasks"),
+                                     ("/recall reading","No saved preference"),("12.5% of 480","= 60")]:
+                t.fill("#input",question)
+                t.press("#input","Enter")
+                t.wait_for_selector(".assistant:has-text('" + answer + "')")
+            assert before == (len(calls), len(t.evaluate("requests")))
+            assert "Study" not in t.evaluate("localStorage.getItem('optimus.chats.v2')")
             t.close()
         finally:
             assert not errors,errors

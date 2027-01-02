@@ -110,6 +110,7 @@ test("the offline shell covers all relative JavaScript imports", async () => {
 test("web and packaged workspace share the renderer, artwork and styling", async () => {
   for (const name of [
     "workspace-ui.js",
+    "skills.js",
     "orb.js",
     "icons.js",
     "style.css",
@@ -121,4 +122,25 @@ test("web and packaged workspace share the renderer, artwork and styling", async
       name,
     );
   }
+});
+
+test("saved history keeps pins and skips private chats before the 30-chat limit", async () => {
+  const { savedChats } = await import("./public/workspace-ui.js");
+  const chats = Array.from({ length: 50 }, (_, id) => ({
+    id,
+    pinned: id === 49 || id === 45,
+    messages: id < 3 ? [] : [{ content: "test" }],
+  }));
+  let scanned = 0;
+  const saved = savedChats(chats, (c) => {
+    scanned++;
+    return c;
+  });
+  assert.equal(saved.length, 30);
+  assert.deepEqual(
+    saved.slice(0, 3).map((c) => c.id),
+    [45, 49, 3],
+  );
+  assert.equal(scanned, 33);
+  assert.equal(chats[0].id, 0);
 });

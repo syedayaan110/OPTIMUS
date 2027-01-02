@@ -33,7 +33,7 @@ Section
   WriteUninstaller "$INSTDIR\Remove.exe"
   CreateShortcut "$SMPROGRAMS\OPTIMUS.lnk" "$INSTDIR\OPTIMUS.exe"
   WriteRegStr HKCU "${APPKEY}" "DisplayName" "OPTIMUS Notebook"
-  WriteRegStr HKCU "${APPKEY}" "DisplayVersion" "3.2.1"
+  WriteRegStr HKCU "${APPKEY}" "DisplayVersion" "3.3.0"
   WriteRegStr HKCU "${APPKEY}" "UninstallString" '$\"$INSTDIR\Remove.exe$\"'
   WriteRegDWORD HKCU "${APPKEY}" "NoModify" 1
   WriteRegDWORD HKCU "${APPKEY}" "NoRepair" 1
@@ -80,6 +80,8 @@ Section "Uninstall"
   Delete "$INSTDIR\workspace\orb.js"
   Delete "$INSTDIR\workspace\providers.js"
   Delete "$INSTDIR\workspace\routines.js"
+  Delete "$INSTDIR\workspace\skills.js"
+  Delete "$INSTDIR\workspace\workspace-ui.js"
   Delete "$INSTDIR\workspace\style.css"
   RMDir "$INSTDIR\workspace"
 !ifdef OFFLINE

@@ -1,4 +1,5 @@
-import { chatView } from "./workspace-ui.js";
+import { shortcut, localAnswer, exactPercent } from "./skills.js";
+import { chatView, savedChats } from "./workspace-ui.js";
 import { model as bundled, generate, saveCopy } from "./native.js";
 import { companion } from "./companion.js";
 import { providers, suggestProvider, validModel } from "./providers.js";
@@ -62,12 +63,7 @@ function persist() {
   try {
     localStorage.setItem(
       "optimus.chats.v2",
-      JSON.stringify(
-        chats
-          .map(portable)
-          .filter((c) => c.messages.length)
-          .slice(0, 30),
-      ),
+      JSON.stringify(savedChats(chats, portable)),
     );
   } catch {
     $("status").textContent =
@@ -79,6 +75,7 @@ function current() {
 }
 function newChat() {
   if (busy) return;
+  switchDraft(null);
   active = null;
   document.body.classList.remove("mobile-open");
   personal.stop();
@@ -104,8 +101,15 @@ const personal = workspace({
   sensitive,
   status: (msg) => ($("status").textContent = msg),
 });
-const {render,addMessage,finish} = chatView({
-  getChats:()=>chats, current, openChat, blocked:()=>busy, personal,hasFile:()=>!!file, extended:false
+const { render, renderHistory, switchDraft, addMessage, finish } = chatView({
+  getChats: () => chats,
+  current,
+  openChat,
+  blocked: () => busy,
+  personal,
+  hasFile: () => !!file,
+  persist,
+  sensitive,
 });
 mountIcons();
 initializeOrb($("orb"));
@@ -125,6 +129,7 @@ for (const [id, p] of Object.entries(providers))
   if (id !== "custom" || localPC) $("provider").add(new Option(p.name, id));
 function openChat(id) {
   if (busy) return;
+  switchDraft(chats.find((c) => c.id === id));
   detach();
   personal.stop();
   active = id;
@@ -495,6 +500,7 @@ $("delete").onclick = () => {
   $("chatOptions").close();
   if (busy || !current()) return;
   if (!confirm("Delete this chat from this app?")) return;
+  switchDraft(null);
   chats = chats.filter((c) => c.id !== active);
   active = null;
   document.body.classList.remove("mobile-open");
@@ -598,6 +604,7 @@ $("receive").onchange = async () => {
       )
     )
       return;
+    switchDraft(null);
     active = crypto.randomUUID();
     chats.unshift({
       id: active,
@@ -843,8 +850,9 @@ $("composer").onsubmit = async (e) => {
     status("Remove sensitive details or shorten your message. Nothing saved.");
     return;
   }
-  const action = !file && intent(input);
-  if (!action && preferShared && !stored && !shared) await accessReady;
+  const action = !file && (shortcut(input) || intent(input));
+  const localCalc = !file && !action && (exactPercent(input) || arithmetic(input));
+  if (!action && !localCalc && preferShared && !stored && !shared) await accessReady;
   if (busy || input !== $("input").value.trim()) return;
   if (!file && (await companionTools.handle(input))) {
     $("input").value = "";
@@ -853,7 +861,7 @@ $("composer").onsubmit = async (e) => {
   }
   if (busy) return;
   const history = current()?.messages || [];
-  if (!action && isRemote() && history.some(m => m.localOnly && !m.private && !m.file) &&
+  if (!action && !localCalc && isRemote() && history.some(m => m.localOnly && !m.private && !m.file) &&
       !confirm("Include recent on-device exchanges in this cloud chat? Start a new chat to keep them local.")) return;
   const plan = !file && /^\/plan(?:\s|$)/i.test(input);
 
@@ -861,7 +869,7 @@ $("composer").onsubmit = async (e) => {
       ? "action"
       : plan
         ? "plan"
-        : route(input, strategy, history.at(-1), !!file),
+        : localCalc ? "direct" : route(input, strategy, history.at(-1), !!file),
     q = input;
   if (mode === "research") {
     q = searchQuestion(input, history);
@@ -878,7 +886,7 @@ $("composer").onsubmit = async (e) => {
         return status("Use a short public topic with no credentials.");
     }
   }
-  const calc = ["direct", "reason"].includes(mode) ? arithmetic(input) : null;
+  const calc = localCalc;
   if (!action && !calc && !["research", "document"].includes(mode)) {
     if (engine === "cloud" && !key) {
       openChatOptions();
@@ -909,7 +917,7 @@ $("composer").onsubmit = async (e) => {
     content: input,
     file: !!file,
     private: !!action,
-    localOnly: !isRemote(),
+    localOnly: !!calc || !isRemote(),
   };
   const rename =
     !action && !file && !c.messages.some((m) => !m.file && !m.private);
@@ -935,7 +943,9 @@ $("composer").onsubmit = async (e) => {
   status("Working with " + label() + "…");
   try {
     let result;
-    if (action)
+    const local = action && localAnswer(action, personal.run);
+    if (local) result = { ...local, private: true };
+    else if (action)
       result = {
         content:
           personal.run(action) +
@@ -981,7 +991,7 @@ $("composer").onsubmit = async (e) => {
       };
     }
     if (!cancelled) {
-      c.messages.push({ role: "assistant", localOnly: !isRemote(), ...result });
+      c.messages.push({ role: "assistant", localOnly: !!calc || !isRemote(), ...result });
       status(result.label);
       personal.speak(result.content);
     }
@@ -994,7 +1004,7 @@ $("composer").onsubmit = async (e) => {
         error: true,
         file: !!file,
         private: !!action,
-    localOnly: !isRemote(),
+        localOnly: !!calc || !isRemote(),
       });
       status("Request failed. Retry or change model settings.");
     }
@@ -1014,6 +1024,10 @@ $("composer").onsubmit = async (e) => {
     if (!c.messages.length) {
       chats = chats.filter((t) => t !== c);
       active = null;
+    } else if (!cancelled && !action && !user.file && chats.indexOf(c) > 0) {
+      chats.splice(chats.indexOf(c), 1);
+      chats.unshift(c);
+      renderHistory();
     }
     persist();
     $("messages").setAttribute("aria-busy","false");
@@ -1076,4 +1090,4 @@ const accessReady = discovery.then((info) => {
   drawEngine();
 });
 
-document.documentElement.dataset.workspace = "3.2";
+document.documentElement.dataset.workspace = "3.3";

@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="in.ayaan.optimus.full321" android:versionCode="33" android:versionName="3.2.1-preview1">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="in.ayaan.optimus.full330" android:versionCode="34" android:versionName="3.3.0-preview1">
   <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="35"/>
   <uses-permission android:name="android.permission.INTERNET"/>
   <uses-permission android:name="android.permission.RECORD_AUDIO"/>
@@ -10,7 +10,7 @@
     <intent><action android:name="android.intent.action.TTS_SERVICE"/></intent>
     <intent><action android:name="android.speech.RecognitionService"/></intent>
   </queries>
-  <application android:label="OPTIMUS 3.2.1" android:extractNativeLibs="true" android:icon="@drawable/icon" android:allowBackup="false" android:usesCleartextTraffic="false" android:theme="@android:style/Theme.Material.NoActionBar">
+  <application android:label="OPTIMUS 3.3.0" android:extractNativeLibs="true" android:icon="@drawable/icon" android:allowBackup="false" android:usesCleartextTraffic="false" android:theme="@android:style/Theme.Material.NoActionBar">
     <activity android:name="in.ayaan.optimus.Workspace" android:exported="false" android:configChanges="orientation|keyboardHidden|screenSize" android:windowSoftInputMode="adjustResize"/>
     <service android:name="in.ayaan.optimus.WakeService" android:exported="false" android:foregroundServiceType="microphone" android:stopWithTask="true"/>
     <activity android:name="in.ayaan.optimus.Main" android:exported="true" android:configChanges="orientation|keyboardHidden|screenSize" android:windowSoftInputMode="adjustResize">

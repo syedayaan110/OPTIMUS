@@ -176,7 +176,7 @@ def check_workspace_tools(browser):
                         "enabled": True, "name": "Model", "model": "test", "version": "a"*20
                     })
                 posted.append(route.request.post_data_json)
-                return route.fulfill(json={"reply": "Example\n```js\nconst n = '<b>safe</b>';\n```\n" + "Example line\n"*65})
+                return route.fulfill(json={"reply": "## Example\n| Item | Total |\n| --- | ---: |\n| **Code** | <img> |\n\n```js\nconst n = '<b>safe</b>';\n```\n" + "Example line\n"*65})
             assert not path.startswith("api/")
             route.fulfill(path="public/" + (path or "index.html"))
 
@@ -217,6 +217,9 @@ def check_workspace_tools(browser):
         page.press("#input", "Enter")
         page.wait_for_selector(".assistant:has-text('Added to Tasks')")
         assert not posted
+        page.click("#options")
+        assert page.is_disabled("#pinChat") and page.is_disabled("#renameChat")
+        page.keyboard.press("Escape")
         page.fill("#input", "Explain a loop")
         page.press("#input", "Enter")
         page.wait_for_selector(".codeBlock")
@@ -232,8 +235,37 @@ def check_workspace_tools(browser):
         assert page.is_visible("#toolsBody :text('No matching chats.')")
         page.fill("#toolsBody input", "Explain a loop")
         assert page.is_visible("#toolsBody .clip")
+        page.keyboard.press("Escape")
+        assert page.locator(".content h3").inner_text() == "Example"
+        assert page.locator(".answerTable td strong").inner_text() == "Code"
+        assert page.locator(".answerTable td.end").inner_text() == "<img>"
+        assert page.locator(".answerTable img").count() == 0
+        assert page.evaluate("document.querySelector('main').scrollWidth <= innerWidth")
+        page.click("#options")
+        page.click("#renameChat")
+        page.fill("#chatName", "Loop notes")
+        page.press("#chatName","Enter")
+        page.click("#options")
+        page.click("#pinChat")
+        page.fill("#input", "My unfinished draft")
+        page.keyboard.press("Control+i")
+        assert not page.input_value("#input")
+        page.fill("#input", "5% of 200")
+        page.press("#input","Enter")
+        page.wait_for_selector(".assistant:has-text('= 10')")
+        if width < 820:
+            page.click("#menu")
+        assert page.locator("#history button").first.inner_text() == "Loop notes"
+        page.click("#history button.pinned")
+        assert page.input_value("#input") == "My unfinished draft"
+        saved = page.evaluate("JSON.parse(localStorage.getItem('optimus.chats.v2'))")
+        assert saved[0]["pinned"] and saved[0]["title"] == "Loop notes"
+        assert "unfinished draft" not in str(saved) and "Private example" not in str(saved)
+        page.reload()
+        assert page.locator("#history .pinned").text_content() == "Loop notes"
+        assert len(posted)==1
         assert not errors, errors
-        print("PASS", width, "cached artwork, motion, commands, code, jump and private search")
+        print("PASS", width, "pinned chats, drafts, tables, cached artwork, motion, commands, code, jump and private search")
         page.close()
 
 

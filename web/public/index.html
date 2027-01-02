@@ -453,12 +453,33 @@
       <h2 id="panelTitle"></h2>
       <div id="toolsBody"></div>
     </dialog>
+    <dialog id="renameDialog" aria-labelledby="renameTitle">
+      <form method="dialog">
+        <button class="close" aria-label="Cancel rename">×</button>
+      </form>
+      <h2 id="renameTitle">Rename chat</h2>
+      <form id="renameForm">
+        <label for="chatName">Chat name</label>
+        <input
+          id="chatName"
+          required
+          dir="auto"
+          autocomplete="off"
+          maxlength="80"
+        />
+        <div class="row">
+          <button type="submit" class="primary">Save name</button>
+        </div>
+      </form>
+    </dialog>
     <dialog id="chatOptions" aria-labelledby="chatOptionsTitle">
       <form method="dialog">
         <button class="close" aria-label="Close options">×</button>
       </form>
       <h2 id="chatOptionsTitle">Chat options</h2>
       <div class="stack">
+        <button id="pinChat"><i data-i="pin"></i><span>Pin chat</span></button>
+        <button id="renameChat"><i data-i="new"></i>Rename chat</button>
         <button id="motion" aria-pressed="false">
           <i data-i="waves"></i><span>Reduce motion</span>
         </button>

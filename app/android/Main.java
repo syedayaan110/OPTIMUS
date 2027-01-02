@@ -22,7 +22,7 @@ import org.json.*;
 import static java.nio.charset.StandardCharsets.UTF_8;
 
 public final class Main extends Activity {
-    private static final int BG=0xff0c1118, CARD=0xff182334, MUTED=0xffafc0d6, GREEN=0xff70edc6;
+    private static final int BG=0xff070b13, CARD=0xff131e2d, MUTED=0xffadbed6, ACCENT=0xff69e9ff;
     private static final int READ=71, WRITE=72;
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private final Handler clock=new Handler(Looper.getMainLooper());
@@ -99,18 +99,18 @@ public final class Main extends Activity {
     private void openChat(String[] imported){
         page();
         heading("How can I help?");
-        TextView chip=label(body,"QWEN3  4B    /    LOCAL CHAT",12,GREEN);
+        TextView chip=label(body,"QWEN3  4B    /    QUICK CHAT",12,ACCENT);
         chip.setLetterSpacing(.10f);
         button(body,"Open workspace",()->{
             if(currentJob!=0){notice("Stop the current reply first.");return;}
-            dialog=new AlertDialog.Builder(this).setTitle("Open OPTIMUS 3.2.1?")
+            dialog=new AlertDialog.Builder(this).setTitle("Open OPTIMUS 3.3.0?")
                 .setMessage("Quick chat clears. Workspace saves history on this device outside your notebook. It checks for Shared AI online. Check the model before sending. Choose On device for local answers.")
                 .setNegativeButton("Cancel",null).setPositiveButton("Open",(d,w)->{
                     endWake();silence();startActivityForResult(new Intent(this,Workspace.class),WORKSPACE);
                 }).show();
         },true);
-        label(body,"Deep think  ·  Files  ·  Routines  ·  Shared AI",13,MUTED);
-        label(body,"Quick chat below stays on this screen.",15,MUTED);
+        label(body,"Daily plans  ·  Files  ·  Deep think  ·  Shared AI",13,MUTED);
+        label(body,"Quick chat runs locally. Research asks first.",15,MUTED);
         LinearLayout line=row(body);
         button(line,"Private notebook",this::gate,false);
         button(line,"New chat",this::quickChat,false);
@@ -119,7 +119,7 @@ public final class Main extends Activity {
         if(imported!=null){
             lastQuestion=imported[0];lastReply=imported[1];
             prior=Chat.turn(lastQuestion,lastReply);
-            label(turns,"IMPORTED · last exchange",11,GREEN);
+            label(turns,"IMPORTED · last exchange",11,ACCENT);
             label(turns,lastQuestion,15,MUTED);
             label(turns,lastReply,16,Color.WHITE).setTextIsSelectable(true);
         }
@@ -151,11 +151,11 @@ public final class Main extends Activity {
             LinearLayout card=layout(false);
             card.setPadding(dp(14),dp(6),dp(14),dp(8));card.setBackground(box(CARD));
             LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);
-            lp.setMargins(0,dp(8),0,dp(6));turns.addView(card,lp);
+            lp.setMargins(0,dp(8),0,dp(6));turns.addView(card,lp);reveal(card);
             if(turns.getChildCount()>6)turns.removeViewAt(0);
             label(card,"YOU",11,MUTED);
             label(card,question,16,Color.WHITE);
-            label(card,"OPTIMUS",11,GREEN);
+            label(card,"OPTIMUS",11,ACCENT);
             TextView result=label(card,"",16,Color.WHITE);
             result.setTextIsSelectable(true);
             if(lookup)lookup(question,result);else generate(input,result);
@@ -188,7 +188,7 @@ public final class Main extends Activity {
                 runOnUiThread(()->{
                     if(requestId!=version)return;
                     generating=null;lastQuestion=question;lastReply=answer;
-                    result.setText(text);result.setLinkTextColor(GREEN);
+                    result.setText(text);result.setLinkTextColor(ACCENT);
                     result.setMovementMethod(android.text.method.LinkMovementMethod.getInstance());
                 });
             }catch(Exception e){runOnUiThread(()->{
@@ -206,8 +206,8 @@ public final class Main extends Activity {
             lang.setText(language);
         });
         button(audio,"Read aloud",()->speak(lastReply),false);
-        label(body,"No API key or account. First reply unpacks 1.89 GB. Keep this screen open. Answers may be wrong. Two short local exchanges are used for context. Research asks before sending your question online.",13,MUTED);
-        label(body,"3.2.1  ·  ANDROID PREVIEW",11,GREEN);
+        label(body,"No API key or account. First reply unpacks 1.89 GB. Keep this screen open. Only the last two exchanges inform the next reply. Check important answers.",13,MUTED);
+        label(body,"3.3.0  ·  ANDROID PREVIEW",11,ACCENT);
     }
     private void generate(EditText input,TextView result){
         String question=input.getText().toString().trim();
@@ -430,12 +430,12 @@ public final class Main extends Activity {
         body.setPadding(dp(18),dp(18),dp(18),dp(32));
         scroll.addView(body);
         LinearLayout bar=row(body);
-        TextView logo=label(bar,"◈  OPTIMUS",17,GREEN);
+        TextView logo=label(bar,"◈  OPTIMUS",17,ACCENT);
         logo.setLetterSpacing(.09f);
         logo.setTypeface(Typeface.DEFAULT_BOLD);
         logo.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1));
         if(book!=null) button(bar,"Lock",()->{endWake();lock();},false);
-        else label(bar,"OFFLINE",12,GREEN);
+        else label(bar,"OFFLINE",12,ACCENT);
         scroll.scrollTo(0,0);
     }
     private LinearLayout row(LinearLayout parent){
@@ -446,12 +446,24 @@ public final class Main extends Activity {
         v.setPadding(0,dp(6),0,dp(6));v.setLineSpacing(dp(3),1);v.setSaveEnabled(false);
         parent.addView(v);return v;
     }
+    private void reveal(View v){
+        if(!android.animation.ValueAnimator.areAnimatorsEnabled())return;
+        v.setAlpha(0.4f);
+        v.setTranslationY(dp(7));
+        v.animate().alpha(1f).translationY(0f).setDuration(210).start();
+    }
     private void heading(String text){
-        TextView h=label(body,text,29,Color.WHITE);h.setTypeface(Typeface.DEFAULT_BOLD);h.setPadding(0,dp(18),0,dp(8));
+        TextView h=label(body,text,29,Color.WHITE);h.setTypeface(Typeface.DEFAULT_BOLD);h.setPadding(0,dp(18),0,dp(8));reveal(h);
     }
     private Button button(LinearLayout parent,String text,Runnable action,boolean primary){
         Button b=new Button(this);b.setText(text);b.setTextSize(14);b.setAllCaps(false);
-        b.setTextColor(primary?BG:GREEN);b.setBackground(box(primary?GREEN:CARD));
+        b.setTextColor(primary?BG:ACCENT);
+        GradientDrawable face=box(primary?ACCENT:CARD);
+        if(primary)face.setColors(new int[]{0xff94f4ff,0xff55cfff});
+        else face.setStroke(dp(1),0xff24354a);
+        int ripple=primary?0x35002346:0x3369e9ff;
+        b.setBackground(new android.graphics.drawable.RippleDrawable(
+            android.content.res.ColorStateList.valueOf(ripple),face,null));
         b.setMinWidth(0);b.setMinimumWidth(0);b.setMinHeight(dp(48));b.setPadding(dp(9),dp(7),dp(9),dp(7));
         LinearLayout.LayoutParams lp=parent.getOrientation()==LinearLayout.HORIZONTAL?
             new LinearLayout.LayoutParams(0,-2,1):new LinearLayout.LayoutParams(-1,-2);
@@ -482,7 +494,7 @@ public final class Main extends Activity {
         heading(create?"Your private notebook":fresh?"Restore notebook":"Welcome back");
         label(body,create?"Save tasks, notes and study cards on this device. Pick a unique passphrase of at least 12 characters. There is no recovery service.":"Enter the original passphrase to unlock your notebook.",15,MUTED);
         button(body,"Back to offline chat",()->{restore=null;quickChat();},false);
-        label(body,"Passphrase",13,GREEN);
+        label(body,"Passphrase",13,ACCENT);
         EditText pass=field("At least 12 characters",true);
         EditText repeat=create?field("Repeat passphrase",true):null;
         TextView status=label(body,"",14,MUTED);
@@ -610,7 +622,7 @@ public final class Main extends Activity {
                 }catch(Exception ex){notice("Use a private IPv4 address and the 32-character key.");}
             },true);
         }else button(body,"Disconnect",()->{disconnect();syncPage();},false);
-        statusLine=label(body,peer==null?"Disconnected":"Connecting · waiting for the next exchange…",14,GREEN);
+        statusLine=label(body,peer==null?"Disconnected":"Connecting · waiting for the next exchange…",14,ACCENT);
     }
     private void navigation(){
         page();
@@ -622,7 +634,7 @@ public final class Main extends Activity {
     }
     private void home(String report){
         navigation();
-        label(body,Notebook.today()+"  ·  IST",13,GREEN);
+        label(body,Notebook.today()+"  ·  IST",13,ACCENT);
         heading("What’s next?");
         try{label(body,Notebook.summary(book.db,"brief"),16,MUTED);}catch(Exception ex){notice("Cannot read notebook.");}
         EditText input=field("task Revise Python && expense 45 tea",false);
@@ -634,7 +646,7 @@ public final class Main extends Activity {
         button(quick,"Brief",()->input.setText("brief"),false);
         button(quick,"Week",()->input.setText("prepare my week"),false);
         button(quick,"Cards",()->input.setText("review"),false);
-        if(!report.isEmpty())label(body,report.trim(),16,GREEN);
+        if(!report.isEmpty())label(body,report.trim(),16,ACCENT);
         if(previous!=null)button(body,"Undo last change",()->{
             try{
                 JSONObject prior=new JSONObject(previous.toString());
@@ -663,7 +675,7 @@ public final class Main extends Activity {
                         public void onItemSelected(AdapterView<?> a,View v,int i,long id){step.type=Notebook.categories[i];}
                     });
                     panel.addView(select);
-                }else label(panel,step.type,15,GREEN);
+                }else label(panel,step.type,15,ACCENT);
                 if(!step.text.isEmpty())label(panel,step.describe(),16,Color.WHITE);
             }
             CheckBox learn=new CheckBox(this);
@@ -703,7 +715,7 @@ public final class Main extends Activity {
     private void entry(JSONObject e){
         String k=e.optString("type");
         String when=k.equals("card")?(e.optLong("due")<=System.currentTimeMillis()?" · Due now":" · Due "+Notebook.day(e.optLong("due"))):"";
-        label(body,k+"  ·  "+Notebook.day(e.optLong("at"))+when,13,GREEN);
+        label(body,k+"  ·  "+Notebook.day(e.optLong("at"))+when,13,ACCENT);
         label(body,Notebook.line(e),17,Color.WHITE);
         LinearLayout actions=row(body);
         if(k.equals("task")||k.equals("habit")){
@@ -737,14 +749,14 @@ public final class Main extends Activity {
             total[n]++;
             if(record.optString("type").equals(record.optString("proposed")))correct[n]++;
         }
-        label(body,"Category suggestions",18,GREEN);
+        label(body,"Category suggestions",18,ACCENT);
         for(int n=0;n<2;n++)label(body,(n==0?"Last 7 days · ":"Previous 7 days · ")+
             (total[n]==0?"No reviewed suggestions":correct[n]+" / "+total[n]+" accepted"),14,MUTED);
         button(body,"Save encrypted backup",()->pick(true),true);
         label(body,"Restore on a fresh installation with the original passphrase. The file picker locks this session.",14,MUTED);
         label(body,"Intent model · derived from Amazon MASSIVE 1.1 (CC BY 4.0), including SLURP. Reclassified and quantised locally. github.com/alexa/massive · creativecommons.org/licenses/by/4.0/",13,MUTED);
         label(body,"Offline chat · Qwen3-4B Q3_K_S and llama.cpp. Wake phrase · Vosk small en-US. Licences in APK assets/notices.",13,MUTED);
-        label(body,"Recent actions",18,GREEN);
+        label(body,"Recent actions",18,ACCENT);
         JSONArray logs=book.db.optJSONArray("audit");
         for(int i=0;i<Math.min(50,logs.length());i++){
             JSONObject a=logs.optJSONObject(i);
