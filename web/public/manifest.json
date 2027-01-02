@@ -3,8 +3,8 @@
   "short_name": "OPTIMUS",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#080c12",
-  "theme_color": "#080c12",
+  "background_color": "#070a11",
+  "theme_color": "#070a11",
   "icons": [
     {
       "src": "/icon.svg",

@@ -1,244 +1,173 @@
-// Parametric light filaments on a rotating, rippled sphere.
-// Render only on the start screen. Pause with the tab or reduced motion.
-export function initializeOrb(canvas) {
-  const ctx = canvas.getContext("2d"),
-    reduced = matchMedia("(prefers-reduced-motion: reduce)");
+// Rasterize the field and two transparent shells at their display size.
+// CSS composites the shells. Idle animation never repaints the paths in JS.
+const tau = 2 * Math.PI;
+const { cos, sin } = Math;
+
+function surface(canvas, scale) {
+  const w = canvas.clientWidth,
+    h = canvas.clientHeight;
+  if (!w || !h) return;
+  const ratio = Math.min(scale, devicePixelRatio || 1);
+  const width = Math.round(w * ratio),
+    height = Math.round(h * ratio);
+  if (
+    canvas.width === width &&
+    canvas.height === height &&
+    canvas.dataset.drawn
+  )
+    return;
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d");
   if (!ctx) return;
-  const tau = 2 * Math.PI,
-    { cos, sin } = Math;
-  let seed = 1776;
-  function random() {
-    seed = (seed * 16807) % 2147483647;
-    return seed / 2147483647;
-  }
-  // Unit-circle geometry does not depend on the clock or the canvas resolution.
-  function circle(count) {
-    return Array.from({ length: count + 1 }, (_, i) => {
-      const a = (tau * i) / count;
-      return [
-        cos(a),
-        sin(a),
-        sin(3 * a),
-        cos(3 * a),
-        cos(5 * a),
-        sin(5 * a),
-        sin(8 * a),
-        cos(8 * a),
-      ];
-    });
-  }
-  const stars = Array.from({ length: 820 }, () => {
-    const a = random() * tau,
-      b = random(),
-      c = random(),
-      d = random();
-    const radius = 0.99 + b * b * 2.95;
-    return [
-      cos(a) * radius,
-      sin(a) * radius * (1 - b * 0.66),
-      0.38 + c * (b > 0.34 ? 1.1 : 1.5),
-      (0.15 + 0.46 * d) * (1 - b * 0.77),
-      a,
-    ];
-  });
-  let last = 0,
-    w = 0,
-    h = 0,
-    ratio = 0,
-    r = 0,
-    frame = 0,
-    compact,
-    mesh,
-    edge;
-  function size() {
-    const nextW = canvas.clientWidth,
-      nextH = canvas.clientHeight;
-    if (!nextW || !nextH) {
-      r = 0;
-      return;
-    }
-    const nextRatio = Math.min(nextW < 600 ? 1.5 : 2, devicePixelRatio || 1);
-    if (r && w === nextW && h === nextH && ratio === nextRatio) return;
-    w = nextW;
-    h = nextH;
-    ratio = nextRatio;
-    canvas.width = w * ratio;
-    canvas.height = h * ratio;
-    r = Math.min(113, w * 0.235, h * 0.242);
-    if (compact !== w < 600) {
-      compact = w < 600;
-      mesh = circle(compact ? 80 : 112);
-      edge = circle(compact ? 106 : 154);
-    }
-  }
-  function filament(points, incl, ca, sa, base, u, v, z) {
-    const a = 0.08 * cos(u),
-      b = 0.08 * sin(u),
-      c = 0.045 * cos(v),
-      d = 0.045 * sin(v),
-      e = 0.028 * cos(z),
-      f = 0.028 * sin(z);
-    ctx.beginPath();
-    for (const p of points) {
-      const rad =
-        r *
-        (base +
-          a * p[2] +
-          b * p[3] +
-          c * p[4] -
-          d * p[5] +
-          e * p[6] +
-          f * p[7]);
-      const x = rad * p[0],
-        y = rad * incl * p[1];
-      ctx.lineTo(ca * x - sa * y, sa * x + ca * y);
-    }
-  }
-  function ring(rad, start, end, color, width) {
-    ctx.beginPath();
-    ctx.arc(0, 0, r * rad, start, end);
-    ctx.strokeStyle = color;
-    ctx.lineWidth = width;
-    ctx.stroke();
-  }
-  function halo(scale, colors) {
-    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r * scale);
-    colors.forEach(([stop, c]) => g.addColorStop(stop, c));
-    ctx.fillStyle = g;
-    ctx.fillRect(-r * scale, -r * scale, r * scale * 2, r * scale * 2);
-  }
-  function paint(time) {
-    if (!r) return;
-    const t = time * 0.32;
-    ctx.setTransform(ratio, 0, 0, ratio, (w * ratio) / 2, (h * ratio) / 2);
-    ctx.clearRect(-w / 2, -h / 2, w, h);
-    ctx.globalCompositeOperation = "lighter";
-    halo(2.08, [
-      [0, "#00344c"],
-      [0.41, "#00639a6b"],
-      [0.56, "#0068ab32"],
-      [1, "#0070bc00"],
-    ]);
-    halo(1.11, [
-      [0, "#061134"],
-      [0.65, "#002a6a50"],
-      [0.85, "#00a8f048"],
-      [0.93, "#00dbff70"],
-      [1, "#008fff00"],
-    ]);
-    for (let j = 0; j < 3; j++) {
-      ring(1.23 + j * 0.087, 0, tau, "#5ebeff28", 0.65);
-      for (let i = 0; i < 5; i++) {
-        const a = (i * tau) / 5 + j * 1.3 + (j % 2 ? 1 : -1) * t * 0.24;
-        ring(
-          1.23 + j * 0.087,
-          a,
-          a + 0.21 + j * 0.053,
-          j === 1 ? "#6cdfff7a" : "#65c8ff55",
-          1,
-        );
+  canvas.dataset.drawn = "1";
+  ctx.setTransform(width / w, 0, 0, height / h, width / 2, height / 2);
+  return ctx;
+}
+
+function glow(ctx, x, y, r, color) {
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, color);
+  g.addColorStop(1, color.slice(0, 7) + "00");
+  ctx.fillStyle = g;
+  ctx.fillRect(x - r, y - r, r * 2, r * 2);
+}
+
+function backdrop(canvas, r) {
+  const ctx = surface(canvas, 1.5);
+  if (!ctx || !r) return;
+  let seed = 1729;
+  const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const half = canvas.clientWidth / 2;
+  const cycles = Math.min(1, half / (3.8 * r));
+  ctx.globalCompositeOperation = "lighter";
+  glow(ctx, 0, 0, r * 1.95, "#065fc87a");
+  glow(ctx, -r * 0.36, -r * 0.22, r * 1.15, "#00e9ff58");
+  glow(ctx, r * 0.46, r * 0.25, r, "#663dffc0");
+  // A pair of tapered, twisted ribbons, each with a fine dotted crest.
+  for (const side of [-1, 1]) {
+    ctx.globalAlpha = 1;
+    const ink = side < 0 ? "#39dcff" : "#9581ff";
+    const stroke = ctx.createLinearGradient(side * r * 0.75, 0, side * half, 0);
+    stroke.addColorStop(0, ink + "0a");
+    stroke.addColorStop(0.09, ink + "6d");
+    stroke.addColorStop(0.48, ink + "47");
+    stroke.addColorStop(1, ink + "00");
+    ctx.strokeStyle = stroke;
+    const lines = half < 300 ? 15 : 25;
+    for (let j = 0; j < lines; j++) {
+      const v = j / (lines - 1);
+      ctx.beginPath();
+      ctx.lineWidth = j % 6 === 0 ? 0.98 : 0.55;
+      for (let i = 0; i <= 125; i++) {
+        const u = i / 125,
+          x = r * 0.77 + (half - r * 0.77) * u;
+        const wave =
+          sin(12 * u * cycles + v * 2.5 + 0.6) * 0.28 +
+          0.15 * sin(u * 19 * cycles - v * 3.6 + 1.1);
+        const y = side * r * wave * sin(Math.PI * u) ** 0.7 * (1.3 - u * 0.7);
+        ctx.lineTo(side * x, y);
+        if (j % 7 === 0 && i % 4 === 0 && u < 0.88) {
+          ctx.fillStyle = ink + "56";
+          ctx.fillRect(side * x, y, 1.4, 1.4);
+        }
       }
+      ctx.stroke();
     }
-    for (let i = 0; i < 160; i++) {
-      const a = (i * tau) / 160;
-      ring(
-        1.16,
-        a,
-        a + 0.005,
-        i % 8 ? "#7ed6ff66" : "#8aedffbb",
-        i % 8 ? 2 : 6,
-      );
-    }
-    ctx.fillStyle = "#58d9ff";
-    for (const [x, y, z, alpha, phase] of stars) {
-      ctx.globalAlpha = alpha * (0.86 + 0.14 * sin(t * 4 + phase));
-      ctx.fillRect(x * r, y * r, z, z);
+    for (let i = 0; i < half; i++) {
+      const u = rand(),
+        x = side * (r * 0.77 + (half - 0.77 * r) * u);
+      const y = (rand() - 0.5) * 2.95 * r * (1 - u * 0.64);
+      const a = rand(),
+        s = a * a * 1.7 + 0.33;
+      ctx.globalAlpha = (1 - u) * (0.18 + 0.68 * a);
+      if (a > 0.986) glow(ctx, x, y, 5.6, ink + "95");
+      ctx.fillStyle = i % 4 ? ink : "#e7ffff";
+      ctx.fillRect(x, y, s, s);
     }
     ctx.globalAlpha = 1;
-    // A pair of outward-fading wave fields.
-    for (let sign of [-1, 1]) {
-      const g = ctx.createLinearGradient(
-        sign * r,
-        0,
-        sign * Math.min(w / 2, 4.8 * r),
-        0,
-      );
-      g.addColorStop(0, "#18ecff47");
-      g.addColorStop(0.46, "#0d96ff1a");
-      g.addColorStop(1, "#008aff00");
-      ctx.strokeStyle = g;
-      for (let j = 0; j < 16; j++) {
-        ctx.beginPath();
-        ctx.lineWidth = 0.6;
-        for (let i = 0; i < 110; i++) {
-          const x = 1 + i * 0.036,
-            amp = sin(i * 0.035) * r * 0.27;
-          ctx.lineTo(
-            sign * r * x,
-            amp * (sin(3.3 * x + t + j * 0.19) + 0.18 * sin(8 * x - t)) * 0.76,
-          );
-        }
-        ctx.stroke();
-      }
-    }
-    // Woven longitudinal loops with independent phase and inclination.
-    const count = compact ? 64 : 96;
-    for (let j = 0; j < count; j++) {
-      const p = (j / count) * tau,
-        u = p + t * 0.57;
-      const angle = p + 0.5 * sin(u * 3) + t * 0.27;
-      const incl = 0.29 + 0.66 * (0.5 + 0.5 * sin(3 * p + t));
-      filament(
-        mesh,
-        incl,
-        cos(angle),
-        sin(angle),
-        0.91,
-        u * 4,
-        -u * 3 + t,
-        p * 5 - t,
-      );
-      ctx.strokeStyle = j % 4 ? "#0ea9ef44" : "#4effff8c";
-      ctx.lineWidth = (j % 4 ? 0.64 : 0.87) * (compact ? 1.35 : 1);
-      ctx.stroke();
-    }
-    for (let j = 0; j < 26; j += compact ? 2 : 1) {
-      filament(
-        edge,
-        1,
-        1,
-        0,
-        0.942,
-        j * 0.081 + t,
-        -j * 0.15 - t,
-        -j * 0.27 + t,
-      );
-      ctx.strokeStyle = j % 6 ? "#14e5ff68" : "#56edffbb";
-      ctx.lineWidth = compact ? 1 : 0.73;
-      ctx.stroke();
-    }
-    ctx.globalCompositeOperation = "source-over";
   }
-  function tick(ms) {
-    frame = 0;
-    if (document.hidden || reduced.matches || !r) return;
-    if (ms - last >= (compact ? 65 : 49)) {
-      last = ms;
-      paint(ms / 1000);
-    }
-    frame = requestAnimationFrame(tick);
+  // Reference arcs and graduation marks sit behind the moving shells.
+  for (const radius of [1.14, 1.25, 1.34]) {
+    ctx.beginPath();
+    ctx.arc(0, 0, r * radius, 0, tau);
+    ctx.strokeStyle = "#75cfff38";
+    ctx.lineWidth = 0.72;
+    ctx.stroke();
   }
-  function start() {
-    if (frame) cancelAnimationFrame(frame);
-    frame = 0;
-    if (document.hidden) return;
-    size();
+  for (let i = 0; i < 120; i++) {
+    const a = (tau * i) / 120;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 1.19, a, a + 0.008);
+    ctx.strokeStyle = i % 5 ? "#69baff66" : "#8befffba";
+    ctx.lineWidth = i % 5 ? 2 : 5;
+    ctx.stroke();
+  }
+}
+
+// Trace a rippled torus using nested phase shifts. The two projections
+// rotate independently, so the bright intersections also move.
+function shell(canvas, r, overlay) {
+  const ctx = surface(canvas, 2);
+  if (!ctx || !r) return;
+  ctx.globalCompositeOperation = "lighter";
+  const spectrum = ctx.createLinearGradient(-r, -r * 0.45, r, r * 0.45);
+  const colors = overlay
+    ? ["#43f8ff", "#11baff", "#7095ff", "#b986ff"]
+    : ["#36eaff", "#35fff4", "#1980ff", "#865bff"];
+  colors.forEach((c, i) => spectrum.addColorStop(i / 3, c));
+  ctx.strokeStyle = spectrum;
+  const n = overlay ? 46 : 78;
+  const steps = 192;
+  for (let j = 0; j < n; j++) {
+    const p = (tau * j) / n;
+    ctx.beginPath();
+    for (let i = 0; i <= steps; i++) {
+      const a = (tau * i) / steps;
+      const phase = 3 * a + 0.48 * sin(2 * a) + (overlay ? 1.65 : 0);
+      const rad =
+        r *
+        (0.728 +
+          0.18 * cos(p) +
+          0.114 * sin(phase + p) +
+          0.065 * cos(2 * phase - p));
+      const angle = a + 0.15 * sin(p + phase) + 0.09 * sin(2 * p - a);
+      ctx.lineTo(rad * cos(angle), rad * sin(angle));
+    }
+    ctx.globalAlpha = j % 7 === 0 ? 0.79 : overlay ? 0.32 : 0.25;
+    ctx.lineWidth = j % 7 === 0 ? 0.95 : 0.67;
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  for (let k = 0; k < 3; k++) {
+    const from = (k * tau) / 3 + (overlay ? 0.2 : 0.8);
+    const radius = r * (overlay ? 1.34 : 1.25);
+    const x = cos(from) * radius,
+      y = sin(from) * radius;
+    ctx.beginPath();
+    ctx.arc(0, 0, radius, from, from + 0.3 + 0.29 * k);
+    ctx.strokeStyle = colors[k] + "a5";
+    ctx.lineWidth = 1.15;
+    ctx.stroke();
+    glow(ctx, x, y, 7, colors[k] + "cc");
+    ctx.fillStyle = "#d2ffff";
+    ctx.beginPath();
+    ctx.arc(x, y, 1.55, 0, tau);
+    ctx.fill();
+  }
+}
+
+export function initializeOrb(orb) {
+  const field = document.getElementById("field");
+  const flux = document.getElementById("flux");
+  function draw() {
+    const r = orb.clientWidth * 0.35;
     if (!r) return;
-    last = performance.now();
-    paint(reduced.matches ? 0 : last / 1000);
-    if (!reduced.matches) frame = requestAnimationFrame(tick);
+    backdrop(field, r);
+    shell(orb, r, false);
+    shell(flux, r, true);
   }
-  new ResizeObserver(start).observe(canvas);
-  reduced.addEventListener("change", start);
-  document.addEventListener("visibilitychange", start);
+  const observer = new ResizeObserver(draw);
+  observer.observe(field);
+  observer.observe(orb);
 }

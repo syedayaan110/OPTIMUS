@@ -93,14 +93,17 @@ export function companion(opts) {
     return b;
   };
   function update(next) {
-    const before = JSON.stringify(data);
+    // Only compare full reports if a visible list needs refreshing.
+    const watching = modal.open && ["inbox", "list"].includes(panel);
+    const before = watching && JSON.stringify(data);
     data = next;
     const unread = data.inbox.filter((x) => !x.read).length,
       latest = data.inbox[0];
     $("unread").hidden = !unread;
     $("unread").textContent = String(unread);
-    $("agenda").textContent = summary();
-    $("agenda").hidden = !$("agenda").textContent;
+    const agenda = summary();
+    if ($("agenda").textContent !== agenda) $("agenda").textContent = agenda;
+    $("agenda").hidden = !agenda;
     if (latest && !latest.read && previous !== null && previous !== latest.id) {
       const message = latest.outcome + " · " + latest.title;
       if (!modal.open) status(message);
@@ -124,12 +127,7 @@ export function companion(opts) {
       }
     }
     previous = latest?.id || "";
-    if (
-      before !== JSON.stringify(data) &&
-      modal.open &&
-      ["inbox", "list"].includes(panel)
-    )
-      view(panel);
+    if (watching && before !== JSON.stringify(data)) view(panel);
   }
   function summary() {
     const unread = data.inbox.filter((i) => !i.read).length;
@@ -533,7 +531,8 @@ export function companion(opts) {
       );
     row.append(
       button("Save report", () => {
-        saveCopy("OPTIMUS-report.txt",
+        saveCopy(
+          "OPTIMUS-report.txt",
           new Blob(
             [
               [

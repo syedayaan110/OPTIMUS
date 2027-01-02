@@ -1,5 +1,8 @@
 // Interface glyphs. Only application-defined names are mounted.
 const paths = {
+  slash: "M3 12a9 9 0 1 1 18 0 9 9 0 1 1-18 0M14 7l-4 10",
+  copy: "M8 8h12v13H8zM4 16V3h12",
+  tick: "m4 12 5 5L20 6",
   screen:
     "M9 3H5a2 2 0 0 0-2 2v4m0 6v4a2 2 0 0 0 2 2h4M15 3h4a2 2 0 0 1 2 2v4m-6 12h4a2 2 0 0 0 2-2v-4M8 8l3 9 1.7-4.3L17 11Z",
   repeat:

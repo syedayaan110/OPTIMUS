@@ -148,6 +148,95 @@ def check_activation(browser):
         page.close()
 
 
+def check_workspace_tools(browser):
+    """Exercise the actual UI, with deterministic responses and a private clipboard."""
+    for width in (1280, 390, 320):
+        page = browser.new_page(
+            viewport={"width": width, "height": 740},
+            service_workers="block", reduced_motion="no-preference",
+        )
+        page.set_default_timeout(7000)
+        errors, posted = [], []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.add_init_script("""
+          Object.defineProperty(navigator, 'clipboard', {value: {
+            writeText: async value => {window.copied = value}
+          }});
+          const proto = CanvasRenderingContext2D.prototype;
+          const stroke = proto.stroke;
+          window.drawCount = 0;
+          proto.stroke = function(...args) {drawCount++; return stroke.apply(this, args)};
+        """)
+
+        def route_app(route):
+            path = route.request.url.removeprefix("https://example.test/")
+            if path == "api/shared":
+                if route.request.method == "GET":
+                    return route.fulfill(json={
+                        "enabled": True, "name": "Model", "model": "test", "version": "a"*20
+                    })
+                posted.append(route.request.post_data_json)
+                return route.fulfill(json={"reply": "Example\n```js\nconst n = '<b>safe</b>';\n```\n" + "Example line\n"*65})
+            assert not path.startswith("api/")
+            route.fulfill(path="public/" + (path or "index.html"))
+
+        page.route("**/*", route_app)
+        page.goto("https://example.test/")
+        page.wait_for_selector("#orb[data-drawn]")
+        page.wait_for_selector("#accessBadge")
+        page.evaluate("document.fonts.ready")
+        assert page.evaluate("document.querySelector('main').scrollWidth <= innerWidth")
+        assert page.evaluate("getComputedStyle(orb).animationName") == "orbital"
+        draws = page.evaluate("drawCount")
+        page.evaluate("""new Promise(done => requestAnimationFrame(() =>
+            requestAnimationFrame(() => requestAnimationFrame(() => done(true)))))""")
+        assert page.evaluate("drawCount") == draws
+        page.click("#options")
+        page.click("#motion")
+        page.keyboard.press("Escape")
+        page.reload()
+        page.wait_for_selector("#accessBadge")
+        assert page.evaluate("getComputedStyle(orb).animationName") == "none"
+        if width < 820:
+            page.click("#menu")
+            assert page.locator("main").get_attribute("inert") is not None
+            page.keyboard.press("Escape")
+            assert page.is_hidden("#sidebar")
+        page.click("#shortcuts")
+        page.wait_for_selector("#commands")
+        page.press("#input", "ArrowDown")
+        page.press("#input", "Enter")
+        assert page.input_value("#input") == "/brief" and not posted
+        page.press("#input", "Enter")
+        page.wait_for_selector(".assistant .content")
+        page.fill("#input", "/fo")
+        page.locator("#commands button").first.click()
+        assert page.input_value("#input") == "/focus 25"
+        assert page.is_hidden("#timeLeft")
+        page.fill("#input", "/task Private example")
+        page.press("#input", "Enter")
+        page.wait_for_selector(".assistant:has-text('Added to Tasks')")
+        assert not posted
+        page.fill("#input", "Explain a loop")
+        page.press("#input", "Enter")
+        page.wait_for_selector(".codeBlock")
+        assert page.locator(".codeBlock pre").inner_text() == "const n = '<b>safe</b>';\n"
+        assert page.locator(".codeBlock pre b").count() == 0
+        page.click(".codeBlock button")
+        assert page.evaluate("window.copied") == "const n = '<b>safe</b>';\n"
+        page.click("#latest")
+        page.wait_for_selector("#latest", state="hidden")
+        assert len(posted) == 1 and "Private example" not in str(posted)
+        page.keyboard.press("Control+k")
+        page.fill("#toolsBody input", "Private example")
+        assert page.is_visible("#toolsBody :text('No matching chats.')")
+        page.fill("#toolsBody input", "Explain a loop")
+        assert page.is_visible("#toolsBody .clip")
+        assert not errors, errors
+        print("PASS", width, "cached artwork, motion, commands, code, jump and private search")
+        page.close()
+
+
 with TemporaryDirectory() as home:
     env={k:v for k,v in os.environ.items() if not k.startswith("OPTIMUS_")}
     env.update(HOME=home,OPTIMUS_API_KEY="gsk_"+"fixture"*4,OPTIMUS_VISION_MODEL="vision-test")
@@ -158,6 +247,7 @@ with TemporaryDirectory() as home:
             b=p.chromium.launch(executable_path=os.getenv("CHROME_BIN"))
             run(b)
             check_activation(b)
+            check_workspace_tools(b)
             b.close()
     finally:
         app.terminate()

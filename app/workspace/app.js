@@ -1,3 +1,4 @@
+import { chatView } from "./workspace-ui.js";
 import { model as bundled, generate, saveCopy } from "./native.js";
 import { companion } from "./companion.js";
 import { providers, suggestProvider, validModel } from "./providers.js";
@@ -86,156 +87,6 @@ function newChat() {
   render();
   $("input").focus();
 }
-function render() {
-  const c = current();
-  document.querySelector("main").classList.toggle("home", !c?.messages.length);
-  $("welcome").hidden = !!c?.messages.length;
-  $("messages").replaceChildren();
-  for (const m of c?.messages || []) addMessage(m);
-  $("history").replaceChildren();
-  for (const item of chats) {
-    const b = document.createElement("button");
-    const span = document.createElement("span");
-    span.textContent = item.title;
-    b.append(icon("chat"), span);
-    b.title = item.title;
-    b.className = item.id === active ? "active" : "";
-    b.onclick = () => openChat(item.id);
-    $("history").append(b);
-  }
-  if (!chats.length) {
-    const empty = document.createElement("p");
-    empty.textContent = "No conversations yet";
-    $("history").append(empty);
-  }
-  $("scroll").scrollTop = $("scroll").scrollHeight;
-}
-function citation(src, text) {
-  const a = document.createElement("a");
-  const url = new URL(src.url);
-  if (url.protocol !== "https:" || url.username || url.password || url.port)
-    throw Error("Invalid source");
-  a.href = url.href;
-  a.target = "_blank";
-  a.rel = "noopener noreferrer";
-  a.title = src.title;
-  a.textContent = text;
-  return a;
-}
-function formatContent(el, content, sources = []) {
-  const parts = content.split("```");
-  for (let i = 0; i < parts.length; i++) {
-    if (i % 2) {
-      const pre = document.createElement("pre");
-      pre.textContent = parts[i].replace(/^[a-zA-Z0-9_+#.-]+\n/, "");
-      el.append(pre);
-    } else {
-      for (const piece of parts[i].split(/(\[\d+\])/g)) {
-        const src = sources[Number(piece.slice(1, -1)) - 1];
-        if (src && /^\[\d+\]$/.test(piece)) {
-          try {
-            el.append(citation(src, piece));
-            continue;
-          } catch {}
-        }
-        for (const span of piece.split(/(\*\*[^*\n]+\*\*|`[^`\n]+`)/g)) {
-          if (span.startsWith("**") && span.endsWith("**") && span.length > 4) {
-            const strong = document.createElement("strong");
-            strong.textContent = span.slice(2, -2);
-            el.append(strong);
-          } else if (
-            span.startsWith("`") &&
-            span.endsWith("`") &&
-            span.length > 2
-          ) {
-            const code = document.createElement("code");
-            code.textContent = span.slice(1, -1);
-            el.append(code);
-          } else el.append(document.createTextNode(span));
-        }
-      }
-    }
-  }
-}
-function addMessage(m) {
-  const el = document.createElement("article");
-  el.className = "message " + m.role + (m.error ? " error" : "");
-  const h = document.createElement("div");
-  h.className = "who";
-  h.textContent = m.role === "user" ? "YOU" : "OPTIMUS";
-  const c = document.createElement("div");
-  c.className = "content";
-  if (m.label) h.textContent += " · " + m.label;
-  formatContent(c, m.content, m.sources);
-  el.append(h, c);
-  if (m.sources?.length) {
-    const box = document.createElement("details"),
-      summary = document.createElement("summary");
-    summary.textContent =
-      m.sources.length +
-      " sources · checked " +
-      new Date(m.checked).toLocaleString();
-    box.append(summary);
-    for (const [i, src] of m.sources.entries()) {
-      try {
-        const p = document.createElement("p");
-        p.append(
-          citation(src, "[" + (i + 1) + "] " + src.title),
-          " · " +
-            src.kind +
-            " · " +
-            new URL(src.url).hostname +
-            (src.date ? " · " + src.date : ""),
-          document.createElement("br"),
-          src.text,
-        );
-        box.append(p);
-      } catch {}
-    }
-    el.append(box);
-  }
-  if (m.role === "assistant" && m.content) {
-    const b = document.createElement("button");
-    b.className = "copy";
-    b.textContent = "Copy";
-    b.onclick = async () => {
-      try {
-        await navigator.clipboard.writeText(
-          m.content +
-            (m.sources || [])
-              .map((s, i) => "\n[" + (i + 1) + "] " + s.url)
-              .join(""),
-        );
-        b.textContent = "Copied";
-      } catch {
-        b.textContent = "Copy unavailable";
-      }
-    };
-    el.append(b);
-  }
-  if (m.plan?.length) {
-    const b = document.createElement("button");
-    b.className = "copy";
-    b.textContent = "Review and add tasks";
-    b.onclick = () => personal.show("plan", m.plan);
-    el.append(b);
-  }
-  if (m.role === "user" && !m.file && !m.private) {
-    const b = document.createElement("button");
-    b.className = "copy";
-    b.textContent = "Edit";
-    b.onclick = () => {
-      if (!busy) {
-        $("input").value = m.content;
-        $("input").oninput();
-        $("input").focus();
-      }
-    };
-    el.append(b);
-  }
-  $("messages").append(el);
-  return c;
-}
 let provider = "openrouter",
   model = "",
   ollamaModel = "",
@@ -252,6 +103,9 @@ const personal = workspace({
   blocked: () => busy,
   sensitive,
   status: (msg) => ($("status").textContent = msg),
+});
+const {render,addMessage,finish} = chatView({
+  getChats:()=>chats, current, openChat, blocked:()=>busy, personal,hasFile:()=>!!file, extended:false
 });
 mountIcons();
 initializeOrb($("orb"));
@@ -288,6 +142,12 @@ function label() {
 }
 function drawEngine() {
   $("modelName").textContent = label();
+  if (engine==="shared") {
+    const prefix=document.createElement("span");
+    prefix.className="modelPrefix";
+    prefix.textContent="Shared · ";
+    $("modelName").replaceChildren(prefix,shared.name);
+  }
   $("mode").title =
     engine === "shared" ? shared.name + " · " + shared.model : "Model settings";
   const isShared = engine === "shared";
@@ -295,8 +155,10 @@ function drawEngine() {
   $("accessBadge").hidden = !isShared && !waiting;
   $("accessBadge").classList.toggle("standby", waiting);
   $("accessText").textContent = isShared
-    ? "Shared AI · No key needed"
+    ? "No key needed"
     : "Choose a chat model";
+  $("accessBadge").title = $("accessText").textContent;
+  $("accessBadge").setAttribute("aria-label",$("accessText").textContent);
   $("privacy").textContent = isShared
     ? "Messages go to " + shared.name + " · History stays here"
     : "Workspace history stays on this device";
@@ -537,6 +399,8 @@ function syncStrategy() {
     "aria-pressed",
     String(["think", "combined"].includes(strategy)),
   );
+  $("web").classList.toggle("offline",strategy==="offline");
+  $("web").setAttribute("aria-label", strategy==="offline"?"No web":"Web search");
   $("web").querySelector("span").textContent =
     strategy === "offline" ? "No web" : "Web search";
 }
@@ -579,11 +443,6 @@ $("secure").onclick = () => {
   $("handoff").click();
 };
 $("audio").title = "Read answers aloud";
-$("input").oninput = () => {
-  const el = $("input");
-  el.style.height = "";
-  el.style.height = Math.min(el.scrollHeight + 2, 210) + "px";
-};
 $("input").addEventListener("paste", (e) => {
   const s = e.clipboardData.getData("text");
   if (suggestProvider(s) || sensitive(s)) {
@@ -593,7 +452,7 @@ $("input").addEventListener("paste", (e) => {
 });
 document.addEventListener("keydown", (e) => {
   if (document.querySelector("dialog[open]")) return;
-  if (e.key === "Escape") document.body.classList.remove("mobile-open");
+  if (e.key === "Escape" && document.body.classList.contains("mobile-open")) $("shade").click();
   if ((e.ctrlKey || e.metaKey) && ["k", "i"].includes(e.key.toLowerCase())) {
     e.preventDefault();
     if (!busy) e.key.toLowerCase() === "k" ? personal.show("find") : newChat();
@@ -628,6 +487,7 @@ document.querySelectorAll("[data-quick]").forEach(
           "Describe your goal. Review the generated checklist before adding tasks.",
         );
       }
+      $("input").oninput();
       $("input").focus();
     }),
 );
@@ -645,22 +505,11 @@ $("delete").onclick = () => {
   render();
 };
 $("new").onclick = newChat;
-$("menu").onclick = $("collapse").onclick = () =>
-  document.body.classList.toggle(
-    innerWidth <= 820 ? "mobile-open" : "collapsed",
-  );
-$("shade").onclick = () => document.body.classList.remove("mobile-open");
 $("export").onclick = () => {
   $("chatOptions").close();
   const c = current();
   if (!c) return;
   saveCopy("optimus-chat.json", new Blob([JSON.stringify(portable(c), null, 2)]));
-};
-$("input").onkeydown = (e) => {
-  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
-    e.preventDefault();
-    $("composer").requestSubmit();
-  }
 };
 $("stop").onclick = () => {
   cancelled = true;
@@ -678,7 +527,10 @@ const status = (text) => {
 function detach() {
   file = null;
   $("file").value = "";
-  $("attach").replaceChildren(icon("plus"));
+  $("attach").replaceChildren(icon("clip"));
+  $("attach").setAttribute("aria-label","Attach text or code");
+  $("attach").title="Attach text or code";
+  $("shortcuts").disabled = false;
   $("attach").classList.remove("loaded");
   $("web").disabled = false;
 }
@@ -705,6 +557,9 @@ $("file").onchange = async () => {
     $("attach").classList.add("loaded");
     $("web").disabled = true;
     $("attach").textContent = "× " + f.name;
+    $("attach").setAttribute("aria-label","Remove " + f.name);
+    $("attach").title="Remove " + f.name;
+    $("shortcuts").disabled = true;
     status("File in this tab only · tap its name to detach. Search is off.");
   } catch {
     detach();
@@ -982,11 +837,14 @@ $("composer").onsubmit = async (e) => {
   e.preventDefault();
   const input = $("input").value.trim();
   if (!input || busy) return;
+  if (!file && /^\/(?:task|focus|remember|plan)?$/i.test(input))
+    return status("Complete the command before sending. Try /focus 25 or /task Read a chapter.");
   if (sensitive(input) || input.length > 12000) {
     status("Remove sensitive details or shorten your message. Nothing saved.");
     return;
   }
-  if (preferShared && !stored && !shared) await accessReady;
+  const action = !file && intent(input);
+  if (!action && preferShared && !stored && !shared) await accessReady;
   if (busy || input !== $("input").value.trim()) return;
   if (!file && (await companionTools.handle(input))) {
     $("input").value = "";
@@ -995,11 +853,10 @@ $("composer").onsubmit = async (e) => {
   }
   if (busy) return;
   const history = current()?.messages || [];
-  if (isRemote() && history.some(m => m.localOnly && !m.private && !m.file) &&
+  if (!action && isRemote() && history.some(m => m.localOnly && !m.private && !m.file) &&
       !confirm("Include recent on-device exchanges in this cloud chat? Start a new chat to keep them local.")) return;
-  const action = !file && intent(input),
-    plan = !file && /^\/plan(?:\s|$)/i.test(input);
-  if (plan && input.length <= 5) return status("Add a goal after /plan.");
+  const plan = !file && /^\/plan(?:\s|$)/i.test(input);
+
   let mode = action
       ? "action"
       : plan
@@ -1054,11 +911,16 @@ $("composer").onsubmit = async (e) => {
     private: !!action,
     localOnly: !isRemote(),
   };
-  if (!action && !file && !c.messages.some((m) => !m.file && !m.private))
-    c.title = input.slice(0, 60);
+  const rename =
+    !action && !file && !c.messages.some((m) => !m.file && !m.private);
+  if (rename) c.title = input.slice(0, 60);
   c.messages.push(user);
-  render();
+  // Only a first message or title change affects the sidebar.
+  if (c.messages.length === 1 || rename) render();
+  else addMessage(user);
+  $("messages").lastElementChild.classList.add("fresh");
   const display = addMessage({
+    pending: true,
     role: "assistant",
     content:
       mode === "research"
@@ -1068,6 +930,8 @@ $("composer").onsubmit = async (e) => {
           : "Thinking…",
   });
   $("scroll").scrollTop = $("scroll").scrollHeight;
+  display.parentElement.classList.add("pending");
+  $("messages").setAttribute("aria-busy","true");
   status("Working with " + label() + "…");
   try {
     let result;
@@ -1152,8 +1016,10 @@ $("composer").onsubmit = async (e) => {
       active = null;
     }
     persist();
-    render();
-    if (innerWidth > 820) $("input").focus();
+    $("messages").setAttribute("aria-busy","false");
+    if(cancelled || current()!==c || !display.isConnected) render();
+    else finish(display,c.messages.at(-1),user.error);
+    if (innerWidth > 820 && !document.querySelector("dialog[open]")) $("input").focus({preventScroll:true});
   }
 };
 const companionTools = companion({

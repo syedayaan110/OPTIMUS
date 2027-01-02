@@ -1,7 +1,8 @@
+import { chatView } from "./workspace-ui.js";
 import { route, searchQuestion, liveKind } from "./live.js";
-import { exactPercent } from "./skills.js";
 import { submit } from "./client.js";
 import {
+  exactPercent,
   shortcut,
   localAnswer,
   visibleTurns,
@@ -143,158 +144,6 @@ function newChat() {
   render();
   $("input").focus();
 }
-function render() {
-  const c = current();
-  document.querySelector("main").classList.toggle("home", !c?.messages.length);
-  $("welcome").hidden = !!c?.messages.length;
-  const messages = document.createDocumentFragment();
-  for (const m of c?.messages || []) addMessage(m, messages);
-  $("messages").replaceChildren(messages);
-  $("history").replaceChildren();
-  for (const item of chats) {
-    const b = document.createElement("button");
-    const span = document.createElement("span");
-    span.textContent = item.title;
-    b.append(icon("chat"), span);
-    b.title = item.title;
-    b.className = item.id === active ? "active" : "";
-    b.onclick = () => openChat(item.id);
-    $("history").append(b);
-  }
-  if (!chats.length) {
-    const empty = document.createElement("p");
-    empty.textContent = "No conversations yet";
-    $("history").append(empty);
-  }
-  $("scroll").scrollTop = $("scroll").scrollHeight;
-}
-function citation(src, text) {
-  const a = document.createElement("a");
-  const url = new URL(src.url);
-  if (url.protocol !== "https:" || url.username || url.password || url.port)
-    throw Error("Invalid source");
-  a.href = url.href;
-  a.target = "_blank";
-  a.rel = "noopener noreferrer";
-  a.title = src.title;
-  a.textContent = text;
-  return a;
-}
-function formatContent(el, content, sources = []) {
-  const parts = content.split("```");
-  for (let i = 0; i < parts.length; i++) {
-    if (i % 2) {
-      const pre = document.createElement("pre");
-      pre.textContent = parts[i].replace(/^[a-zA-Z0-9_+#.-]+\n/, "");
-      el.append(pre);
-    } else {
-      for (const piece of parts[i].split(/(\[\d+\])/g)) {
-        const src = sources[Number(piece.slice(1, -1)) - 1];
-        if (src && /^\[\d+\]$/.test(piece)) {
-          try {
-            el.append(citation(src, piece));
-            continue;
-          } catch {}
-        }
-        for (const span of piece.split(/(\*\*[^*\n]+\*\*|`[^`\n]+`)/g)) {
-          if (span.startsWith("**") && span.endsWith("**") && span.length > 4) {
-            const strong = document.createElement("strong");
-            strong.textContent = span.slice(2, -2);
-            el.append(strong);
-          } else if (
-            span.startsWith("`") &&
-            span.endsWith("`") &&
-            span.length > 2
-          ) {
-            const code = document.createElement("code");
-            code.textContent = span.slice(1, -1);
-            el.append(code);
-          } else el.append(document.createTextNode(span));
-        }
-      }
-    }
-  }
-}
-function addMessage(m, container = $("messages")) {
-  const el = document.createElement("article");
-  el.className = "message " + m.role + (m.error ? " error" : "");
-  const h = document.createElement("div");
-  h.className = "who";
-  h.textContent = m.role === "user" ? "YOU" : "OPTIMUS";
-  const c = document.createElement("div");
-  c.className = "content";
-  if (m.label) h.textContent += " · " + m.label;
-  formatContent(c, m.content, m.sources);
-  el.append(h, c);
-  if (m.sources?.length) {
-    const box = document.createElement("details"),
-      summary = document.createElement("summary");
-    summary.textContent =
-      m.sources.length +
-      " sources · checked " +
-      new Date(m.checked).toLocaleString();
-    box.append(summary);
-    for (const [i, src] of m.sources.entries()) {
-      try {
-        const p = document.createElement("p");
-        p.append(
-          citation(src, "[" + (i + 1) + "] " + src.title),
-          " · " +
-            src.kind +
-            " · " +
-            new URL(src.url).hostname +
-            (src.date ? " · " + src.date : ""),
-          document.createElement("br"),
-          src.text,
-        );
-        box.append(p);
-      } catch {}
-    }
-    el.append(box);
-  }
-  if (m.role === "assistant" && m.content) {
-    const b = document.createElement("button");
-    b.className = "copy";
-    b.textContent = "Copy";
-    b.onclick = async () => {
-      try {
-        await navigator.clipboard.writeText(
-          m.content +
-            (m.sources || [])
-              .map((s, i) => "\n[" + (i + 1) + "] " + s.url)
-              .join(""),
-        );
-        b.textContent = "Copied";
-      } catch {
-        b.textContent = "Copy unavailable";
-      }
-    };
-    el.append(b);
-  }
-  if (m.plan?.length) {
-    const b = document.createElement("button");
-    b.className = "copy";
-    b.classList.add("reviewPlan");
-    b.textContent = "Review and add tasks";
-    b.onclick = () => personal.show("plan", m.plan);
-    el.append(b);
-  }
-  if (m.role === "user" && !m.file && !m.private) {
-    const b = document.createElement("button");
-    b.className = "copy";
-    b.textContent = "Edit";
-    b.onclick = () => {
-      if (!busy) {
-        $("input").value = m.content;
-        $("input").oninput();
-        $("input").focus();
-      }
-    };
-    el.append(b);
-  }
-  container.append(el);
-  return c;
-}
 let provider = "openrouter",
   model = "",
   ollamaModel = "",
@@ -313,6 +162,15 @@ const personal = workspace({
   blocked: () => busy,
   sensitive,
   status: (msg) => ($("status").textContent = msg),
+});
+const { render, addMessage, finish } = chatView({
+  getChats: () => chats,
+  current,
+  openChat,
+  blocked: () => busy,
+  personal,
+  hasFile: () => !!file,
+  extended: true,
 });
 mountIcons();
 initializeOrb($("orb"));
@@ -362,6 +220,12 @@ function label() {
 }
 function drawEngine() {
   $("modelName").textContent = label();
+  if (engine === "shared") {
+    const prefix = document.createElement("span");
+    prefix.className = "modelPrefix";
+    prefix.textContent = "Shared · ";
+    $("modelName").replaceChildren(prefix, shared.name);
+  }
   $("mode").title =
     engine === "shared" ? shared.name + " · " + shared.model : "Model settings";
   const isShared = engine === "shared";
@@ -369,10 +233,12 @@ function drawEngine() {
   $("accessBadge").hidden = !isShared && !waiting;
   $("accessBadge").classList.toggle("standby", waiting);
   $("accessText").textContent = isShared
-    ? "Shared AI · No key needed"
+    ? "No key needed"
     : autoBrowser()
       ? "Try on-device AI · No key needed"
       : "Choose a chat model";
+  $("accessBadge").title = $("accessText").textContent;
+  $("accessBadge").setAttribute("aria-label", $("accessText").textContent);
   $("privacy").textContent = isShared
     ? shared.logsPrompts
       ? "NVIDIA logs prompts and replies · Public topics only"
@@ -616,6 +482,11 @@ function syncStrategy() {
     "aria-pressed",
     String(["think", "combined"].includes(strategy)),
   );
+  $("web").classList.toggle("offline", strategy === "offline");
+  $("web").setAttribute(
+    "aria-label",
+    strategy === "offline" ? "No web" : "Web search",
+  );
   $("web").querySelector("span").textContent =
     strategy === "offline" ? "No web" : "Web search";
 }
@@ -658,11 +529,6 @@ $("secure").onclick = () => {
   $("handoff").click();
 };
 $("audio").title = "Read answers aloud";
-$("input").oninput = () => {
-  const el = $("input");
-  el.style.height = "";
-  el.style.height = Math.min(el.scrollHeight + 2, 210) + "px";
-};
 $("input").addEventListener("paste", (e) => {
   const s = e.clipboardData.getData("text");
   if (suggestProvider(s) || sensitive(s)) {
@@ -672,7 +538,8 @@ $("input").addEventListener("paste", (e) => {
 });
 document.addEventListener("keydown", (e) => {
   if (document.querySelector("dialog[open]")) return;
-  if (e.key === "Escape") document.body.classList.remove("mobile-open");
+  if (e.key === "Escape" && document.body.classList.contains("mobile-open"))
+    $("shade").click();
   if ((e.ctrlKey || e.metaKey) && ["k", "i"].includes(e.key.toLowerCase())) {
     e.preventDefault();
     if (!busy) e.key.toLowerCase() === "k" ? personal.show("find") : newChat();
@@ -707,6 +574,7 @@ document.querySelectorAll("[data-quick]").forEach(
           "Describe your goal. Review the generated checklist before adding tasks.",
         );
       }
+      $("input").oninput();
       $("input").focus();
     }),
 );
@@ -771,11 +639,6 @@ $("delete").onclick = () => {
   render();
 };
 $("new").onclick = newChat;
-$("menu").onclick = $("collapse").onclick = () =>
-  document.body.classList.toggle(
-    innerWidth <= 820 ? "mobile-open" : "collapsed",
-  );
-$("shade").onclick = () => document.body.classList.remove("mobile-open");
 $("export").onclick = () => {
   $("chatOptions").close();
   const c = current();
@@ -790,12 +653,6 @@ $("export").onclick = () => {
   a.download = "optimus-chat.json";
   a.click();
   setTimeout(() => URL.revokeObjectURL(u), 1000);
-};
-$("input").onkeydown = (e) => {
-  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
-    e.preventDefault();
-    $("composer").requestSubmit();
-  }
 };
 $("stop").onclick = () => {
   cancelled = true;
@@ -814,7 +671,10 @@ const status = (text) => {
 function detach() {
   file = null;
   $("file").value = "";
-  $("attach").replaceChildren(icon("plus"));
+  $("attach").replaceChildren(icon("clip"));
+  $("attach").setAttribute("aria-label", "Attach text or code");
+  $("attach").title = "Attach text or code";
+  $("shortcuts").disabled = false;
   $("attach").classList.remove("loaded");
   $("web").disabled = false;
 }
@@ -841,6 +701,9 @@ $("file").onchange = async () => {
     $("attach").classList.add("loaded");
     $("web").disabled = true;
     $("attach").textContent = "× " + f.name;
+    $("attach").setAttribute("aria-label", "Remove " + f.name);
+    $("attach").title = "Remove " + f.name;
+    $("shortcuts").disabled = true;
     status("File in this tab only · tap its name to detach. Search is off.");
   } catch {
     detach();
@@ -1163,8 +1026,11 @@ async function checkedAnswer(messages, mode, display) {
     mode,
     display
       ? (text) => {
+          const scroll = $("scroll");
+          const pinned =
+            scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight < 72;
           display.textContent = text;
-          $("scroll").scrollTop = $("scroll").scrollHeight;
+          if (pinned) scroll.scrollTop = scroll.scrollHeight;
         }
       : undefined,
   );
@@ -1194,11 +1060,10 @@ async function checkedAnswer(messages, mode, display) {
   }
 }
 const deep = () => ["think", "combined"].includes(strategy);
-async function chooseRequest(input) {
+async function chooseRequest(input, action, localCalc) {
   const history = current()?.messages || [];
-  const action = !file && (shortcut(input) || intent(input)),
-    plan = !file && /^\/plan(?:\s|$)/i.test(input);
-  if (plan && input.length <= 5) return status("Add a goal after /plan.");
+  const plan = !file && /^\/plan(?:\s|$)/i.test(input);
+
   let mode = action
       ? "action"
       : plan
@@ -1220,9 +1085,7 @@ async function chooseRequest(input) {
         return status("Use a short public topic with no credentials.");
     }
   }
-  const calc = ["direct", "reason"].includes(mode)
-    ? exactPercent(input) || arithmetic(input)
-    : null;
+  const calc = ["direct", "reason"].includes(mode) ? localCalc : null;
   return { input, action, mode, q, calc };
 }
 
@@ -1290,6 +1153,7 @@ function beginTurn({ input, action, mode }) {
   else addMessage(user);
   $("messages").lastElementChild.classList.add("fresh");
   const display = addMessage({
+    pending: true,
     role: "assistant",
     content:
       mode === "research"
@@ -1364,11 +1228,24 @@ $("composer").onsubmit = async (e) => {
   e.preventDefault();
   const input = $("input").value.trim();
   if (!input || busy) return;
+  if (!file && /^\/(?:task|focus|remember|plan)?$/i.test(input))
+    return status(
+      "Complete the command before sending. Try /focus 25 or /task Read a chapter.",
+    );
   if (sensitive(input) || input.length > 12000) {
     status("Remove sensitive details or shorten your message. Nothing saved.");
     return;
   }
-  if (preferShared && !shared) {
+  // Device-only shortcuts can finish even if shared model discovery is slow.
+  const localAction = !file && (shortcut(input) || intent(input));
+  const localCalc =
+    !file && !localAction && (exactPercent(input) || arithmetic(input));
+  if (
+    !localAction &&
+    (!localCalc || ["research", "combined"].includes(strategy)) &&
+    preferShared &&
+    !shared
+  ) {
     await accessReady;
     if (
       !shared &&
@@ -1387,7 +1264,7 @@ $("composer").onsubmit = async (e) => {
     return;
   }
   if (busy) return;
-  const request = await chooseRequest(input);
+  const request = await chooseRequest(input, localAction, localCalc);
   if (
     !request ||
     busy ||
@@ -1449,23 +1326,10 @@ $("composer").onsubmit = async (e) => {
     if (cancelled || c !== current() || !display.isConnected) {
       render();
     } else {
-      // Preserve expanded citations, selections and scrollable code in earlier replies.
-      const placeholder = display.parentElement;
-      const scroll = $("scroll");
-      const pinned =
-        scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight < 72;
-      if (user.error)
-        placeholder.previousElementSibling?.classList.add("error");
-      placeholder.remove();
-      const reply = addMessage(c.messages.at(-1));
-      reply.parentElement.classList.add("fresh");
-      if (pinned)
-        scroll.scrollTop = Math.min(
-          scroll.scrollHeight,
-          reply.parentElement.offsetTop - 16,
-        );
+      finish(display, c.messages.at(-1), user.error);
     }
-    if (innerWidth > 820) $("input").focus();
+    if (innerWidth > 820 && !document.querySelector("dialog[open]"))
+      $("input").focus({ preventScroll: true });
   }
 };
 const companionTools = companion({

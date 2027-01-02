@@ -2,9 +2,18 @@
 
 **[Open OPTIMUS](https://optimus-chat.vercel.app)**
 
-Try `17 times 9` or ask “What is the latest Node.js version?” and approve the search. When **Shared AI** appears, you can also send a chat message directly. No account, extension or personal API key is needed. Shared replies depend on the host’s provider and remaining quota. Deep think can make two requests. Web search asks you to approve the query. To use your own provider, choose **Settings → Cloud**. That field only affects your tab.
+Try `17 times 9` or ask “What is the latest Node.js version?” and approve the search. When the model selector shows a shared provider, you can also send a chat message directly. No account, extension or personal API key is needed. Shared replies depend on the host’s provider and remaining quota. Deep think can make two requests. Web search asks you to approve the query. To use your own provider, choose **Settings → Cloud**. That field only affects your tab.
 
 If the host has no working key, calculations, tasks, daily briefings and selected live searches still work. See the [first-use walkthrough](../docs/BEGINNER_GUIDE.md#6-chat-32). Choose **In browser** for a local model on compatible WebGPU hardware. Different browser profiles have separate local histories. Anyone using the same profile can see saved history.
+
+## Workspace controls
+
+- Type `/` or select the slash icon by the microphone. Filter the menu by typing, navigate with the arrow keys and use Tab to complete a command. Selecting a suggestion fills the message box for review. Enter sends a completed command. Shift + Enter adds a line.
+- Try `/brief` for your day, `/task Read chapter 1` to add a task, or `/focus 25` for a 25-minute timer. These run locally. The web workspace also supports `/day`. The `/plan` command uses your selected model and shows a checklist for review.
+- **Copy code** copies one fenced code block. **Copy** below a reply includes the response and numbered source URLs. Clipboard access depends on your browser. Use the down arrow above the composer to return to the latest message.
+- Open **Chat options → Reduce motion** to turn off animation for this browser. A reduced-motion preference in your operating system takes priority.
+
+The artwork is drawn at the displayed size and animated using CSS transforms. The packaged workspace shares the interface files in source. Previously released installers keep their original interface.
 
 ## Free web chat
 
@@ -208,7 +217,7 @@ Run these checks from the `web` folder with Node.js 22 or newer. The Python brow
 | Check | Command | What it covers |
 | --- | --- | --- |
 | Web tests | `npm test` | Routing, public and personal model controls, research, file handling, routines, transfer, offline files and the browser guide link |
-| Two visitor profiles | `python shared_browser_test.py` | Starts a temporary server on port 8787. Leave the port free. Uses a simulated provider. |
+| Shared access and workspace controls | `python shared_browser_test.py` | Starts a temporary server on port 8787. Leave the port free. Uses a simulated provider. |
 | Local browser workflows | Start `node local.mjs` separately. Run `python browser_test.py`, `python companion_browser_test.py` and `python routines_browser_test.py`. | Local tasks, consent, model selection, scheduling and screen guidance with test data |
 | Public research | `node smoke.mjs https://optimus-chat.vercel.app` | Sends seven fixed public queries. Without a URL the script uses the local launcher. |
 

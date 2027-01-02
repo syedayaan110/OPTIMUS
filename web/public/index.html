@@ -7,28 +7,41 @@
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
     <meta name="referrer" content="no-referrer" />
-    <meta name="theme-color" content="#080c12" />
+    <meta name="theme-color" content="#070a11" />
     <title>OPTIMUS · Personal AI</title>
     <link rel="icon" href="/icon.svg" />
     <link rel="manifest" href="/manifest.json" />
+    <link
+      rel="preload"
+      href="/manrope.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
     <link rel="stylesheet" href="/style.css" />
     <script type="module" src="/app.js"></script>
     <link rel="stylesheet" href="/companion.css" />
   </head>
   <body>
-    <button id="shade" aria-label="Close sidebar"></button>
+    <button id="shade" tabindex="-1" aria-label="Close sidebar"></button>
     <aside id="sidebar">
       <div class="brand">
         <img src="/icon.svg" alt="" width="32" /><b>OPTIMUS</b
-        ><button id="collapse" class="icon" title="Collapse sidebar">
+        ><button
+          id="collapse"
+          class="icon"
+          title="Collapse sidebar"
+          aria-label="Collapse sidebar"
+        >
           <i data-i="panel"></i>
         </button>
       </div>
-      <button id="new"><i data-i="plus"></i>New chat<kbd>Ctrl I</kbd></button>
-      <nav class="tools">
+      <button id="new"><i data-i="new"></i>New chat<kbd>Ctrl I</kbd></button>
+      <nav class="tools" aria-label="Workspace">
         <button id="find">
           <i data-i="search"></i>Search chats<kbd>Ctrl K</kbd>
         </button>
+        <p class="eyebrow">Workspace</p>
         <button id="screenBtn"><i data-i="screen"></i>Screen guide</button>
         <button id="routineBtn"><i data-i="repeat"></i>Routines</button>
         <button id="tasks">
@@ -41,7 +54,7 @@
       </nav>
       <div class="rule"></div>
       <p class="eyebrow">Recent chats</p>
-      <nav id="history"></nav>
+      <nav id="history" aria-label="Recent chats"></nav>
       <div class="sidebottom">
         <button id="handoff"><i data-i="transfer"></i>Transfer chat</button>
         <button id="settings"><i data-i="gear"></i>Settings</button>
@@ -56,12 +69,21 @@
     </aside>
     <main class="home">
       <header>
-        <button id="menu" class="icon" aria-label="Toggle sidebar">
+        <button
+          id="menu"
+          aria-controls="sidebar"
+          aria-expanded="false"
+          class="icon"
+          aria-label="Toggle sidebar"
+        >
           <i data-i="panel"></i>
         </button>
         <button id="mode" title="Model settings">
           <i data-i="chip"></i><span id="modelName">Choose model</span
           ><i data-i="down"></i>
+        </button>
+        <button id="accessBadge" type="button" hidden>
+          <span aria-hidden="true"></span><b id="accessText"></b>
         </button>
         <span class="spacer"></span>
         <span id="clock"></span>
@@ -86,28 +108,45 @@
       <div id="scroll">
         <section id="welcome">
           <div class="art" aria-hidden="true">
-            <canvas id="orb"></canvas>
-            <span class="orbit"><i></i><i></i></span>
+            <canvas id="field"></canvas>
+            <div class="core">
+              <canvas id="orb"></canvas>
+              <canvas id="flux"></canvas>
+              <span class="orbit"><i></i><i></i></span>
+            </div>
           </div>
           <h1 id="greeting"></h1>
-          <p id="tagline">What would you like to do today?</p>
-          <button id="accessBadge" type="button" hidden>
-            <span aria-hidden="true"></span><b id="accessText"></b
-            ><i data-i="down"></i>
-          </button>
+          <p id="tagline">What can I help you with today?</p>
           <button id="agenda" hidden></button>
         </section>
         <section id="messages" aria-live="polite"></section>
       </div>
       <footer>
+        <button
+          id="latest"
+          aria-label="Jump to latest reply"
+          title="Jump to latest reply"
+          hidden
+        >
+          <i data-i="up"></i>
+        </button>
         <div id="status" role="status"></div>
         <form id="composer">
+          <div
+            id="commands"
+            role="listbox"
+            aria-label="Chat commands"
+            hidden
+          ></div>
           <textarea
             id="input"
             rows="1"
             maxlength="12000"
             placeholder="Ask OPTIMUS anything…"
             aria-label="Message OPTIMUS"
+            dir="auto"
+            aria-controls="commands"
+            aria-autocomplete="list"
           ></textarea>
           <div class="composebottom">
             <input
@@ -123,7 +162,7 @@
               aria-label="Attach text or code"
               title="Attach text or code"
             >
-              <i data-i="plus"></i>
+              <i data-i="clip"></i>
             </button>
             <button
               type="button"
@@ -138,12 +177,24 @@
               type="button"
               class="chip"
               id="think"
+              aria-label="Deep think"
               title="Draft and check the answer in two model calls"
               aria-pressed="false"
             >
               <i data-i="brain"></i><span>Deep think</span>
             </button>
             <span class="spacer"></span>
+            <button
+              type="button"
+              class="icon"
+              id="shortcuts"
+              aria-label="Chat commands"
+              title="Chat commands (/)"
+              aria-expanded="false"
+              aria-controls="commands"
+            >
+              <i data-i="slash"></i>
+            </button>
             <button
               type="button"
               id="mic"
@@ -161,13 +212,19 @@
         </form>
         <div class="suggestions">
           <button data-quick="brief">
-            <i data-i="sun"></i>Daily briefing<i data-i="arrow"></i>
+            <span class="tileIcon"><i data-i="sun"></i></span
+            ><span>Daily briefing<small>See your day at a glance</small></span
+            ><i data-i="arrow"></i>
           </button>
           <button data-quick="research">
-            <i data-i="globe"></i>Research a topic<i data-i="arrow"></i>
+            <span class="tileIcon"><i data-i="globe"></i></span
+            ><span>Research a topic<small>Check live sources</small></span
+            ><i data-i="arrow"></i>
           </button>
           <button data-quick="plan">
-            <i data-i="plan"></i>Make a plan<i data-i="arrow"></i>
+            <span class="tileIcon"><i data-i="plan"></i></span
+            ><span>Make a plan<small>Build a task list</small></span
+            ><i data-i="arrow"></i>
           </button>
         </div>
       </footer>
@@ -176,11 +233,11 @@
         ><span id="privacy">Chat history stays in this browser</span>
       </div>
     </main>
-    <dialog id="dialog">
+    <dialog id="dialog" aria-labelledby="dialogTitle">
       <form method="dialog">
         <button class="close" aria-label="Close settings">×</button>
       </form>
-      <h2>Settings</h2>
+      <h2 id="dialogTitle">Settings</h2>
       <label for="engine">Intelligence engine</label>
       <select id="engine">
         <option value="ollama">Local PC · Ollama</option>
@@ -346,8 +403,8 @@
         <button class="primary" value="agree">Allow for this tab</button>
       </form>
     </dialog>
-    <dialog id="review">
-      <h2>Check public sources?</h2>
+    <dialog id="review" aria-labelledby="reviewTitle">
+      <h2 id="reviewTitle">Check public sources?</h2>
       <p>
         Edit the query before sending it to search services. Leave out personal
         details.
@@ -365,11 +422,11 @@
         ><button class="primary" id="lookup" value="search">Search</button>
       </form>
     </dialog>
-    <dialog id="transfer">
+    <dialog id="transfer" aria-labelledby="transferTitle">
       <form method="dialog">
         <button class="close" aria-label="Close transfer">×</button>
       </form>
-      <h2>Transfer chat</h2>
+      <h2 id="transferTitle">Transfer chat</h2>
       <p>
         Save an encrypted copy, then import it with the same passphrase. Only
         the last 100 shareable messages are included. Attachments, tasks, memory
@@ -389,19 +446,22 @@
       <input type="file" id="receive" accept=".optimus" hidden />
       <p role="status" id="result"></p>
     </dialog>
-    <dialog id="toolbox">
+    <dialog id="toolbox" aria-labelledby="panelTitle">
       <form method="dialog">
         <button class="close" aria-label="Close panel">×</button>
       </form>
       <h2 id="panelTitle"></h2>
       <div id="toolsBody"></div>
     </dialog>
-    <dialog id="chatOptions">
+    <dialog id="chatOptions" aria-labelledby="chatOptionsTitle">
       <form method="dialog">
         <button class="close" aria-label="Close options">×</button>
       </form>
-      <h2>Chat options</h2>
+      <h2 id="chatOptionsTitle">Chat options</h2>
       <div class="stack">
+        <button id="motion" aria-pressed="false">
+          <i data-i="waves"></i><span>Reduce motion</span>
+        </button>
         <button id="export"><i data-i="file"></i>Export chat as JSON</button>
         <button id="secure"><i data-i="transfer"></i>Encrypted transfer</button>
         <button id="delete"><i data-i="bin"></i>Delete chat</button>
@@ -411,7 +471,7 @@
         for private copies.
       </p>
     </dialog>
-    <dialog id="automation" class="plusPanel">
+    <dialog id="automation" aria-labelledby="routineTitle" class="plusPanel">
       <form method="dialog">
         <button class="close" aria-label="Close routines">×</button>
       </form>
@@ -422,18 +482,18 @@
         <button id="routineList">Routines</button
         ><button id="routineInbox">Inbox</button
         ><button class="primary" id="routineAdd">
-          <i data-i="plus"></i>New
+          <i data-i="clip"></i>New
         </button>
       </div>
       <div id="routineBody"></div>
       <p id="routineStatus" role="status"></p>
     </dialog>
-    <dialog id="guide" class="plusPanel">
+    <dialog id="guide" aria-labelledby="guideTitle" class="plusPanel">
       <form method="dialog">
         <button class="close" aria-label="Close screen guide">×</button>
       </form>
       <div class="eyebrow">OPTIMUS · Visual assistance</div>
-      <h2>Screen guide</h2>
+      <h2 id="guideTitle">Screen guide</h2>
       <p>
         Choose one window or screenshot. Capture stops after one frame. You
         decide whether to send it to a vision model.

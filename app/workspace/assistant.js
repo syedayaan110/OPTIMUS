@@ -135,6 +135,7 @@ export function workspace({ status, getChats, openChat, blocked, sensitive }) {
     speechOn = false,
     recognition,
     dictationAllowed = false;
+  let lastGreeting;
   function draw() {
     const d = new Date(),
       h = d.getHours(),
@@ -148,11 +149,13 @@ export function workspace({ status, getChats, openChat, blocked, sensitive }) {
       }) +
       "  ·  " +
       timeString(d);
-    $("greeting").replaceChildren(
-      salute + (state.name ? ", " : ""),
-      element("span", state.name),
-      ".",
-    );
+    const greeting = salute + ", " + state.name;
+    if (greeting !== lastGreeting) {
+      const first = state.name ? salute + ", " : "Good ";
+      const highlight = state.name || salute.slice(5);
+      $("greeting").replaceChildren(first, element("span", highlight + "."));
+      lastGreeting = greeting;
+    }
     $("profileName").textContent = state.name || "Guest";
     $("avatar").textContent = Array.from(state.name || "G")[0].toUpperCase();
     const n = state.tasks.filter((t) => !t.done).length;
@@ -169,11 +172,19 @@ export function workspace({ status, getChats, openChat, blocked, sensitive }) {
       return false;
     }
   }
+  let focusTick;
   function timer() {
+    clearTimeout(focusTick);
     const left = Math.max(0, Math.ceil((state.end - Date.now()) / 1000));
     $("timeLeft").hidden = !left;
     $("timeLeft").textContent = countdown(left);
     if ($("timerDisplay")) $("timerDisplay").textContent = countdown(left);
+    // Only wake once a second while a focus timer is active.
+    if (left)
+      focusTick = setTimeout(
+        timer,
+        Math.min(1000, Math.max(1, state.end - Date.now())),
+      );
     if (state.end && !left) {
       state.end = 0;
       save();
@@ -236,19 +247,23 @@ export function workspace({ status, getChats, openChat, blocked, sensitive }) {
       body.append(row);
       const items = element("div", null, "stack");
       body.append(items);
+      // Build the index once when the panel opens. Exclude files and private commands.
+      const index = getChats().map((chat) => ({
+        chat,
+        terms: [
+          chat.title,
+          ...chat.messages
+            .filter((m) => !m.private && !m.file)
+            .map((m) => m.content),
+        ]
+          .join(" ")
+          .toLowerCase(),
+      }));
       field.oninput = () => {
         items.replaceChildren();
-        for (const chat of getChats().filter((c) =>
-          [
-            c.title,
-            ...c.messages
-              .filter((m) => !m.private && !m.file)
-              .map((m) => m.content),
-          ]
-            .join(" ")
-            .toLowerCase()
-            .includes(field.value.toLowerCase()),
-        )) {
+        const query = field.value.toLowerCase();
+        for (const { chat, terms } of index) {
+          if (!terms.includes(query)) continue;
           items.append(
             button(
               chat.title,
@@ -552,10 +567,16 @@ export function workspace({ status, getChats, openChat, blocked, sensitive }) {
       status("Could not start dictation.");
     }
   };
-  draw();
+  let clockTick;
   timer();
-  setInterval(timer, 1000);
-  setInterval(draw, 30000);
+  function refreshClock() {
+    clearTimeout(clockTick);
+    if (document.hidden) return;
+    draw();
+    clockTick = setTimeout(refreshClock, 60000 - (Date.now() % 60000));
+  }
+  refreshClock();
+  document.addEventListener("visibilitychange", refreshClock);
   return {
     run,
     show,

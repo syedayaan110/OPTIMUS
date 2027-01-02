@@ -8,6 +8,8 @@ I started OPTIMUS to keep my revision plans, reminders and notes together. In 3.
 
 The web app works without a login. When [Shared AI is enabled](https://optimus-chat.vercel.app/api/shared), visitors can chat without their own API keys. The [owner page](https://optimus-chat.vercel.app/owner) tests and saves one provider key for the site. Personal keys entered in chat settings stay in that tab.
 
+**In the web workspace** · Type `/` for commands or try `/day` to turn your open tasks into focus blocks. Use **Copy code** to copy a single snippet. The arrow above the composer returns you to the newest reply. To pause animations, choose **Chat options → Reduce motion**.
+
 **Try it without a key.** Ask “What is the latest Node.js version?” Choose **Search** after reviewing the query, then check the release date in a numbered source. You can also type “Add task: revise integration” and open **Daily briefing** to see the task.
 
 For the optional Node.js launcher, [download the source ZIP](https://github.com/syedayaan110/OPTIMUS/archive/refs/heads/main.zip), extract it and double-click **Start-OPTIMUS-Chat.cmd** with Node.js 22 or newer installed. Leave the terminal running for scheduled routines to continue after you close the tab.

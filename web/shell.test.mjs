@@ -12,7 +12,9 @@ async function worker() {
   const context = {
     URL,
     location: new URL("https://optimus.example/"),
-    self: { addEventListener: (type, listener) => (listeners[type] = listener) },
+    self: {
+      addEventListener: (type, listener) => (listeners[type] = listener),
+    },
     caches: {
       async open() {
         return {
@@ -44,13 +46,23 @@ test("offline install includes the interface and every manifest icon", async () 
   const { files, request } = await worker();
   const manifest = JSON.parse(await read("./public/manifest.json"));
   const html = await read("./public/index.html");
-  const links = Array.from(html.matchAll(/(?:src|href)="(\/[^"]+)"/g), (m) => m[1]);
-  for (const path of [manifest.start_url, ...manifest.icons.map((i) => i.src), ...links]) {
+  const links = Array.from(
+    html.matchAll(/(?:src|href)="(\/[^"]+)"/g),
+    (m) => m[1],
+  );
+  for (const path of [
+    manifest.start_url,
+    ...manifest.icons.map((i) => i.src),
+    ...links,
+  ]) {
     assert(files.has(path), path);
   }
   for (const path of files) {
     assert.match(path, /^\/[\w.-]*$/);
-    const file = new URL("./public" + (path === "/" ? "/index.html" : path), import.meta.url);
+    const file = new URL(
+      "./public" + (path === "/" ? "/index.html" : path),
+      import.meta.url,
+    );
     const info = await stat(file);
     assert(info.isFile() && info.size > 0, path);
     assert.equal(await request(path), path);
@@ -59,13 +71,54 @@ test("offline install includes the interface and every manifest icon", async () 
 
 test("the worker ignores API requests, credentials, queries and external origins", async () => {
   const { request } = await worker();
-  for (const path of ["/api/shared", "/api/chat", "/api/research", "/api/vision", "/app.js?v=1", "https://elsewhere.example/app.js"])
+  for (const path of [
+    "/api/shared",
+    "/api/chat",
+    "/api/research",
+    "/api/vision",
+    "/app.js?v=1",
+    "https://elsewhere.example/app.js",
+  ])
     assert.equal(request(path), undefined, path);
   assert.equal(request("/", { method: "POST" }), undefined);
-  assert.equal(request("/app.js", { headers: { Authorization: "fixture" } }), undefined);
+  assert.equal(
+    request("/app.js", { headers: { Authorization: "fixture" } }),
+    undefined,
+  );
 });
 
 test("the assistant points to the browser guide on the default branch", async () => {
   const html = await read("./public/index.html");
-  assert(html.includes('href="https://github.com/syedayaan110/OPTIMUS/tree/main/browser-guide"'));
+  assert(
+    html.includes(
+      'href="https://github.com/syedayaan110/OPTIMUS/tree/main/browser-guide"',
+    ),
+  );
+});
+
+test("the offline shell covers all relative JavaScript imports", async () => {
+  const { files } = await worker();
+  for (const script of files) {
+    if (!script.endsWith(".js")) continue;
+    const source = await read("./public" + script);
+    for (const match of source.matchAll(/from ["']\.\/([a-z-]+\.js)["']/g)) {
+      assert(files.has("/" + match[1]), script + " requires " + match[1]);
+    }
+  }
+});
+
+test("web and packaged workspace share the renderer, artwork and styling", async () => {
+  for (const name of [
+    "workspace-ui.js",
+    "orb.js",
+    "icons.js",
+    "style.css",
+    "companion.css",
+  ]) {
+    assert.equal(
+      await read("./public/" + name),
+      await read("../app/workspace/" + name),
+      name,
+    );
+  }
 });
